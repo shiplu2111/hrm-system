@@ -3,7 +3,7 @@ name: Deploy Monohr to Hostinger VPS
 on:
   push:
     branches:
-      - main
+      - production
   workflow_dispatch:
 
 concurrency:
@@ -39,15 +39,15 @@ jobs:
           script: |
             set -e
 
-            echo "==== 1. Sync /opt/monohr repository ===="
+            echo "==== 1. Sync /opt/monohr repository (production branch only) ===="
             if [ ! -d /opt/monohr/.git ]; then
               mkdir -p /opt/monohr
-              git clone https://github.com/${{ github.repository }}.git /opt/monohr
+              git clone -b production --single-branch https://github.com/${{ github.repository }}.git /opt/monohr
             fi
             cd /opt/monohr
-            git fetch origin main
-            git checkout main
-            git reset --hard origin/main
+            git fetch origin production
+            git checkout -B production origin/production
+            git reset --hard origin/production
 
             if [ ! -f /opt/monohr/.env.monohr ]; then
               echo "ERROR: /opt/monohr/.env.monohr is missing! Copy .env.monohr.example and fill secrets first."
