@@ -21,6 +21,44 @@ export interface DecryptedSmtpSettings {
   useTls: boolean;
 }
 
+export interface StoredPlatformEmailConfig {
+  provider?: 'smtp' | 'sendgrid' | 'postmark' | 'ses';
+  host?: string;
+  port?: number;
+  secure?: boolean;
+  username?: string;
+  passwordEnc?: string | null;
+  fromAddress?: string;
+  fromName?: string;
+}
+
+/**
+ * Normalizes a persisted `platform_settings` (`email:default`) JSON document
+ * into decrypted Nodemailer-compatible SMTP settings.
+ */
+export function resolvePlatformEmailToDecryptedSmtp(
+  rawValue: unknown,
+  decrypt: (encrypted: string) => string,
+): DecryptedSmtpSettings | null {
+  if (!rawValue || typeof rawValue !== 'object') return null;
+  const val = rawValue as StoredPlatformEmailConfig;
+  const host = (val.host ?? '').trim();
+  const fromAddress = (val.fromAddress ?? '').trim();
+  if (!host || !fromAddress) return null;
+
+  const port = Number(val.port ?? 587) || 587;
+  const password = val.passwordEnc ? decrypt(val.passwordEnc) : null;
+  return {
+    host,
+    port,
+    username: (val.username ?? '').trim(),
+    password,
+    fromAddress,
+    fromName: (val.fromName ?? '').trim() || 'CMSN-HR',
+    useTls: Boolean(val.secure) || port === 465 || port === 587 || port === 2587,
+  };
+}
+
 export const SMTP_SETTINGS_KEY_PREFIX = 'company:';
 
 export function smtpSettingKeyForCompany(companyId: string): string {

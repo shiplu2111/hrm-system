@@ -31,23 +31,31 @@ export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => HT
 
 @Injectable()
 export class MailService {
-  async sendMail(input: SendMailInput): Promise<void> {
+  async sendMail(input: SendMailInput): Promise<{ messageId?: string }> {
+    const port = Number(input.settings.port || 587);
+    const isImplicitTlsPort = port === 465;
+    const isStartTlsPort = port === 587 || port === 2587;
+    const requireTls = !isImplicitTlsPort && Boolean(input.settings.useTls || isStartTlsPort);
+
     const transport = nodemailer.createTransport({
-      host: input.settings.host,
-      port: input.settings.port,
-      secure: input.settings.useTls && input.settings.port === 465,
-      requireTLS: input.settings.useTls && input.settings.port !== 465,
-      auth: {
-        user: input.settings.username,
-        pass: input.settings.password ?? '',
-      },
+      host: input.settings.host.trim(),
+      port,
+      secure: isImplicitTlsPort,
+      requireTLS: requireTls,
+      auth:
+        input.settings.username || input.settings.password
+          ? {
+              user: input.settings.username,
+              pass: input.settings.password ?? '',
+            }
+          : undefined,
       connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
       greetingTimeout: SMTP_CONNECTION_TIMEOUT_MS,
       socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
     });
 
     try {
-      await transport.sendMail({
+      const info = await transport.sendMail({
         from: {
           name: input.settings.fromName,
           address: input.settings.fromAddress,
@@ -62,6 +70,7 @@ export class MailService {
           contentType: a.contentType ?? 'application/octet-stream',
         })),
       });
+      return { messageId: info?.messageId };
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'SMTP delivery failed';
@@ -78,11 +87,12 @@ export class MailService {
     settings: DecryptedSmtpSettings,
     toEmail: string,
     companyName: string,
-  ): Promise<void> {
-    await this.sendMail({
+    customSubject?: string,
+  ): Promise<{ messageId?: string }> {
+    return this.sendMail({
       settings,
       to: toEmail,
-      subject: `${companyName} — SMTP test email`,
+      subject: customSubject?.trim() || `${companyName} — SMTP test email`,
       text: [
         'This is a test email from your HRM admin panel SMTP configuration.',
         '',

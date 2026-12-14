@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { CryptoModule } from '../../crypto/crypto.module';
 import { PrismaModule } from '../../database/prisma.module';
+import { SettingsModule } from '../../settings/settings.module';
 import { PlatformAuditModule } from '../audit/platform-audit.module';
 import { PlatformAuthModule } from '../auth/platform-auth.module';
 import { PlatformSandboxService } from './platform-sandbox.service';
@@ -13,6 +15,8 @@ import { CountriesModule } from '../countries/countries.module';
 @Module({
   imports: [
     PrismaModule,
+    CryptoModule,
+    SettingsModule,
     PlatformAuditModule,
     PlatformAuthModule,
     CountriesModule,

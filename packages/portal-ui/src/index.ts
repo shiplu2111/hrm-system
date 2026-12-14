@@ -1,4 +1,8 @@
 export { ThemeProvider, useTheme } from './context/ThemeContext';
+export {
+  isProductionMode,
+  extractTenantSubdomainFromHost,
+} from './lib/portal-env';
 export { AuthProvider, useAuth } from './context/AuthContext';
 export { PortalLoginPage } from './auth/PortalLoginPage';
 export {

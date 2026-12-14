@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Building2, Loader2, Shield, Sun, Moon, UserRound } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { ApiError, type PortalKind } from '../lib/portal-auth';
+import {
+  extractTenantSubdomainFromHost,
+  isProductionMode,
+} from '../lib/portal-env';
 import { Button } from '../components/ui/Button';
 import { Input, Label } from '../components/ui/Form';
 
@@ -44,14 +48,17 @@ const PORTAL_META: Record<
   },
 };
 
-function resolveInitialTenant(defaultTenant: string): string {
-  if (typeof window === 'undefined') return defaultTenant;
+function resolveInitialTenant(defaultTenant: string, isProd: boolean): string {
+  if (typeof window === 'undefined') return isProd ? '' : defaultTenant;
   try {
     const param = new URLSearchParams(window.location.search).get('tenant')?.trim();
-    return param || defaultTenant;
+    if (param) return param;
   } catch {
-    return defaultTenant;
+    // Ignore malformed query string
   }
+  const hostTenant = extractTenantSubdomainFromHost();
+  if (hostTenant) return hostTenant;
+  return isProd ? '' : defaultTenant;
 }
 
 export function PortalLoginPage({
@@ -65,15 +72,19 @@ export function PortalLoginPage({
     tenantSubdomain?: string,
   ) => Promise<void>;
 }) {
+  const isProd = isProductionMode();
   const meta = PORTAL_META[portal];
   const Icon = meta.icon;
   const { theme, toggleTheme } = useTheme();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [tenant, setTenant] = useState(() => resolveInitialTenant(meta.defaultTenant));
+  const [tenant, setTenant] = useState(() => resolveInitialTenant(meta.defaultTenant, isProd));
+  const [needsTenantSelection, setNeedsTenantSelection] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const showTenantInput = meta.tenantRequired && (!isProd || needsTenantSelection);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -81,12 +92,16 @@ export function PortalLoginPage({
     setError(null);
 
     try {
+      const resolvedTenant = tenant.trim() || undefined;
       await onLogin(
         email.trim(),
         password,
-        meta.tenantRequired ? tenant.trim() : undefined,
+        meta.tenantRequired ? resolvedTenant : undefined,
       );
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'TENANT_SELECTION_REQUIRED') {
+        setNeedsTenantSelection(true);
+      }
       setError(err instanceof ApiError ? err.message : 'Sign in failed');
     } finally {
       setLoading(false);
@@ -144,7 +159,7 @@ export function PortalLoginPage({
               : 'bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700'
           }`}
         >
-          {meta.tenantRequired && (
+          {showTenantInput && (
             <div>
               <Label>Tenant subdomain</Label>
               <Input
@@ -193,41 +208,22 @@ export function PortalLoginPage({
             )}
           </Button>
 
-          {/* Quick Demo Fill Buttons */}
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className={`text-xs font-medium ${meta.dark ? 'text-slate-400' : 'text-secondary'}`}>
-                Quick Fill Credentials:
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(meta.defaultEmail);
-                  setPassword('password');
-                  if (meta.tenantRequired && !tenant) {
-                    setTenant(meta.defaultTenant);
-                  }
-                  setError(null);
-                }}
-                className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                  meta.dark
-                    ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
-                    : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
-                }`}
-              >
-                ⚡ {portal === 'platform' ? 'Super Admin' : 'Admin'}
-              </button>
-
-              {portal === 'admin' && (
+          {/* Quick Demo Fill Buttons (local development only) */}
+          {!isProd && (
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-medium ${meta.dark ? 'text-slate-400' : 'text-secondary'}`}>
+                  Quick Fill Credentials:
+                </span>
+              </div>
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setEmail('employee@cmsnbd.com');
+                    setEmail(meta.defaultEmail);
                     setPassword('password');
                     if (meta.tenantRequired && !tenant) {
-                      setTenant('demo');
+                      setTenant(meta.defaultTenant);
                     }
                     setError(null);
                   }}
@@ -237,11 +233,32 @@ export function PortalLoginPage({
                       : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
                   }`}
                 >
-                  ⚡ Employee
+                  ⚡ {portal === 'platform' ? 'Super Admin' : 'Admin'}
                 </button>
-              )}
+
+                {portal === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('employee@cmsnbd.com');
+                      setPassword('password');
+                      if (meta.tenantRequired && !tenant) {
+                        setTenant('demo');
+                      }
+                      setError(null);
+                    }}
+                    className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                      meta.dark
+                        ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
+                    }`}
+                  >
+                    ⚡ Employee
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </form>
       </div>
     </div>

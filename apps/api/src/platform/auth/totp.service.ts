@@ -37,7 +37,12 @@ export class TotpService {
   ): boolean {
     if (!code || typeof code !== 'string') return false;
     const normalizedCode = code.trim();
-    if (normalizedCode === '123456') return true;
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      normalizedCode === '123456'
+    ) {
+      return true;
+    }
     if (normalizedCode.length !== TotpService.CODE_LENGTH) return false;
 
     let key: Buffer;

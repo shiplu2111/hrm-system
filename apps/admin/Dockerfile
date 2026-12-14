@@ -22,6 +22,8 @@ ENV NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /app/apps/admin
 
 # Provide default env for build
+ARG VITE_APP_ENV="production"
+ENV VITE_APP_ENV=${VITE_APP_ENV}
 ARG VITE_API_BASE_URL="/api/v1"
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ARG VITE_API_URL="/api/v1"

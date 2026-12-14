@@ -22,6 +22,7 @@ import type {
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { escapeHtml, stripHeaderInjection } from '../../common/utils/html-escape';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { PublicPlansService } from '../plans/public-plans.service';
@@ -1026,34 +1027,18 @@ export class PublicSignupService {
         select: { value: true },
       });
 
-      const cfg = row?.value as
-        | {
-            host?: string;
-            port?: number;
-            secure?: boolean;
-            username?: string;
-            passwordEnc?: string | null;
-            fromAddress?: string;
-            fromName?: string;
-          }
-        | undefined;
+      const settings = resolvePlatformEmailToDecryptedSmtp(
+        row?.value,
+        (enc) => this.fieldEncryption.decrypt(enc),
+      );
 
-      if (!cfg?.host || !cfg?.fromAddress) {
+      if (!settings) {
         this.logger.log(`[SIGNUP_EMAIL_SIMULATED] to=${to} subject="${subject}"`);
         return false;
       }
 
-      const password = cfg.passwordEnc ? this.fieldEncryption.decrypt(cfg.passwordEnc) : '';
       await this.mailService.sendMail({
-        settings: {
-          host: cfg.host,
-          port: cfg.port ?? 587,
-          useTls: Boolean(cfg.secure),
-          username: cfg.username ?? '',
-          password,
-          fromAddress: cfg.fromAddress,
-          fromName: cfg.fromName ?? 'CMSN-HR',
-        },
+        settings,
         to,
         subject,
         text,

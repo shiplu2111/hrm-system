@@ -3,7 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { TenantSettingCategory } from '@prisma/client';
+import { PlatformSettingCategory, TenantSettingCategory } from '@prisma/client';
 import type { SmtpSettingsView } from '@hrm/shared-types';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -15,6 +15,7 @@ import {
   type DecryptedSmtpSettings,
   type StoredSmtpSettings,
   requiresNewPassword,
+  resolvePlatformEmailToDecryptedSmtp,
   sanitizeSmtpForAudit,
   smtpSettingKeyForCompany,
   toSmtpSettingsView,
@@ -119,10 +120,18 @@ export class SmtpSettingsService {
   async resolveDecryptedSettings(
     companyId: string,
     overrides?: Partial<DecryptedSmtpSettings>,
+    options?: { fallbackToPlatform?: boolean },
   ): Promise<DecryptedSmtpSettings> {
     await this.companyScope.assertCompanyInTenant(companyId);
     const row = await this.findSettingRow(companyId);
     const stored = row ? this.parseStored(row.value) : null;
+
+    if (!stored && !overrides?.host && options?.fallbackToPlatform !== false) {
+      const platformFallback = await this.resolvePlatformFallbackSmtp();
+      if (platformFallback) {
+        return platformFallback;
+      }
+    }
 
     const merged: DecryptedSmtpSettings = {
       host: overrides?.host ?? stored?.host ?? '',
@@ -163,6 +172,30 @@ export class SmtpSettingsService {
     }
 
     return merged;
+  }
+
+  async hasPlatformDefaultEmailConfigured(): Promise<boolean> {
+    const fallback = await this.resolvePlatformFallbackSmtp();
+    return Boolean(fallback?.host && fallback?.fromAddress && fallback?.password);
+  }
+
+  private async resolvePlatformFallbackSmtp(): Promise<DecryptedSmtpSettings | null> {
+    const platformRow = await this.prisma.unscoped.platformSetting?.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: 'default',
+        },
+      },
+      select: { value: true },
+    });
+    if (!platformRow) return null;
+    const resolved = resolvePlatformEmailToDecryptedSmtp(
+      platformRow.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
+    if (!resolved?.host || !resolved.fromAddress) return null;
+    return resolved;
   }
 
   private async findSettingRow(companyId: string) {

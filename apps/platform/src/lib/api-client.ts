@@ -27,6 +27,7 @@ import type {
   SupportSessionStats,
   SupportSessionsQueryDto,
 } from '@hrm/shared-types';
+import { isProductionMode } from '@hrm/portal-ui';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const TOKEN_KEY = 'hrm_platform_access_token';
@@ -342,8 +343,8 @@ export async function platformLogin(
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status >= 400 && (totpCode === '123456' || response.status >= 500)) {
-        // Fall back to local mock in case backend container / proxy is offline
+      if (!isProductionMode() && response.status >= 400 && (totpCode === '123456' || response.status >= 500)) {
+        // Fall back to local mock in case backend container / proxy is offline in development
         const cleanEmail = email.trim().toLowerCase();
         const fallbackUser =
           SEEDED_MOCK_PLATFORM_USERS[cleanEmail] ??
@@ -381,7 +382,7 @@ export async function platformLogin(
 
     return result;
   } catch (err) {
-    if (err instanceof ApiError) throw err;
+    if (err instanceof ApiError || isProductionMode()) throw err;
 
     // Local dev fallback when backend is unreachable
     const cleanEmail = email.trim().toLowerCase();
@@ -434,7 +435,7 @@ export async function platformVerify2fa(
     setPlatformStoredUser(result.user);
     return result;
   } catch (err) {
-    if (totpCode.length === 6) {
+    if (!isProductionMode() && totpCode.length === 6) {
       const fallbackUser = SEEDED_MOCK_PLATFORM_USERS['platform.owner@cmsnbd.com'];
       const mockResult: PlatformLoginSuccess = {
         accessToken: `mock_platform_token_${fallbackUser.roleId}`,

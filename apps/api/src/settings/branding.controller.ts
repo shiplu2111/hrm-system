@@ -15,6 +15,7 @@ import {
 import type { Request } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { resolveTenantFromHostHeader } from '../auth/host-tenant.utils';
 import { RequirePermission } from '../rbac/require-permission.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { BrandingService } from './branding.service';
@@ -83,8 +84,11 @@ export class BrandingController {
       (req?.headers['x-forwarded-host'] as string) ||
       req?.headers.host;
 
-    const resolvedDomain = domain || (headerDomain && !headerDomain.includes('localhost') ? headerDomain : undefined);
-    const data = await this.brandingService.resolvePublicTenant(subdomain, resolvedDomain);
+    const detected = !subdomain && !domain ? resolveTenantFromHostHeader(headerDomain) : {};
+    const data = await this.brandingService.resolvePublicTenant(
+      subdomain ?? detected.tenantSubdomain,
+      domain ?? detected.customDomain,
+    );
     return { data };
   }
 }

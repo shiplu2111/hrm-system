@@ -13,6 +13,7 @@ import {
   OnboardingTaskCategory,
   OnboardingTaskType,
   PermissionAction,
+  PlatformSettingCategory,
   Prisma,
   RoleDataScope,
   TenantStatus,
@@ -22,7 +23,10 @@ import type {
   PlatformTenantSummary,
   TenantProvisioningResult,
 } from '@hrm/shared-types';
+import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { PrismaService } from '../../database/prisma.service';
+import { escapeHtml, MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { PlatformDefaultTemplatesService } from '../countries/platform-default-templates.service';
 import { MaintenanceService } from '../maintenance/maintenance.service';
@@ -125,6 +129,10 @@ export class PlatformTenantLifecycleService {
     private readonly platformDefaultTemplatesService?: PlatformDefaultTemplatesService,
     @Optional()
     private readonly maintenanceService?: MaintenanceService,
+    @Optional()
+    private readonly mailService?: MailService,
+    @Optional()
+    private readonly fieldEncryption?: FieldEncryptionService,
   ) {}
 
   /**
@@ -212,15 +220,14 @@ export class PlatformTenantLifecycleService {
       : null;
 
     // Password hash for owner: honor self-service pre-hashed password if supplied;
-    // otherwise generate a unique temporary secret when manual onboarding is selected.
+    // otherwise generate a unique temporary password (sent in onboarding email or returned once for manual onboarding).
     const shouldSendInvite = input.sendInvite !== false;
-    const generatedTemporaryPassword =
-      !input.ownerPasswordHash && !shouldSendInvite
-        ? `Tmp-${randomBytes(8).toString('base64url')}!1`
-        : undefined;
+    const generatedTemporaryPassword = !input.ownerPasswordHash
+      ? `Tmp-${randomBytes(8).toString('base64url')}!1`
+      : undefined;
     const ownerPasswordHash =
       input.ownerPasswordHash ??
-      (await bcrypt.hash(generatedTemporaryPassword ?? 'InitialSecure2026!#', 10));
+      (await bcrypt.hash(generatedTemporaryPassword!, 10));
     const ownerMustChangePassword =
       input.mustChangePassword !== undefined
         ? input.mustChangePassword
@@ -578,11 +585,101 @@ export class PlatformTenantLifecycleService {
       };
     });
 
-    // 8. Invitation email simulation / dispatch
+    // 8. Invitation email dispatch (via Platform Email / AWS SES when configured)
+    let invitationSent = false;
+    let inviteFailureNote: string | null = null;
+
     if (shouldSendInvite) {
-      this.logger.log(
-        `[INVITATION_DISPATCHED] Sent company owner invitation to ${input.ownerEmail} for tenant "${result.tenant.name}" (${result.tenant.subdomain}.hrm.local)`,
-      );
+      if (this.mailService && this.fieldEncryption) {
+        const emailRow = await this.prisma.unscoped.platformSetting?.findUnique({
+          where: {
+            category_key: {
+              category: PlatformSettingCategory.email,
+              key: 'default',
+            },
+          },
+          select: { value: true },
+        });
+        const smtpSettings = emailRow
+          ? resolvePlatformEmailToDecryptedSmtp(
+              emailRow.value,
+              (enc) => this.fieldEncryption!.decrypt(enc),
+            )
+          : null;
+
+        if (!smtpSettings) {
+          inviteFailureNote =
+            'Platform email / SMTP is not configured.';
+          this.logger.warn(
+            `[INVITATION_EMAIL_SKIPPED] ${inviteFailureNote} to=${input.ownerEmail} tenant=${result.tenant.subdomain}`,
+          );
+        } else {
+          const portalBase = (
+            process.env.APP_PORTAL_URL ||
+            process.env.NEXT_PUBLIC_PORTAL_URL ||
+            process.env.ADMIN_URL ||
+            'http://localhost:5174'
+          ).replace(/\/$/, '');
+          const loginUrl = `${portalBase}/login?tenant=${encodeURIComponent(result.tenant.subdomain)}`;
+          const ownerFullName = `${input.ownerFirstName.trim()} ${input.ownerLastName.trim()}`.trim();
+          const safeTenantName = result.tenant.name.replace(/[\r\n]/g, ' ').trim();
+          const subject = `Welcome to ${safeTenantName} on CMSN-HR`;
+          const textLines = [
+            `Hello ${ownerFullName || 'there'},`,
+            ``,
+            `Your workspace "${result.tenant.name}" (${result.tenant.subdomain}) has been provisioned under ${country.name} (${country.currency}).`,
+            ``,
+            `Sign in URL: ${loginUrl}`,
+            `Tenant Subdomain: ${result.tenant.subdomain}`,
+            `Email: ${result.ownerUser.email}`,
+            ...(generatedTemporaryPassword
+              ? [
+                  `Temporary Password: ${generatedTemporaryPassword}`,
+                  `(You will be prompted to choose a new personal password on your first sign-in.)`,
+                ]
+              : []),
+          ];
+          const html = [
+            `<p>Hello ${escapeHtml(ownerFullName || 'there')},</p>`,
+            `<p>Your workspace <strong>${escapeHtml(result.tenant.name)}</strong> (<code>${escapeHtml(result.tenant.subdomain)}</code>) has been provisioned under ${escapeHtml(country.name)} (${escapeHtml(country.currency)}).</p>`,
+            `<p><strong>Sign in URL:</strong> <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a><br/>`,
+            `<strong>Tenant Subdomain:</strong> <code>${escapeHtml(result.tenant.subdomain)}</code><br/>`,
+            `<strong>Email:</strong> ${escapeHtml(result.ownerUser.email)}`,
+            ...(generatedTemporaryPassword
+              ? [
+                  `<br/><strong>Temporary Password:</strong> <code>${escapeHtml(generatedTemporaryPassword)}</code>`,
+                  `<br/><em>You will be required to set a new personal password on first sign-in.</em>`,
+                ]
+              : []),
+            `</p>`,
+          ].join('');
+
+          try {
+            await this.mailService.sendMail({
+              settings: smtpSettings,
+              to: result.ownerUser.email,
+              subject,
+              text: textLines.join('\n'),
+              html,
+            });
+            invitationSent = true;
+            this.logger.log(
+              `[INVITATION_DISPATCHED] Sent company owner welcome email to ${input.ownerEmail} for tenant "${result.tenant.name}" (${result.tenant.subdomain})`,
+            );
+          } catch (err: any) {
+            inviteFailureNote = err?.message || 'SMTP delivery failed';
+            this.logger.warn(
+              `[INVITATION_EMAIL_FAILED] Failed sending onboarding email to ${input.ownerEmail} for tenant "${result.tenant.name}": ${inviteFailureNote}`,
+            );
+          }
+        }
+      } else {
+        // Fallback when MailService is omitted in isolated unit tests
+        invitationSent = true;
+        this.logger.log(
+          `[INVITATION_DISPATCHED] Sent company owner invitation to ${input.ownerEmail} for tenant "${result.tenant.name}" (${result.tenant.subdomain}.hrm.local)`,
+        );
+      }
     } else {
       this.logger.log(
         `[MANUAL_ONBOARDING] Generated temporary credentials for ${input.ownerEmail} on tenant "${result.tenant.name}" (${result.tenant.subdomain})`,
@@ -604,11 +701,15 @@ export class PlatformTenantLifecycleService {
         status: result.tenant.status,
         companyId: result.company.id,
         ownerEmail: input.ownerEmail,
-        invitationSent: shouldSendInvite,
+        invitationSent,
+        ...(inviteFailureNote ? { inviteFailureNote } : {}),
         provisionedTemplateVersions: templateVersions,
         reason: input.reason.trim(),
       },
     });
+
+    const shouldExposeTempPassword =
+      Boolean(generatedTemporaryPassword) && (!shouldSendInvite || !invitationSent);
 
     return {
       tenantId: result.tenant.id,
@@ -619,11 +720,13 @@ export class PlatformTenantLifecycleService {
       companyId: result.company.id,
       ownerUserId: result.ownerUser.id,
       ownerEmail: result.ownerUser.email,
-      invitationSent: shouldSendInvite,
-      ...(generatedTemporaryPassword ? { temporaryPassword: generatedTemporaryPassword } : {}),
-      message: shouldSendInvite
-        ? `Tenant "${result.tenant.name}" provisioned successfully. Invitation delivered to ${result.ownerUser.email}.`
-        : `Tenant "${result.tenant.name}" provisioned successfully. Share the one-time temporary password securely with ${result.ownerUser.email}.`,
+      invitationSent,
+      ...(shouldExposeTempPassword ? { temporaryPassword: generatedTemporaryPassword } : {}),
+      message: invitationSent
+        ? `Tenant "${result.tenant.name}" provisioned successfully. Welcome email delivered to ${result.ownerUser.email}.`
+        : shouldSendInvite && inviteFailureNote
+          ? `Tenant "${result.tenant.name}" provisioned, but welcome email failed (${inviteFailureNote}). Share the one-time temporary password manually with ${result.ownerUser.email}.`
+          : `Tenant "${result.tenant.name}" provisioned successfully. Share the one-time temporary password securely with ${result.ownerUser.email}.`,
     };
   }
 

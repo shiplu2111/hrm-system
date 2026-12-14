@@ -15,6 +15,7 @@ import type {
   StateProvinceView,
   UpdateStateProvinceInput,
 } from '@hrm/shared-types';
+import { isProductionMode } from '@hrm/portal-ui';
 import {
   ApiError,
   getPlatformAccessToken,
@@ -40,8 +41,9 @@ import { CountriesList } from '@/components/countries/CountriesList';
 import { CountryDetailView } from '@/components/countries/CountryDetailView';
 
 function PlatformLoginPanel({ onSuccess }: { onSuccess: () => void }) {
-  const [email, setEmail] = useState('super@cmsnbd.com');
-  const [password, setPassword] = useState('password');
+  const isProd = isProductionMode();
+  const [email, setEmail] = useState(isProd ? '' : 'super@cmsnbd.com');
+  const [password, setPassword] = useState(isProd ? '' : 'password');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 

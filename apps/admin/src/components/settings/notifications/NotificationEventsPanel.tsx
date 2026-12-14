@@ -76,7 +76,8 @@ export function NotificationEventsPanel({ companyId, canEdit, smtpConfigured, on
     );
   }
 
-  const emailConfigured = smtpConfigured ?? view.channelStatus.email.configured;
+  const companySmtpConfigured = smtpConfigured === true;
+  const emailConfigured = companySmtpConfigured || view.channelStatus.email.configured;
   const pushConfigured = view.channelStatus.push.configured;
   const editable = canEdit && !saving;
 
@@ -230,10 +231,18 @@ export function NotificationEventsPanel({ companyId, canEdit, smtpConfigured, on
           }`}
         >
           <Mail className="h-3.5 w-3.5" aria-hidden />
-          {emailConfigured ? copy.events.emailReady : copy.events.emailMissing}
+          {companySmtpConfigured
+            ? copy.events.emailReady
+            : emailConfigured
+              ? copy.events.emailPlatformFallbackReady
+              : copy.events.emailMissing}
           {!emailConfigured ? (
             <button type="button" onClick={onOpenSmtp} className="font-semibold underline underline-offset-2">
               {copy.events.configureSmtp}
+            </button>
+          ) : !companySmtpConfigured ? (
+            <button type="button" onClick={onOpenSmtp} className="font-semibold underline underline-offset-2">
+              {copy.events.customizeSmtp}
             </button>
           ) : null}
         </span>

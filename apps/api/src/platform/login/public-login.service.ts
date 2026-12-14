@@ -8,6 +8,7 @@ import type {
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 
 const FORGOT_WINDOW_MS = 15 * 60 * 1000;
@@ -285,17 +286,10 @@ export class PublicLoginService {
       select: { value: true },
     });
 
-    const smtp = emailRow?.value as
-      | {
-          host?: string;
-          port?: number;
-          secure?: boolean;
-          username?: string;
-          passwordEnc?: string | null;
-          fromAddress?: string;
-          fromName?: string;
-        }
-      | undefined;
+    const settings = resolvePlatformEmailToDecryptedSmtp(
+      emailRow?.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
 
     const workspaceLines = Array.from(uniqueTenants.values()).map(
       (t) => `- ${t.name} (${t.subdomain}): ${t.loginUrl}`,
@@ -313,25 +307,16 @@ export class PublicLoginService {
       'If you did not request this email, you can safely ignore it.',
     ].join('\n');
 
-    if (!smtp?.host || !smtp?.fromAddress) {
+    if (!settings) {
       this.logger.log(
         `[FORGOT_COMPANY_EMAIL_SIMULATED] to=${email} workspaces=${uniqueTenants.size}`,
       );
       return;
     }
 
-    const password = smtp.passwordEnc ? this.fieldEncryption.decrypt(smtp.passwordEnc) : '';
     try {
       await this.mailService.sendMail({
-        settings: {
-          host: smtp.host,
-          port: smtp.port ?? 587,
-          useTls: Boolean(smtp.secure),
-          username: smtp.username ?? '',
-          password,
-          fromAddress: smtp.fromAddress,
-          fromName: smtp.fromName ?? 'CMSN-HR',
-        },
+        settings,
         to: email,
         subject,
         text,

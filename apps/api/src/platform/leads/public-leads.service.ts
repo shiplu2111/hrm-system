@@ -14,6 +14,7 @@ import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { stripHeaderInjection } from '../../common/utils/html-escape';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { PublicCaptchaService } from '../signup/public-captcha.service';
 import {
@@ -267,17 +268,10 @@ export class PublicLeadsService {
       select: { value: true },
     });
 
-    const smtp = emailRow?.value as
-      | {
-          host?: string;
-          port?: number;
-          secure?: boolean;
-          username?: string;
-          passwordEnc?: string | null;
-          fromAddress?: string;
-          fromName?: string;
-        }
-      | undefined;
+    const settings = resolvePlatformEmailToDecryptedSmtp(
+      emailRow?.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
 
     const salesInbox = await this.resolveSalesInboxAddress();
 
@@ -305,7 +299,7 @@ export class PublicLeadsService {
       `Message: ${data.message || '(none)'}`,
     ].join('\n');
 
-    if (!smtp?.host || !smtp?.fromAddress) {
+    if (!settings) {
       this.logger.log(`[LEAD_CONFIRMATION_EMAIL_SIMULATED] to=${data.workEmail} ref=${recordId}`);
       if (salesInbox) {
         this.logger.log(`[SALES_NOTIFICATION_EMAIL_SIMULATED] to=${salesInbox} ref=${recordId}`);
@@ -316,17 +310,6 @@ export class PublicLeadsService {
       }
       return;
     }
-
-    const password = smtp.passwordEnc ? this.fieldEncryption.decrypt(smtp.passwordEnc) : '';
-    const settings = {
-      host: smtp.host,
-      port: smtp.port ?? 587,
-      useTls: Boolean(smtp.secure),
-      username: smtp.username ?? '',
-      password,
-      fromAddress: smtp.fromAddress,
-      fromName: smtp.fromName ?? 'CMSN-HR',
-    };
 
     try {
       await this.mailService.sendMail({

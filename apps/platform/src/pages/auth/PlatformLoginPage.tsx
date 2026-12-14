@@ -16,6 +16,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { PlatformLogin2faChallenge, PlatformLoginSuccess } from '@hrm/shared-types';
+import { isProductionMode } from '@hrm/portal-ui';
 import { platformLogin, platformVerify2fa, ApiError } from '@/lib/api-client';
 
 interface PlatformLoginPageProps {
@@ -69,8 +70,9 @@ export function PlatformLoginPage({
   theme,
   onToggleTheme,
 }: PlatformLoginPageProps) {
-  const [email, setEmail] = useState('platform.owner@cmsnbd.com');
-  const [password, setPassword] = useState('password');
+  const isProd = isProductionMode();
+  const [email, setEmail] = useState(isProd ? '' : 'platform.owner@cmsnbd.com');
+  const [password, setPassword] = useState(isProd ? '' : 'password');
   const [totpCode, setTotpCode] = useState('');
   const [mfaChallenge, setMfaChallenge] = useState<PlatformLogin2faChallenge | null>(null);
 
@@ -266,9 +268,10 @@ export function PlatformLoginPage({
                   <input
                     type="text"
                     maxLength={6}
+                    autoComplete="one-time-code"
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="123456"
+                    placeholder={isProd ? '••••••' : '123456'}
                     className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm font-mono tracking-widest text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
                   />
                 </div>
@@ -408,42 +411,44 @@ export function PlatformLoginPage({
             </form>
           )}
 
-          {/* Local Dev Helper Info & Role Quick-Select */}
-          <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500">
-            <div className="font-bold text-slate-400 mb-1.5 flex items-center justify-between">
-              <span>Seeded Platform Roles:</span>
-              <span className="text-[10px] text-amber-400/80 font-normal">Click to auto-fill</span>
+          {/* Local Dev Helper Info & Role Quick-Select (development only) */}
+          {!isProd && (
+            <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500">
+              <div className="font-bold text-slate-400 mb-1.5 flex items-center justify-between">
+                <span>Seeded Platform Roles:</span>
+                <span className="text-[10px] text-amber-400/80 font-normal">Click to auto-fill</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {[
+                  { label: 'Platform Owner', email: 'platform.owner@cmsnbd.com' },
+                  { label: 'Billing Admin', email: 'billing.admin@cmsnbd.com' },
+                  { label: 'Support Agent', email: 'support.agent@cmsnbd.com' },
+                  { label: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com' },
+                  { label: 'Sales', email: 'sales.rep@cmsnbd.com' },
+                  { label: 'Read-Only Auditor', email: 'auditor@cmsnbd.com' },
+                ].map((r) => (
+                  <button
+                    key={r.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(r.email);
+                      setPassword('password');
+                      setTotpCode('');
+                      setErrorInfo(null);
+                    }}
+                    className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all ${
+                      email === r.email
+                        ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <div>Password for all accounts: <code className="text-amber-400">password</code></div>
             </div>
-            <div className="flex flex-wrap gap-1.5 mb-2.5">
-              {[
-                { label: 'Platform Owner', email: 'platform.owner@cmsnbd.com' },
-                { label: 'Billing Admin', email: 'billing.admin@cmsnbd.com' },
-                { label: 'Support Agent', email: 'support.agent@cmsnbd.com' },
-                { label: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com' },
-                { label: 'Sales', email: 'sales.rep@cmsnbd.com' },
-                { label: 'Read-Only Auditor', email: 'auditor@cmsnbd.com' },
-              ].map((r) => (
-                <button
-                  key={r.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(r.email);
-                    setPassword('password');
-                    setTotpCode('');
-                    setErrorInfo(null);
-                  }}
-                  className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all ${
-                    email === r.email
-                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            <div>Password for all accounts: <code className="text-amber-400">password</code></div>
-          </div>
+          )}
         </div>
       </div>
 

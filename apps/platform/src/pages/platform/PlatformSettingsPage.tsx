@@ -365,6 +365,7 @@ export function PlatformSettingsPage() {
     try {
       setTestingEmail(true);
       setErrorMsg(null);
+      setTestEmailResult(null);
       const res = await sendPlatformTestEmail({
         to: testEmailRecipient,
         subject: testEmailSubject || undefined,
@@ -624,12 +625,20 @@ export function PlatformSettingsPage() {
                   </label>
                   <select
                     value={emailForm.provider}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextProvider = e.target.value as PlatformEmailProviderKind;
+                      const shouldSuggestSesHost =
+                        nextProvider === 'ses' &&
+                        (!emailForm.host || emailForm.host === 'smtp.sendgrid.net');
                       setEmailForm({
                         ...emailForm,
-                        provider: e.target.value as PlatformEmailProviderKind,
-                      })
-                    }
+                        provider: nextProvider,
+                        host: shouldSuggestSesHost
+                          ? 'email-smtp.us-east-1.amazonaws.com'
+                          : emailForm.host,
+                        port: nextProvider === 'ses' && !emailForm.port ? 587 : emailForm.port,
+                      });
+                    }}
                     className="w-full h-10 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
                   >
                     <option value="smtp">Standard SMTP Server</option>
@@ -679,9 +688,15 @@ export function PlatformSettingsPage() {
                     htmlFor="email-secure"
                     className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
                   >
-                    Use SSL / TLS connection (port 465)
+                    Enforce TLS / STARTTLS (port 465 SSL or port 587 STARTTLS)
                   </label>
                 </div>
+
+                {emailForm.provider === 'ses' && (
+                  <div className="md:col-span-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <strong>Amazon SES SMTP note:</strong> Use your SES <em>SMTP Username &amp; SMTP Password</em> (generated in SES → SMTP Settings, not standard IAM access keys), host <code className="font-mono">email-smtp.&lt;region&gt;.amazonaws.com</code>, port <code className="font-mono">587</code> (STARTTLS) or <code className="font-mono">465</code> (SSL), and ensure the <strong>From Email Address</strong> (and recipient if your SES account is still in Sandbox mode) is verified in AWS SES.
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">

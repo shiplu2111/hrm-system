@@ -41,16 +41,19 @@ export class NotificationSettingsService {
 
   async getSettings(companyId: string): Promise<NotificationEventSettingsView> {
     await this.companyScope.assertCompanyInTenant(companyId);
-    const [rows, smtp] = await Promise.all([
+    const [rows, smtp, platformFallbackConfigured] = await Promise.all([
       this.findRows(companyId),
       this.smtpSettings.getSmtpSettings(companyId),
+      this.smtpSettings.hasPlatformDefaultEmailConfigured?.() ?? Promise.resolve(false),
     ]);
     const state = this.toState(rows);
     return {
       realtimeEnabled: state.realtimeEnabled,
       events: toEventSettings(state),
       channelStatus: {
-        email: { configured: smtp.configured && smtp.passwordConfigured },
+        email: {
+          configured: (smtp.configured && smtp.passwordConfigured) || platformFallbackConfigured,
+        },
         push: { configured: this.firebasePush.isConfigured() },
       },
       updatedAt: latest(rows.rules?.updatedAt, rows.realtime?.updatedAt),

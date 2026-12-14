@@ -5,6 +5,7 @@ import { PlatformSettingCategory } from '@prisma/client';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
+import { MailService } from '../../settings/mail.service';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 
 describe('PlatformSettingsService', () => {
@@ -12,6 +13,7 @@ describe('PlatformSettingsService', () => {
   let prisma: any;
   let fieldEncryption: FieldEncryptionService;
   let auditService: any;
+  let mailService: { sendTestEmail: jest.Mock; sendMail: jest.Mock };
 
   const mockDbStore: Record<string, any> = {};
 
@@ -53,12 +55,18 @@ describe('PlatformSettingsService', () => {
       log: jest.fn().mockResolvedValue({ id: 'audit-log-1' }),
     };
 
+    mailService = {
+      sendTestEmail: jest.fn().mockResolvedValue({ messageId: '<ses-msg-1@email-smtp.us-east-1.amazonaws.com>' }),
+      sendMail: jest.fn().mockResolvedValue({ messageId: '<ses-msg-1@email-smtp.us-east-1.amazonaws.com>' }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformSettingsService,
         { provide: PrismaService, useValue: prisma },
         { provide: FieldEncryptionService, useValue: fieldEncryption },
         { provide: PlatformAuditService, useValue: auditService },
+        { provide: MailService, useValue: mailService },
       ],
     }).compile();
 
@@ -151,7 +159,28 @@ describe('PlatformSettingsService', () => {
       expect(secondUpdate.passwordMasked).toBe(FieldEncryptionService.MASKED_VALUE);
     });
 
-    it('sends test email and returns valid test result envelope', async () => {
+    it('rejects test email when platform SMTP is not configured', async () => {
+      await expect(
+        service.sendTestEmail({ to: 'staff@client.com' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mailService.sendTestEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends real SMTP test email via MailService using decrypted credentials', async () => {
+      await service.updateEmailSettings(
+        {
+          provider: 'ses',
+          host: 'email-smtp.us-east-1.amazonaws.com',
+          port: 587,
+          secure: false,
+          username: 'AKIATESTSMTPUSER',
+          password: 'ses-smtp-password-secret',
+          fromAddress: 'noreply@monohr.io',
+          fromName: 'MonoHR Platform',
+        },
+        'user-uuid-1',
+      );
+
       const res = await service.sendTestEmail({
         to: 'staff@client.com',
         subject: 'Verification email',
@@ -159,7 +188,20 @@ describe('PlatformSettingsService', () => {
 
       expect(res.success).toBe(true);
       expect(res.recipient).toBe('staff@client.com');
-      expect(res.messageId).toContain('@');
+      expect(res.messageId).toBe('<ses-msg-1@email-smtp.us-east-1.amazonaws.com>');
+      expect(mailService.sendTestEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          host: 'email-smtp.us-east-1.amazonaws.com',
+          port: 587,
+          username: 'AKIATESTSMTPUSER',
+          password: 'ses-smtp-password-secret',
+          fromAddress: 'noreply@monohr.io',
+          useTls: true,
+        }),
+        'staff@client.com',
+        'MonoHR Platform',
+        'Verification email',
+      );
     });
   });
 

@@ -39,6 +39,7 @@ import {
   SwitchTenantDto,
 } from './dto/auth-swagger.dto';
 import { parseDurationToMs } from './auth.utils';
+import { resolveTenantFromHostHeader } from './host-tenant.utils';
 import { BrandingService } from '../settings/branding.service';
 
 @ApiTags('auth')
@@ -101,19 +102,17 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ApiEnvelope<AuthLoginResponse>> {
-    // Auto-detect custom domain from headers if omitted in body
+    // Auto-detect wildcard tenant subdomain or custom domain from headers if omitted in body
     if (!dto.tenantSubdomain && !dto.tenantId && !dto.customDomain) {
       const headerDomain =
         (req.headers['x-custom-domain'] as string) ||
         (req.headers['x-forwarded-host'] as string) ||
         req.headers.host;
-      if (
-        headerDomain &&
-        !headerDomain.includes('localhost') &&
-        !headerDomain.includes('127.0.0.1') &&
-        !headerDomain.includes('cmsnbd.com')
-      ) {
-        dto.customDomain = headerDomain.split(':')[0].trim().toLowerCase();
+      const detected = resolveTenantFromHostHeader(headerDomain);
+      if (detected.tenantSubdomain) {
+        dto.tenantSubdomain = detected.tenantSubdomain;
+      } else if (detected.customDomain) {
+        dto.customDomain = detected.customDomain;
       }
     }
 
@@ -154,17 +153,10 @@ export class AuthController {
       (req?.headers['x-forwarded-host'] as string) ||
       req?.headers.host;
 
-    const resolvedDomain =
-      domain ||
-      (headerDomain &&
-      !headerDomain.includes('localhost') &&
-      !headerDomain.includes('127.0.0.1')
-        ? headerDomain.split(':')[0].trim().toLowerCase()
-        : undefined);
-
+    const detected = !subdomain && !domain ? resolveTenantFromHostHeader(headerDomain) : {};
     const data = await this.brandingService.resolvePublicTenant(
-      subdomain,
-      resolvedDomain,
+      subdomain ?? detected.tenantSubdomain,
+      domain ?? detected.customDomain,
     );
     return { data };
   }

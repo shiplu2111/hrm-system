@@ -87,6 +87,7 @@ export class SmtpSettingsController {
         fromName: dto.fromName,
         useTls: dto.useTls,
       },
+      { fallbackToPlatform: false },
     );
 
     await this.mailService.sendTestEmail(

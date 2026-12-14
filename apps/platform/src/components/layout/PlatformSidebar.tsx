@@ -1,19 +1,38 @@
-import type { ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import {
+  Building2,
+  ChevronDown,
+  CreditCard,
+  FileText,
+  Globe2,
+  LayoutDashboard,
   LockKeyhole,
   LogOut,
+  Settings,
   Shield,
+  ShieldAlert,
+  Target,
   X,
 } from 'lucide-react';
 import type { PlatformUserView } from '@hrm/shared-types';
 import {
   PLATFORM_NAV_GROUPS,
-  type NavItem,
   type PlatformViewKey,
 } from '@/config/navigation';
 import { usePermissions } from '@/hooks/usePermission';
 import { filterPlatformNavGroups } from '@/lib/nav-permissions';
 import { Avatar } from '@/components/ui/Toggle';
+
+const GROUP_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  overview: LayoutDashboard,
+  tenants: Building2,
+  sales: Target,
+  cms: FileText,
+  billing: CreditCard,
+  compliance: Globe2,
+  operations: ShieldAlert,
+  settings: Settings,
+};
 
 interface PlatformSidebarProps {
   currentView: PlatformViewKey;
@@ -34,7 +53,27 @@ export function PlatformSidebar({
 }: PlatformSidebarProps) {
   const { can } = usePermissions();
 
-  const filteredNavGroups = filterPlatformNavGroups(PLATFORM_NAV_GROUPS, can);
+  const filteredNavGroups = useMemo(
+    () => filterPlatformNavGroups(PLATFORM_NAV_GROUPS, can),
+    [can],
+  );
+
+  const activeGroupId = useMemo(
+    () =>
+      filteredNavGroups.find((g) => g.items.some((item) => item.key === currentView))
+        ?.id ??
+      filteredNavGroups[0]?.id ??
+      null,
+    [filteredNavGroups, currentView],
+  );
+
+  const [openGroupId, setOpenGroupId] = useState<string | null>(activeGroupId);
+
+  useEffect(() => {
+    if (activeGroupId) {
+      setOpenGroupId(activeGroupId);
+    }
+  }, [activeGroupId]);
 
   const displayName = currentUser
     ? `${currentUser.firstName} ${currentUser.lastName}`.trim() || currentUser.email
@@ -105,59 +144,102 @@ export function PlatformSidebar({
           </div>
         </div>
 
-        {/* Navigation Groups List */}
-        <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-4 scrollbar-thin scrollbar-thumb-slate-800">
-          {filteredNavGroups.map((group) => (
-            <div key={group.id} className="space-y-1">
-              {/* Group Title */}
-              <div className="px-3 pt-2 pb-1 text-[10px] font-black uppercase tracking-[0.12em] text-slate-400/90 flex items-center justify-between">
-                <span>{group.title}</span>
-              </div>
+        {/* Navigation Groups List (Accordion Main Menu + Submenu) */}
+        <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
+          {filteredNavGroups.map((group) => {
+            const GroupIcon = GROUP_ICONS[group.id] ?? LayoutDashboard;
+            const hasActiveChild = group.items.some((item) => item.key === currentView);
+            const isExpanded = openGroupId === group.id;
 
-              {/* Group Items */}
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentView === item.key;
-
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      onSelectView(item.key);
-                      onClose();
-                    }}
-                    className={`w-full group flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                      isActive
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        className={`h-4 w-4 shrink-0 transition-colors ${
-                          isActive
-                            ? 'text-amber-400'
-                            : 'text-slate-400 group-hover:text-slate-200'
-                        }`}
-                      />
-                      <span className="truncate">{item.label}</span>
-                    </div>
-
-                    {item.badge && (
+            return (
+              <div key={group.id} className="space-y-1">
+                {/* Main Menu Header Button */}
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setOpenGroupId((prev) => (prev === group.id ? null : group.id))
+                  }
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-bold tracking-wide transition-all cursor-pointer ${
+                    hasActiveChild
+                      ? 'bg-amber-500/10 text-amber-200 border border-amber-500/25'
+                      : isExpanded
+                        ? 'bg-slate-900/90 text-slate-100 border border-slate-800'
+                        : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <GroupIcon
+                      className={`h-4 w-4 shrink-0 ${
+                        hasActiveChild ? 'text-amber-400' : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate">{group.title}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {hasActiveChild && !isExpanded && (
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border tracking-tight shrink-0 ${badgeClasses(
-                          item.badgeTone,
-                        )}`}
-                      >
-                        {item.badge}
-                      </span>
+                        className="h-1.5 w-1.5 rounded-full bg-amber-400"
+                        aria-hidden
+                      />
                     )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                        isExpanded ? 'rotate-180 text-amber-300' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {/* Submenu Items */}
+                {isExpanded && (
+                  <div className="ml-3 pl-2.5 border-l border-slate-800/90 space-y-0.5 py-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = currentView === item.key;
+
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => {
+                            onSelectView(item.key);
+                            onClose();
+                          }}
+                          className={`w-full group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Icon
+                              className={`h-3.5 w-3.5 shrink-0 transition-colors ${
+                                isActive
+                                  ? 'text-amber-400'
+                                  : 'text-slate-400 group-hover:text-slate-200'
+                              }`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </div>
+
+                          {item.badge && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold border tracking-tight shrink-0 ${badgeClasses(
+                                item.badgeTone,
+                              )}`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Sidebar Footer: Authenticated User & Quick Logout */}

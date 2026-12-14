@@ -228,6 +228,168 @@ describe('PlatformTenantLifecycleService', () => {
         data: expect.objectContaining({ isoCode: 'GLB' }),
       });
     });
+
+    it('should dispatch welcome email via configured platform SMTP when sendInvite is enabled', async () => {
+      const { FieldEncryptionService } = await import('../../crypto/field-encryption.service');
+      const enc = new FieldEncryptionService();
+      const mockMail = {
+        sendMail: jest.fn().mockResolvedValue({ messageId: '<welcome-1@ses>' }),
+      };
+
+      const prismaWithEmail = {
+        ...mockPrisma,
+        unscoped: {
+          ...mockPrisma.unscoped,
+          platformSetting: {
+            findUnique: jest.fn().mockResolvedValue({
+              value: {
+                provider: 'ses',
+                host: 'email-smtp.us-east-1.amazonaws.com',
+                port: 587,
+                secure: false,
+                username: 'AKIASESUSER',
+                passwordEnc: enc.encrypt('ses-secret'),
+                fromAddress: 'noreply@monohr.io',
+                fromName: 'MonoHR',
+              },
+            }),
+          },
+        },
+      };
+
+      const wiredService = new PlatformTenantLifecycleService(
+        prismaWithEmail as any,
+        mockAuditService,
+        undefined,
+        undefined,
+        mockMail as any,
+        enc,
+      );
+
+      mockPrisma.unscoped.tenant.findUnique.mockResolvedValue(null);
+      mockPrisma.unscoped.country.findFirst.mockResolvedValue({
+        id: 'country-usa',
+        name: 'United States',
+        isoCode: 'USA',
+        currency: 'USD',
+        timezone: 'America/New_York',
+        dateFormat: 'YYYY-MM-DD',
+      });
+      mockPrisma.unscoped.tenant.create.mockResolvedValue({
+        id: 'tenant-email-1',
+        name: validDto.name,
+        subdomain: validDto.subdomain,
+        planId: validDto.planId,
+        status: TenantStatus.trial,
+        createdAt: new Date(),
+      });
+      mockPrisma.unscoped.company.create.mockResolvedValue({ id: 'comp-e1' });
+      mockPrisma.unscoped.role.create.mockResolvedValue({ id: 'role-e1' });
+      mockPrisma.unscoped.permission.create.mockResolvedValue({ id: 'perm-e1' });
+      mockPrisma.unscoped.documentType.create.mockResolvedValue({ id: 'doc-e1' });
+      mockPrisma.unscoped.leaveType.create.mockResolvedValue({ id: 'lt-e1' });
+      mockPrisma.unscoped.leavePolicy.create.mockResolvedValue({ id: 'lp-e1' });
+      mockPrisma.unscoped.tenantSetting.create.mockResolvedValue({ id: 'ts-e1' });
+      mockPrisma.unscoped.employee.create.mockResolvedValue({ id: 'emp-e1' });
+      mockPrisma.unscoped.user.create.mockResolvedValue({
+        id: 'user-e1',
+        email: validDto.ownerEmail,
+      });
+
+      const res = await wiredService.provisionTenant(validDto, 'platform-admin-1');
+
+      expect(res.invitationSent).toBe(true);
+      expect(res.temporaryPassword).toBeUndefined();
+      expect(mockMail.sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: validDto.ownerEmail,
+          subject: expect.stringContaining(validDto.name),
+          settings: expect.objectContaining({
+            host: 'email-smtp.us-east-1.amazonaws.com',
+            port: 587,
+            password: 'ses-secret',
+            useTls: true,
+          }),
+        }),
+      );
+    });
+
+    it('should surface temporaryPassword and invitationSent=false when welcome SMTP fails', async () => {
+      const { FieldEncryptionService } = await import('../../crypto/field-encryption.service');
+      const enc = new FieldEncryptionService();
+      const mockMail = {
+        sendMail: jest.fn().mockRejectedValue(new BadRequestException('Failed to send email: 535 Invalid')),
+      };
+
+      const prismaWithEmail = {
+        ...mockPrisma,
+        unscoped: {
+          ...mockPrisma.unscoped,
+          platformSetting: {
+            findUnique: jest.fn().mockResolvedValue({
+              value: {
+                provider: 'ses',
+                host: 'email-smtp.us-east-1.amazonaws.com',
+                port: 587,
+                secure: false,
+                username: 'AKIASESUSER',
+                passwordEnc: enc.encrypt('wrong-secret'),
+                fromAddress: 'noreply@monohr.io',
+                fromName: 'MonoHR',
+              },
+            }),
+          },
+        },
+      };
+
+      const wiredService = new PlatformTenantLifecycleService(
+        prismaWithEmail as any,
+        mockAuditService,
+        undefined,
+        undefined,
+        mockMail as any,
+        enc,
+      );
+
+      mockPrisma.unscoped.tenant.findUnique.mockResolvedValue(null);
+      mockPrisma.unscoped.country.findFirst.mockResolvedValue({
+        id: 'country-usa',
+        name: 'United States',
+        isoCode: 'USA',
+        currency: 'USD',
+        timezone: 'America/New_York',
+        dateFormat: 'YYYY-MM-DD',
+      });
+      mockPrisma.unscoped.tenant.create.mockResolvedValue({
+        id: 'tenant-email-2',
+        name: validDto.name,
+        subdomain: 'acme-fail-mail',
+        planId: validDto.planId,
+        status: TenantStatus.trial,
+        createdAt: new Date(),
+      });
+      mockPrisma.unscoped.company.create.mockResolvedValue({ id: 'comp-e2' });
+      mockPrisma.unscoped.role.create.mockResolvedValue({ id: 'role-e2' });
+      mockPrisma.unscoped.permission.create.mockResolvedValue({ id: 'perm-e2' });
+      mockPrisma.unscoped.documentType.create.mockResolvedValue({ id: 'doc-e2' });
+      mockPrisma.unscoped.leaveType.create.mockResolvedValue({ id: 'lt-e2' });
+      mockPrisma.unscoped.leavePolicy.create.mockResolvedValue({ id: 'lp-e2' });
+      mockPrisma.unscoped.tenantSetting.create.mockResolvedValue({ id: 'ts-e2' });
+      mockPrisma.unscoped.employee.create.mockResolvedValue({ id: 'emp-e2' });
+      mockPrisma.unscoped.user.create.mockResolvedValue({
+        id: 'user-e2',
+        email: validDto.ownerEmail,
+      });
+
+      const res = await wiredService.provisionTenant(
+        { ...validDto, subdomain: 'acme-fail-mail' },
+        'platform-admin-1',
+      );
+
+      expect(res.invitationSent).toBe(false);
+      expect(res.temporaryPassword).toMatch(/^Tmp-/);
+      expect(res.message).toContain('welcome email failed');
+    });
   });
 
   describe('suspendTenant', () => {

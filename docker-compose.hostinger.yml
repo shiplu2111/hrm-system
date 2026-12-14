@@ -95,6 +95,7 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
+        VITE_APP_ENV: ${VITE_APP_ENV:-production}
         VITE_API_BASE_URL: /api/v1
         VITE_API_URL: /api/v1
     container_name: monohr_admin
@@ -111,6 +112,7 @@ services:
       context: .
       dockerfile: apps/platform/Dockerfile
       args:
+        VITE_APP_ENV: ${VITE_APP_ENV:-production}
         VITE_API_BASE_URL: /api/v1
         VITE_WEBSITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://monohr.io}
     container_name: monohr_platform

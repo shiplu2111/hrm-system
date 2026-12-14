@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PlatformSettingCategory } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -31,6 +32,8 @@ import type {
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
+import { MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { MaintenanceService } from '../maintenance/maintenance.service';
 
@@ -89,7 +92,8 @@ export class PlatformSettingsService {
     private readonly prisma: PrismaService,
     private readonly fieldEncryption: FieldEncryptionService,
     private readonly auditService: PlatformAuditService,
-    private readonly maintenanceService?: MaintenanceService,
+    @Optional() private readonly maintenanceService?: MaintenanceService,
+    @Optional() private readonly mailService?: MailService,
   ) {}
 
   // ==========================================================================
@@ -249,24 +253,71 @@ export class PlatformSettingsService {
       });
     }
 
-    const emailSettings = await this.getEmailSettings();
-    if (!emailSettings.configured && !emailSettings.host) {
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: SETTING_KEY_DEFAULT,
+        },
+      },
+    });
+
+    if (!row) {
       throw new BadRequestException({
         code: 'EMAIL_NOT_CONFIGURED',
-        message: 'Platform email provider is not configured yet',
+        message: 'Platform email provider is not configured yet. Save SMTP settings first.',
       });
     }
 
-    // In production, nodemailer or SES driver uses decrypted credentials.
-    // In our test suite and local/staging runner, verify host/port connectivity format
-    const messageId = `<test-${randomUUID()}@${emailSettings.host || 'hrm-platform.io'}>`;
+    const stored = row.value as unknown as StoredEmailConfig;
+    const decryptedSmtp = resolvePlatformEmailToDecryptedSmtp(
+      row.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
+
+    if (!decryptedSmtp?.host || !decryptedSmtp.fromAddress) {
+      throw new BadRequestException({
+        code: 'EMAIL_NOT_CONFIGURED',
+        message: 'SMTP host and Default From Email Address are required.',
+      });
+    }
+
+    if (
+      (stored.provider === 'ses' ||
+        stored.provider === 'sendgrid' ||
+        stored.provider === 'postmark' ||
+        Boolean(decryptedSmtp.username)) &&
+      !decryptedSmtp.password
+    ) {
+      throw new BadRequestException({
+        code: 'EMAIL_NOT_CONFIGURED',
+        message: 'SMTP password / secret is not configured. Save your SMTP password before sending a test email.',
+      });
+    }
+
+    if (!this.mailService) {
+      throw new InternalServerErrorException({
+        code: 'MAIL_SERVICE_UNAVAILABLE',
+        message: 'MailService is not available to dispatch SMTP test email.',
+      });
+    }
+
+    const res = await this.mailService.sendTestEmail(
+      decryptedSmtp,
+      dto.to.trim(),
+      decryptedSmtp.fromName || 'CMSN-HR Platform',
+      dto.subject,
+    );
+
     const timestamp = new Date().toISOString();
+    const messageId =
+      res?.messageId || `<test-${randomUUID()}@${decryptedSmtp.host || 'hrm-platform.io'}>`;
 
     return {
       success: true,
-      message: `Test email successfully routed to ${dto.to} via ${emailSettings.provider.toUpperCase()} (${emailSettings.host}:${emailSettings.port})`,
+      message: `Test email sent to ${dto.to.trim()} via ${(stored.provider || 'smtp').toUpperCase()} (${decryptedSmtp.host}:${decryptedSmtp.port})`,
       messageId,
-      recipient: dto.to,
+      recipient: dto.to.trim(),
       timestamp,
     };
   }
