@@ -54,6 +54,17 @@ jobs:
               exit 1
             fi
 
+            echo "==== 1b. Swap guard for Docker builds ===="
+            if [ ! -f /swapfile ] && [ "$(swapon --show | wc -l)" -eq 0 ]; then
+              sudo fallocate -l 4G /swapfile 2>/dev/null || sudo dd if=/dev/zero of=/swapfile bs=1M count=4096
+              sudo chmod 600 /swapfile
+              sudo mkswap /swapfile
+              sudo swapon /swapfile || true
+              if ! grep -q "/swapfile" /etc/fstab; then
+                echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+              fi
+            fi
+
             echo "==== 2. Build & start isolated monohr containers ===="
             export DOCKER_BUILDKIT=1
             set -a

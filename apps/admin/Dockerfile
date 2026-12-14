@@ -18,7 +18,7 @@ COPY apps/admin apps/admin
 # Build dependencies and admin
 RUN npm run build -w @hrm/shared-types || true
 RUN npm run build -w @hrm/i18n || true
-ENV NODE_OPTIONS="--max-old-space-size=1536"
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /app/apps/admin
 
 # Provide default env for build

@@ -15,7 +15,7 @@ COPY apps/platform apps/platform
 RUN npm run build -w @hrm/shared-types || true
 RUN npm run build -w @hrm/i18n || true
 
-ENV NODE_OPTIONS="--max-old-space-size=1536"
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /app/apps/platform
 
 ARG VITE_API_BASE_URL="/api/v1"
