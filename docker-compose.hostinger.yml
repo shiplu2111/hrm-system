@@ -1,0 +1,132 @@
+# Isolated Hostinger VPS stack for monohr.io
+# Binds ONLY to 127.0.0.1 non-conflicting ports (4100, 4174, 4176, 4180) and internal DB/Redis.
+# Never modifies or collides with existing bazarjai.com ports (80, 443, 3000, 8080, 5432, 6379, 7700).
+
+name: monohr
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: monohr_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hrm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_pg_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hrms}
+    volumes:
+      - monohr_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-hrm} -d ${POSTGRES_DB:-hrms}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - monohr_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: monohr_redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - monohr_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - monohr_net
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: monohr_api
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4100:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: .env.monohr
+        required: false
+    environment:
+      PORT: 3000
+      LOCAL_STORAGE_PATH: /app/storage
+      WEBSITE_INTERNAL_URL: http://website:5180
+    volumes:
+      - monohr_storage_data:/app/storage
+    networks:
+      - monohr_net
+
+  website:
+    build:
+      context: .
+      dockerfile: apps/website/Dockerfile
+      args:
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-development}
+        SITE_IS_STAGING: ${SITE_IS_STAGING:-true}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://monohr.io}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.monohr.io}
+        NEXT_PUBLIC_PORTAL_URL: ${NEXT_PUBLIC_PORTAL_URL:-https://app.monohr.io}
+        NEXT_PUBLIC_PLATFORM_URL: ${NEXT_PUBLIC_PLATFORM_URL:-https://platform.monohr.io}
+        NEXT_PUBLIC_CACHE_REVALIDATE_SECONDS: ${NEXT_PUBLIC_CACHE_REVALIDATE_SECONDS:-10}
+    container_name: monohr_website
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4180:5180'
+    depends_on:
+      - api
+    env_file:
+      - path: .env.monohr
+        required: false
+    environment:
+      PORT: 5180
+      API_INTERNAL_URL: http://api:3000
+    networks:
+      - monohr_net
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_API_URL: /api/v1
+    container_name: monohr_admin
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4174:80'
+    depends_on:
+      - api
+    networks:
+      - monohr_net
+
+  platform:
+    build:
+      context: .
+      dockerfile: apps/platform/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_WEBSITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://monohr.io}
+    container_name: monohr_platform
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:4176:80'
+    depends_on:
+      - api
+    networks:
+      - monohr_net
+
+volumes:
+  monohr_postgres_data:
+  monohr_redis_data:
+  monohr_storage_data:
+
+networks:
+  monohr_net:
+    driver: bridge

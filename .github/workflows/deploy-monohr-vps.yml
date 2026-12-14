@@ -1,0 +1,89 @@
+name: Deploy Monohr to Hostinger VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-monohr-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy isolated monohr.io stack via SSH
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check SSH deploy secret configured
+        id: precheck
+        env:
+          HAS_KEY: ${{ secrets.MONOHR_VPS_SSH_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "MONOHR_VPS_SSH_KEY secret is not configured yet — skipping VPS deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy /opt/monohr on Hostinger KVM 2 VPS
+        if: steps.precheck.outputs.ready == 'true'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ vars.MONOHR_VPS_HOST || '189.31.41.145' }}
+          username: ${{ vars.MONOHR_VPS_USER || 'root' }}
+          key: ${{ secrets.MONOHR_VPS_SSH_KEY }}
+          timeout: 30m
+          command_timeout: 30m
+          script: |
+            set -e
+
+            echo "==== 1. Sync /opt/monohr repository ===="
+            if [ ! -d /opt/monohr/.git ]; then
+              mkdir -p /opt/monohr
+              git clone https://github.com/${{ github.repository }}.git /opt/monohr
+            fi
+            cd /opt/monohr
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            if [ ! -f /opt/monohr/.env.monohr ]; then
+              echo "ERROR: /opt/monohr/.env.monohr is missing! Copy .env.monohr.example and fill secrets first."
+              exit 1
+            fi
+
+            echo "==== 2. Build & start isolated monohr containers ===="
+            export DOCKER_BUILDKIT=1
+            set -a
+            . /opt/monohr/.env.monohr
+            set +a
+
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build api
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build website
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build admin
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build platform
+
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml up -d
+
+            echo "==== 3. Apply Prisma migrations safely ===="
+            for i in $(seq 1 15); do
+              if docker compose -p monohr -f docker-compose.hostinger.yml exec -T postgres pg_isready -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" > /dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            docker compose -p monohr -f docker-compose.hostinger.yml exec -T api npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+
+            echo "==== 4. Trigger website ISR/cache revalidation (if REVALIDATE_SECRET configured) ===="
+            if [ -n "${REVALIDATE_SECRET:-}" ]; then
+              sleep 3
+              curl -fsS -X POST http://127.0.0.1:4180/api/revalidate \
+                -H "x-revalidate-secret: ${REVALIDATE_SECRET}" \
+                -H "Content-Type: application/json" \
+                -d '{"scopes":["all"]}' || true
+            fi
+
+            echo "==== 5. Container status (monohr project only) ===="
+            docker compose -p monohr -f docker-compose.hostinger.yml ps
