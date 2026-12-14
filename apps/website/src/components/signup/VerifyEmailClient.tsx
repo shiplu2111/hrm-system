@@ -9,6 +9,7 @@ import { useWebsiteI18n } from '../../i18n/client';
 import { trackAnalyticsEvent } from '../../lib/analytics';
 import { useCookieConsent } from '../legal/CookieConsentProvider';
 import { ButtonLink } from '../marketing';
+import { ResendVerificationBox } from './ResendVerificationBox';
 
 export function VerifyEmailClient() {
   const { locale, t } = useWebsiteI18n();
@@ -81,6 +82,7 @@ export function VerifyEmailClient() {
             {t('signup.verify.missingBody')}
           </p>
         </div>
+        <ResendVerificationBox defaultOpen />
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <ButtonLink href="/signup" variant="primary" size="md">
             {t('signup.verify.expiredCta')}
@@ -111,6 +113,7 @@ export function VerifyEmailClient() {
             {errorMessage}
           </p>
         </div>
+        <ResendVerificationBox defaultOpen />
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <ButtonLink href="/signup" variant="primary" size="md">
             {t('signup.verify.expiredCta')}

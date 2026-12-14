@@ -30,6 +30,7 @@ import { trackAnalyticsEvent } from '../../lib/analytics';
 import { getEffectiveAttribution } from '../../lib/attribution';
 import { useCookieConsent } from '../legal/CookieConsentProvider';
 import { Button, ButtonLink, LocaleLink } from '../marketing';
+import { ResendVerificationBox } from './ResendVerificationBox';
 
 interface StartFreeTrialFormProps {
   countries: readonly PublicCountryView[];
@@ -464,6 +465,8 @@ export function StartFreeTrialForm({
         <p className="text-xs text-[rgb(var(--text-muted))] rounded-lg bg-[rgb(var(--bg-muted))] p-3">
           {t('signup.submitted.note')}
         </p>
+
+        <ResendVerificationBox initialEmail={workEmail.trim().toLowerCase()} />
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <ButtonLink href="/" variant="primary" size="md">
@@ -1003,6 +1006,10 @@ export function StartFreeTrialForm({
           </LocaleLink>
         </p>
       </form>
+
+      <div className="surface rounded-2xl border border-[rgb(var(--border-base))] px-5 py-4 text-center">
+        <ResendVerificationBox />
+      </div>
     </div>
   );
 }

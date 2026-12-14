@@ -18,12 +18,14 @@ import type {
   PublicSignupVerificationResponse,
   PublicSubdomainAvailabilityResponse,
   PublicTrialConfigResponse,
+  ResendSignupVerificationResponse,
 } from '@hrm/shared-types';
 import { Public } from '../../common/decorators/public.decorator';
 import { SkipTenantScope } from '../../common/decorators/skip-tenant-scope.decorator';
 import {
   CheckSubdomainQueryDto,
   PublicSignupDto,
+  ResendSignupVerificationDto,
   VerifySignupDto,
 } from './dto/public-signup.dto';
 import { PublicCaptchaService } from './public-captcha.service';
@@ -110,6 +112,27 @@ export class PublicSignupController {
       userAgent,
       Boolean(dto.async),
     );
+    return { data };
+  }
+
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: 6, ttl: 60000 } })
+  @ApiOperation({
+    summary: 'Resend signup verification email for an unverified registration',
+    description:
+      'CAPTCHA-protected and rate-limited endpoint that sends a fresh verification link when an email was missed or expired.',
+  })
+  @ApiResponse({ status: 202, description: 'Resend accepted; non-disclosing instructions sent' })
+  @ApiResponse({ status: 400, description: 'Invalid email or CAPTCHA failure' })
+  @ApiResponse({ status: 429, description: 'Resend cooldown or per-email rate limit exceeded' })
+  async resendVerification(
+    @Body() dto: ResendSignupVerificationDto,
+    @Req() req: any,
+  ): Promise<ApiEnvelope<ResendSignupVerificationResponse>> {
+    const ipAddress = req?.ip || req?.headers?.['x-forwarded-for'] || undefined;
+    const userAgent = req?.headers?.['user-agent'] || undefined;
+    const data = await this.signupService.resendVerification(dto, ipAddress, userAgent);
     return { data };
   }
 

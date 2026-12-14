@@ -7,6 +7,12 @@ import type {
   JobLevelRecord,
   NamedOrgEntity,
   OrgChartData,
+  TenantSetupStatusView,
+  SaveSetupCompanyProfileInput,
+  SaveSetupLocationsDepartmentsInput,
+  SaveSetupWorkScheduleInput,
+  SaveSetupBrandingInput,
+  CompleteTenantSetupInput,
 } from '@hrm/shared-types';
 import { tenantApiRequest } from './tenant-api-client';
 
@@ -273,4 +279,55 @@ export function updateCurrentTenant(
     '/organization/tenant',
     { method: 'PATCH', body: JSON.stringify(input) },
   );
+}
+
+// --- First-Time Tenant Setup Wizard ---
+
+export function getTenantSetupStatus(): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>('/organization/setup');
+}
+
+export function saveSetupCompanyProfile(
+  input: SaveSetupCompanyProfileInput,
+): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>(
+    '/organization/setup/steps/company-profile',
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function saveSetupLocationsDepartments(
+  input: SaveSetupLocationsDepartmentsInput,
+): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>(
+    '/organization/setup/steps/locations-departments',
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function saveSetupWorkSchedule(
+  input: SaveSetupWorkScheduleInput,
+): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>(
+    '/organization/setup/steps/work-schedule',
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function saveSetupBranding(
+  input: SaveSetupBrandingInput,
+): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>(
+    '/organization/setup/steps/branding',
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function completeTenantSetup(
+  input: CompleteTenantSetupInput,
+): Promise<TenantSetupStatusView> {
+  return tenantApiRequest<TenantSetupStatusView>('/organization/setup/complete', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

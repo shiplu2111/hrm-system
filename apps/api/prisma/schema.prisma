@@ -129,6 +129,8 @@ model Tenant {
   cancelReason                String?               @map("cancel_reason")
   scheduledDeletionAt         DateTime?             @map("scheduled_deletion_at")
   deletedAt                   DateTime?             @map("deleted_at")
+  setupCompleted              Boolean               @default(true) @map("setup_completed")
+  setupState                  Json?                 @map("setup_state")
   provisionedTemplateVersions Json?                 @map("provisioned_template_versions")
   createdAt                   DateTime              @default(now()) @map("created_at")
   updatedAt                   DateTime              @updatedAt @map("updated_at")

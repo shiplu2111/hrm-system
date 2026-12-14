@@ -21,6 +21,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ReportsModule } from './reports/reports.module';
 import { OrganizationModule } from './organization/organization.module';
+import { TenantSetupModule } from './organization/setup/tenant-setup.module';
 import { RbacModule } from './rbac/rbac.module';
 import { RolesModule } from './roles/roles.module';
 import { PayrollModule } from './payroll/payroll.module';
@@ -115,6 +116,7 @@ import { ContractorsModule } from './contractors/contractors.module';
     EngagementModule,
     HealthSafetyModule,
     ContractorsModule,
+    TenantSetupModule,
   ],
   controllers: [AppController],
   providers: [

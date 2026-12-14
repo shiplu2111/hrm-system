@@ -18,6 +18,7 @@ import type {
   PublicSignupVerificationResponse,
   PublicSubdomainAvailabilityResponse,
   PublicTrialConfigResponse,
+  ResendSignupVerificationResponse,
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
@@ -27,7 +28,7 @@ import { escapeHtml, stripHeaderInjection } from '../../common/utils/html-escape
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { PublicPlansService } from '../plans/public-plans.service';
 import { TenantLifecycleQueueService } from '../tenants/tenant-lifecycle-queue.service';
-import { PublicSignupDto } from './dto/public-signup.dto';
+import { PublicSignupDto, ResendSignupVerificationDto } from './dto/public-signup.dto';
 import { PublicCaptchaService } from './public-captcha.service';
 
 const SUBDOMAIN_REGEX = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
@@ -87,7 +88,18 @@ const SIGNUP_TTL_HOURS = 24;
 const SIGNUP_TTL_MS = SIGNUP_TTL_HOURS * 60 * 60 * 1000;
 const PER_EMAIL_RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_PER_EMAIL_WINDOW = 3;
+const RESEND_COOLDOWN_SECONDS = 45;
+const RESEND_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * 1000;
 const DEFAULT_TRIAL_DAYS = 14;
+
+const GENERIC_RESEND_RESPONSE: ResendSignupVerificationResponse = {
+  accepted: true,
+  status: 'verification_resent',
+  expiresInHours: SIGNUP_TTL_HOURS,
+  cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+  message:
+    'If a pending signup matches that email address, we have sent a fresh verification link. Check your inbox and spam folder.',
+};
 
 const GENERIC_ACCEPTED_RESPONSE: PublicSignupAcceptedResponse = {
   accepted: true,
@@ -674,6 +686,169 @@ export class PublicSignupService {
     });
 
     return { ...GENERIC_ACCEPTED_RESPONSE };
+  }
+
+  /**
+   * Re-dispatches a fresh verification email when the user missed or expired the initial email.
+   * Preserves strict non-disclosure regardless of whether the email exists or is already registered.
+   */
+  async resendVerification(
+    dto: ResendSignupVerificationDto,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<ResendSignupVerificationResponse> {
+    await this.captchaService.verifyToken(dto.captchaToken, ipAddress);
+
+    const normalizedEmail = dto.workEmail.trim().toLowerCase();
+    this.assertNotDisposableEmail(normalizedEmail);
+    this.enforcePerEmailRateLimit(normalizedEmail);
+
+    const now = new Date();
+
+    const existingRegisteredUser = await this.prisma.unscoped.user.findFirst({
+      where: {
+        email: normalizedEmail,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        tenantId: true,
+      },
+    });
+
+    if (existingRegisteredUser) {
+      const existingTenant = existingRegisteredUser.tenantId
+        ? await this.prisma.unscoped.tenant.findUnique({
+            where: { id: existingRegisteredUser.tenantId },
+            select: { name: true, subdomain: true, deletedAt: true },
+          })
+        : null;
+
+      if (!existingTenant || !existingTenant.deletedAt) {
+        const loginUrl = existingTenant?.subdomain
+          ? this.buildLoginUrl(existingTenant.subdomain)
+          : `${this.getPortalBaseUrl()}/login`;
+        await this.dispatchAlreadyRegisteredEmail(
+          normalizedEmail,
+          existingTenant?.name ?? 'your existing CMSN-HR workspace',
+          loginUrl,
+        );
+
+        await this.platformAudit.log({
+          userId: null,
+          action: 'public_signup.resend_already_active',
+          module: 'signup',
+          recordId: existingRegisteredUser.tenantId ?? existingRegisteredUser.id,
+          reason: 'Resend verification requested for an already-active user; sent sign-in reminder',
+          newValue: { emailDomain: normalizedEmail.split('@')[1] ?? '' },
+          ipAddress: ipAddress ?? null,
+          userAgent: userAgent ?? null,
+        });
+
+        return { ...GENERIC_RESEND_RESPONSE };
+      }
+    }
+
+    const pending = await this.prisma.unscoped.pendingSignup.findFirst({
+      where: {
+        workEmail: normalizedEmail,
+        status: {
+          in: [
+            PendingSignupStatus.pending,
+            PendingSignupStatus.failed,
+            PendingSignupStatus.expired,
+          ],
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!pending) {
+      return { ...GENERIC_RESEND_RESPONSE };
+    }
+
+    const withinCooldown =
+      now.getTime() - pending.lastAttemptAt.getTime() < RESEND_COOLDOWN_MS;
+    if (withinCooldown) {
+      throw new HttpException(
+        {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: `Please wait ${RESEND_COOLDOWN_SECONDS} seconds before requesting another verification email.`,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const withinWindow =
+      now.getTime() - pending.attemptWindowStart.getTime() < PER_EMAIL_RATE_WINDOW_MS;
+    if (withinWindow && pending.attemptCount >= MAX_ATTEMPTS_PER_EMAIL_WINDOW + 2) {
+      throw new HttpException(
+        {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message:
+            'Too many verification email requests for this address. Please wait before trying again.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    // Cannot recover password-based expired signup if its hash was already purged
+    if (
+      pending.status === PendingSignupStatus.expired &&
+      pending.authMethod === 'password' &&
+      !pending.passwordHash
+    ) {
+      return { ...GENERIC_RESEND_RESPONSE };
+    }
+
+    const subdomainClaimed = await this.prisma.unscoped.tenant.findUnique({
+      where: { subdomain: pending.desiredSubdomain },
+      select: { id: true },
+    });
+    if (subdomainClaimed) {
+      return { ...GENERIC_RESEND_RESPONSE };
+    }
+
+    const rawVerificationToken = randomBytes(32).toString('hex');
+    const verificationTokenHash = hashToken(rawVerificationToken);
+    const expiresAt = new Date(now.getTime() + SIGNUP_TTL_MS);
+
+    await this.prisma.unscoped.pendingSignup.update({
+      where: { id: pending.id },
+      data: {
+        status: PendingSignupStatus.pending,
+        verificationTokenHash,
+        expiresAt,
+        lastAttemptAt: now,
+        attemptWindowStart: withinWindow ? pending.attemptWindowStart : now,
+        attemptCount: withinWindow ? pending.attemptCount + 1 : 1,
+        failureReason: null,
+        ipAddress: ipAddress ?? pending.ipAddress,
+      },
+    });
+
+    await this.dispatchVerificationEmail(
+      normalizedEmail,
+      pending.companyName,
+      pending.desiredSubdomain,
+      rawVerificationToken,
+    );
+
+    await this.platformAudit.log({
+      userId: null,
+      action: 'public_signup.verification_resent',
+      module: 'signup',
+      recordId: pending.id,
+      reason: 'User requested verification email resend from missed-email recovery flow',
+      newValue: {
+        desiredSubdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+      },
+      ipAddress: ipAddress ?? null,
+      userAgent: userAgent ?? null,
+    });
+
+    return { ...GENERIC_RESEND_RESPONSE };
   }
 
   async verifyAndProvision(

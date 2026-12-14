@@ -69,3 +69,16 @@ export interface PublicTrialConfigResponse {
   features: PublicPlanFeatureView[];
   limits: PublicPlanLimitView[];
 }
+
+export interface ResendSignupVerificationPayload {
+  workEmail: string;
+  captchaToken: string;
+}
+
+export interface ResendSignupVerificationResponse {
+  accepted: true;
+  status: 'verification_resent';
+  expiresInHours: number;
+  cooldownSeconds: number;
+  message: string;
+}

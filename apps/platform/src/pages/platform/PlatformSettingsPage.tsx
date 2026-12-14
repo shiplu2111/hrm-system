@@ -289,7 +289,7 @@ export function PlatformSettingsPage() {
       });
       setPushSettings(updated);
       setPushForm((prev) => ({ ...prev, privateKey: '' }));
-      setIsReplacingPushKey(false);
+      setIsReplacingPushKey(!updated.privateKeyConfigured);
       showSuccessBanner('Firebase push credentials successfully updated and audit logged.');
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to save Firebase push settings.');

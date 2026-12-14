@@ -100,7 +100,11 @@ export class NotificationDeliveryService {
       },
     });
 
-    if (!this.firebasePushService.isConfigured()) {
+    const pushConfigured = this.firebasePushService.hasConfiguredPush
+      ? await this.firebasePushService.hasConfiguredPush()
+      : this.firebasePushService.isConfigured();
+
+    if (!pushConfigured) {
       await this.prisma.unscoped.notificationDelivery.update({
         where: { id: delivery.id },
         data: {

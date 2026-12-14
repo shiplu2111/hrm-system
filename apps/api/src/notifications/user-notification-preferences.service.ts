@@ -74,7 +74,9 @@ export class UserNotificationPreferencesService {
       }
     }
 
-    const pushConfigured = this.firebasePush.isConfigured();
+    const pushConfigured = this.firebasePush.hasConfiguredPush
+      ? await this.firebasePush.hasConfiguredPush()
+      : this.firebasePush.isConfigured();
 
     const row = await this.prisma.unscoped.tenantSetting.findUnique({
       where: {

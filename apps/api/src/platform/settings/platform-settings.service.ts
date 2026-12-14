@@ -32,6 +32,10 @@ import type {
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
+import {
+  FirebasePushService,
+  normalizeFirebasePrivateKey,
+} from '../../push/firebase-push.service';
 import { MailService } from '../../settings/mail.service';
 import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
@@ -94,6 +98,7 @@ export class PlatformSettingsService {
     private readonly auditService: PlatformAuditService,
     @Optional() private readonly maintenanceService?: MaintenanceService,
     @Optional() private readonly mailService?: MailService,
+    @Optional() private readonly firebasePushService?: FirebasePushService,
   ) {}
 
   // ==========================================================================
@@ -519,7 +524,15 @@ export class PlatformSettingsService {
 
     // "Replace" semantics: only update secret if non-empty and not masked
     if (dto.privateKey && dto.privateKey.trim() !== '' && dto.privateKey !== FieldEncryptionService.MASKED_VALUE) {
-      privateKeyEnc = this.fieldEncryption.encrypt(dto.privateKey.trim());
+      const normalizedKey = normalizeFirebasePrivateKey(dto.privateKey);
+      if (!normalizedKey.includes('BEGIN') || !normalizedKey.includes('PRIVATE KEY')) {
+        throw new BadRequestException({
+          code: 'INVALID_FIREBASE_PRIVATE_KEY',
+          message:
+            'Service Account Private Key must be a valid PEM private key starting with -----BEGIN PRIVATE KEY-----.',
+        });
+      }
+      privateKeyEnc = this.fieldEncryption.encrypt(normalizedKey);
     }
 
     const nextConfig: StoredPushConfig = {
@@ -561,6 +574,8 @@ export class PlatformSettingsService {
       userAgent: meta?.userAgent,
     });
 
+    await this.firebasePushService?.refreshCache?.();
+
     return {
       configured: true,
       provider: 'firebase',
@@ -574,18 +589,79 @@ export class PlatformSettingsService {
   }
 
   async testPushConnection(): Promise<TestPushResult> {
-    const pushSettings = await this.getPushSettings();
-    if (!pushSettings.projectId || !pushSettings.clientEmail) {
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.push,
+          key: SETTING_KEY_DEFAULT,
+        },
+      },
+    });
+
+    let projectId = '';
+    let clientEmail = '';
+    let privateKey = '';
+
+    if (row) {
+      const val = row.value as unknown as StoredPushConfig;
+      projectId = val.projectId?.trim() || '';
+      clientEmail = val.clientEmail?.trim() || '';
+      if (val.privateKeyEnc) {
+        try {
+          privateKey = normalizeFirebasePrivateKey(
+            this.fieldEncryption.decrypt(val.privateKeyEnc),
+          );
+        } catch (err) {
+          throw new BadRequestException({
+            code: 'PUSH_DECRYPT_FAILED',
+            message: `Unable to decrypt saved Firebase private key (${err instanceof Error ? err.message : String(err)}). Re-save your Private Key and try again.`,
+          });
+        }
+      }
+    } else if (this.firebasePushService?.resolveCredentials) {
+      const envCreds = await this.firebasePushService.resolveCredentials();
+      if (envCreds) {
+        projectId = envCreds.projectId;
+        clientEmail = envCreds.clientEmail;
+        privateKey = envCreds.privateKey;
+      }
+    }
+
+    if (!projectId || !clientEmail || !privateKey) {
       throw new BadRequestException({
         code: 'PUSH_NOT_CONFIGURED',
-        message: 'Firebase project ID and client email must be configured',
+        message:
+          'Firebase Project ID, Service Account Client Email, and Private Key must all be configured and saved before testing.',
+      });
+    }
+
+    if (!this.firebasePushService) {
+      throw new InternalServerErrorException({
+        code: 'PUSH_SERVICE_UNAVAILABLE',
+        message: 'FirebasePushService is unavailable to verify credentials.',
+      });
+    }
+
+    try {
+      await this.firebasePushService.verifyCredentials({
+        projectId,
+        clientEmail,
+        privateKey,
+      });
+    } catch (err) {
+      throw new BadRequestException({
+        code: 'PUSH_VERIFICATION_FAILED',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Firebase service account verification failed.',
       });
     }
 
     return {
       success: true,
-      message: `Successfully verified Firebase Cloud Messaging connection for project "${pushSettings.projectId}"`,
-      projectId: pushSettings.projectId,
+      message: `Successfully verified Firebase OAuth handshake and Cloud Messaging API (V1) for project "${projectId}"`,
+      projectId,
       timestamp: new Date().toISOString(),
     };
   }

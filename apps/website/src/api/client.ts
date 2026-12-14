@@ -32,6 +32,8 @@ import type {
   PublicSystemStatus,
   PublicTenantBranding,
   PublicTrialConfigResponse,
+  ResendSignupVerificationPayload,
+  ResendSignupVerificationResponse,
 } from './types';
 
 export class ApiClientError extends Error {
@@ -364,7 +366,7 @@ class PublicApiClient {
           method: 'POST',
           body: JSON.stringify(payload),
         },
-        { revalidate: false, cache: 'no-store' },
+        { revalidate: false, cache: 'no-store', timeoutMs: 20000 },
       );
     },
     verify: async (
@@ -377,7 +379,7 @@ class PublicApiClient {
           method: 'POST',
           body: JSON.stringify({ token, async: Boolean(verifyOptions?.async) }),
         },
-        { revalidate: false, cache: 'no-store' },
+        { revalidate: false, cache: 'no-store', timeoutMs: 20000 },
       );
     },
     getStatus: async (token: string): Promise<PublicSignupVerificationResponse> => {
@@ -385,7 +387,19 @@ class PublicApiClient {
       return this.request<PublicSignupVerificationResponse>(
         `/api/v1/public/signup/status?${qs}`,
         { method: 'GET' },
-        { revalidate: false, cache: 'no-store' },
+        { revalidate: false, cache: 'no-store', timeoutMs: 10000 },
+      );
+    },
+    resendVerification: async (
+      payload: ResendSignupVerificationPayload,
+    ): Promise<ResendSignupVerificationResponse> => {
+      return this.request<ResendSignupVerificationResponse>(
+        '/api/v1/public/signup/resend-verification',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        },
+        { revalidate: false, cache: 'no-store', timeoutMs: 20000 },
       );
     },
   };

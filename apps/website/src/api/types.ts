@@ -49,6 +49,8 @@ import type {
   PublicSubprocessorItem,
   PublicSubprocessorsResponse,
   PublicTrialConfigResponse,
+  ResendSignupVerificationPayload,
+  ResendSignupVerificationResponse,
 } from '@hrm/shared-types';
 
 export type {
@@ -98,6 +100,8 @@ export type {
   PublicSignupVerificationResponse,
   PublicSubdomainAvailabilityResponse,
   PublicTrialConfigResponse,
+  ResendSignupVerificationPayload,
+  ResendSignupVerificationResponse,
 };
 
 export interface ApiEnvelope<T> {

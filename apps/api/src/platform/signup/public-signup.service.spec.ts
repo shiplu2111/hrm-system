@@ -375,4 +375,86 @@ describe('PublicSignupService & PublicCaptchaService', () => {
     expect(createdData.utmCampaign).toBe('launch-q4');
     expect(createdData.referrer).toBe('https://partner.example');
   });
+
+  it('resends verification email with a rotated token and enforces resend cooldown', async () => {
+    mockPrisma.unscoped.pendingSignup.findFirst.mockResolvedValueOnce({
+      id: 'pending-resend-1',
+      companyName: 'Resend Corp',
+      desiredSubdomain: 'resend-corp',
+      workEmail: 'founder@resend-corp.com',
+      authMethod: 'password',
+      passwordHash: 'hashed-pw',
+      status: PendingSignupStatus.pending,
+      attemptCount: 1,
+      attemptWindowStart: new Date(Date.now() - 120_000),
+      lastAttemptAt: new Date(Date.now() - 120_000),
+      ipAddress: '127.0.0.1',
+    });
+
+    const res = await service.resendVerification(
+      {
+        workEmail: 'founder@resend-corp.com',
+        captchaToken: solveChallenge(),
+      },
+      '127.0.0.1',
+      'jest',
+    );
+
+    expect(res.accepted).toBe(true);
+    expect(res.status).toBe('verification_resent');
+    expect(mockPrisma.unscoped.pendingSignup.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'pending-resend-1' },
+        data: expect.objectContaining({
+          status: PendingSignupStatus.pending,
+          attemptCount: 2,
+        }),
+      }),
+    );
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'public_signup.verification_resent',
+        recordId: 'pending-resend-1',
+      }),
+    );
+
+    // Within 45s cooldown -> rejects with 429 Too Many Requests
+    mockPrisma.unscoped.pendingSignup.findFirst.mockResolvedValueOnce({
+      id: 'pending-resend-1',
+      companyName: 'Resend Corp',
+      desiredSubdomain: 'resend-corp',
+      workEmail: 'founder@resend-corp.com',
+      authMethod: 'password',
+      passwordHash: 'hashed-pw',
+      status: PendingSignupStatus.pending,
+      attemptCount: 2,
+      attemptWindowStart: new Date(Date.now() - 120_000),
+      lastAttemptAt: new Date(),
+      ipAddress: '127.0.0.1',
+    });
+
+    await expect(
+      service.resendVerification(
+        {
+          workEmail: 'founder@resend-corp.com',
+          captchaToken: solveChallenge(),
+        },
+        '127.0.0.1',
+        'jest',
+      ),
+    ).rejects.toThrow(/wait 45 seconds/i);
+  });
+
+  it('returns non-disclosing resend response for unknown email addresses', async () => {
+    mockPrisma.unscoped.pendingSignup.findFirst.mockResolvedValueOnce(null);
+
+    const res = await service.resendVerification({
+      workEmail: 'nobody@unknown-domain.example',
+      captchaToken: solveChallenge(),
+    });
+
+    expect(res.accepted).toBe(true);
+    expect(res.status).toBe('verification_resent');
+    expect(mockPrisma.unscoped.pendingSignup.update).not.toHaveBeenCalled();
+  });
 });

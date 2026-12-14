@@ -165,3 +165,17 @@ export class CheckSubdomainQueryDto {
   @MaxLength(80)
   subdomain!: string;
 }
+
+export class ResendSignupVerificationDto {
+  @ApiProperty({ description: 'Work email address used during signup', example: 'alex@acme-logistics.com' })
+  @IsEmail()
+  @IsNotEmpty()
+  @MaxLength(160)
+  workEmail!: string;
+
+  @ApiProperty({ description: 'Verified CAPTCHA response token' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1024)
+  captchaToken!: string;
+}

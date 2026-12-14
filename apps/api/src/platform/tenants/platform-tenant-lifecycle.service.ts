@@ -270,7 +270,7 @@ export class PlatformTenantLifecycleService {
       : null;
 
     const result = await this.prisma.unscoped.$transaction(async (tx) => {
-      // 1. Create Tenant (with recorded provisioned template versions)
+      // 1. Create Tenant (with recorded provisioned template versions + initial incomplete setup wizard state)
       const tenant = await tx.tenant.create({
         data: {
           name: input.name.trim(),
@@ -279,6 +279,13 @@ export class PlatformTenantLifecycleService {
           status,
           storageDriver: input.storageDriver ?? 'local',
           trialEndsAt,
+          setupCompleted: false,
+          setupState: {
+            currentStep: 'company_profile',
+            completedSteps: [],
+            skippedSteps: [],
+            startedAt: new Date().toISOString(),
+          },
           provisionedTemplateVersions: templateVersions ?? undefined,
         },
       });

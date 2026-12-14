@@ -11,6 +11,7 @@ import { LocalizationProvider } from '@/context/LocalizationContext';
 import { TenantProvider } from '@/context/TenantContext';
 import { NavProvider } from '@/context/NavContext';
 import { AppShell } from '@/components/layout/AppShell';
+import { TenantSetupGate } from '@/components/setup/TenantSetupGate';
 import { MaintenancePage } from '@/pages/MaintenancePage';
 import { useSystemStatus } from '@/hooks/useSystemStatus';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -320,13 +321,15 @@ function AdminApp() {
     <TenantProvider>
       <CompanyProvider>
         <LocalizationProvider>
-          <BrowserRouter>
-            <NavProvider>
-              <AppShell onLogout={logout}>
-                <PageRoutes />
-              </AppShell>
-            </NavProvider>
-          </BrowserRouter>
+          <TenantSetupGate onLogout={logout}>
+            <BrowserRouter>
+              <NavProvider>
+                <AppShell onLogout={logout}>
+                  <PageRoutes />
+                </AppShell>
+              </NavProvider>
+            </BrowserRouter>
+          </TenantSetupGate>
         </LocalizationProvider>
       </CompanyProvider>
     </TenantProvider>

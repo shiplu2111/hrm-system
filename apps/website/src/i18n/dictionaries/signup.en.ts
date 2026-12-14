@@ -109,6 +109,24 @@ export const signupEn = {
     expiredCta: 'Start a new trial signup',
     backHomeCta: 'Return to home',
   },
+  resend: {
+    triggerLink: "Didn't receive the verification email? Resend link",
+    title: 'Resend verification email',
+    subtitle:
+      'Enter the work email you used to register and complete the check below. We will send a fresh verification link.',
+    emailLabel: 'Registered work email',
+    emailPlaceholder: 'alex@yourcompany.com',
+    captchaLabel: 'Security check',
+    submitLabel: 'Send fresh verification email',
+    submittingLabel: 'Sending verification link...',
+    successTitle: 'Verification email requested',
+    successBody:
+      'If a pending registration matches that email, a new verification link has been sent (valid for 24 hours). Please check your inbox and spam folder.',
+    cooldownHint: 'You can request another link in {{seconds}}s.',
+    errorEmailInvalid: 'Please enter a valid work email address.',
+    errorCaptchaRequired: 'Complete the security check above.',
+    errorGeneric: 'Could not resend verification email right now. Please try again shortly.',
+  },
   setup: {
     metaTitle: 'Setting Up Your Workspace',
     metaDescription: 'Tracking automated provisioning progress for your new CMSN-HR workspace.',

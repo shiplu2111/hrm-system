@@ -144,3 +144,128 @@ export interface OrgChartData {
   nodes: OrgChartNode[];
   summary: OrgChartSummary;
 }
+
+// --- First-Time Tenant / Company Setup Wizard ---
+
+export type TenantSetupStepKey =
+  | 'company_profile'
+  | 'locations_departments'
+  | 'work_schedule'
+  | 'branding'
+  | 'team_invite';
+
+export type TenantSetupWorkDay = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface TenantSetupStepDefinition {
+  key: TenantSetupStepKey;
+  title: string;
+  description: string;
+  required: boolean;
+  completed: boolean;
+  skipped: boolean;
+}
+
+export interface TenantSetupStatusView {
+  setupCompleted: boolean;
+  canConfigure: boolean;
+  tenant: {
+    id: string;
+    name: string;
+    subdomain: string;
+    countryIso: string | null;
+    countryName: string | null;
+    currency: string | null;
+    timezone: string | null;
+  };
+  company: {
+    id: string;
+    name: string;
+    financialYearStart: number;
+    payrollBaseCurrency: string | null;
+    timezone: string;
+    dateFormat: string;
+    numberFormat: string;
+    defaultLanguage: string;
+  };
+  progress: {
+    currentStep: TenantSetupStepKey;
+    completedSteps: TenantSetupStepKey[];
+    skippedSteps: TenantSetupStepKey[];
+    startedAt?: string | null;
+    completedAt?: string | null;
+  };
+  steps: TenantSetupStepDefinition[];
+  counts: {
+    locations: number;
+    departments: number;
+    shifts: number;
+    employees: number;
+  };
+  locations: Array<{
+    id: string;
+    name: string;
+    address: string | null;
+    timezone: string | null;
+  }>;
+  departments: Array<{
+    id: string;
+    name: string;
+  }>;
+  workSchedule: {
+    shiftId: string | null;
+    shiftName: string;
+    startTime: string;
+    endTime: string;
+    graceMinutes: number;
+    workDays: TenantSetupWorkDay[];
+  };
+  branding: {
+    appTitle: string | null;
+    primaryColor: string;
+    emailSenderName: string | null;
+  };
+}
+
+export interface SaveSetupCompanyProfileInput {
+  tenantName: string;
+  companyName: string;
+  financialYearStart: number;
+  timezone: string;
+  dateFormat: string;
+  numberFormat: string;
+  defaultLanguage: string;
+}
+
+export interface SaveSetupLocationsDepartmentsInput {
+  locationName: string;
+  locationAddress?: string;
+  locationTimezone?: string;
+  departments: string[];
+}
+
+export interface SaveSetupWorkScheduleInput {
+  shiftName: string;
+  startTime: string;
+  endTime: string;
+  graceMinutes: number;
+  workDays: TenantSetupWorkDay[];
+}
+
+export interface SaveSetupBrandingInput {
+  skip?: boolean;
+  appTitle?: string;
+  primaryColor?: string;
+  emailSenderName?: string;
+}
+
+export interface CompleteTenantSetupInput {
+  skipInvite?: boolean;
+  firstEmployee?: {
+    firstName: string;
+    lastName: string;
+    workEmail?: string;
+    departmentName?: string;
+    employeeNumber?: string;
+    hireDate?: string;
+  };
+}

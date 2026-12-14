@@ -6,6 +6,7 @@ import { PlatformSettingsService } from './platform-settings.service';
 import { PrismaService } from '../../database/prisma.service';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { MailService } from '../../settings/mail.service';
+import { FirebasePushService } from '../../push/firebase-push.service';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 
 describe('PlatformSettingsService', () => {
@@ -14,6 +15,11 @@ describe('PlatformSettingsService', () => {
   let fieldEncryption: FieldEncryptionService;
   let auditService: any;
   let mailService: { sendTestEmail: jest.Mock; sendMail: jest.Mock };
+  let firebasePushService: {
+    verifyCredentials: jest.Mock;
+    refreshCache: jest.Mock;
+    resolveCredentials: jest.Mock;
+  };
 
   const mockDbStore: Record<string, any> = {};
 
@@ -60,6 +66,12 @@ describe('PlatformSettingsService', () => {
       sendMail: jest.fn().mockResolvedValue({ messageId: '<ses-msg-1@email-smtp.us-east-1.amazonaws.com>' }),
     };
 
+    firebasePushService = {
+      verifyCredentials: jest.fn().mockResolvedValue({ projectId: 'hrm-push-test', fcmApiVerified: true }),
+      refreshCache: jest.fn().mockResolvedValue(undefined),
+      resolveCredentials: jest.fn().mockResolvedValue(null),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformSettingsService,
@@ -67,6 +79,7 @@ describe('PlatformSettingsService', () => {
         { provide: FieldEncryptionService, useValue: fieldEncryption },
         { provide: PlatformAuditService, useValue: auditService },
         { provide: MailService, useValue: mailService },
+        { provide: FirebasePushService, useValue: firebasePushService },
       ],
     }).compile();
 
@@ -231,12 +244,12 @@ describe('PlatformSettingsService', () => {
   });
 
   describe('Push Settings', () => {
-    it('encrypts Firebase private key and verifies connection', async () => {
+    it('encrypts Firebase private key, refreshes cache, and verifies connection via FirebasePushService', async () => {
       await service.updatePushSettings(
         {
           projectId: 'hrm-push-test',
           clientEmail: 'fcm@hrm-push-test.iam.gserviceaccount.com',
-          privateKey: '-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgk...\n-----END PRIVATE KEY-----',
+          privateKey: '-----BEGIN PRIVATE KEY-----\\nMIIEvgIBADANBgk...\\n-----END PRIVATE KEY-----',
           appId: '1:999:web:abc',
         },
         'user-uuid-1',
@@ -244,6 +257,8 @@ describe('PlatformSettingsService', () => {
 
       const row = mockDbStore[`${PlatformSettingCategory.push}:default`];
       expect(fieldEncryption.decrypt(row.value.privateKeyEnc)).toContain('BEGIN PRIVATE KEY');
+      expect(fieldEncryption.decrypt(row.value.privateKeyEnc)).toContain('\n');
+      expect(firebasePushService.refreshCache).toHaveBeenCalled();
 
       const pushView = await service.getPushSettings();
       expect(pushView.privateKeyMasked).toBe(FieldEncryptionService.MASKED_VALUE);
@@ -252,6 +267,49 @@ describe('PlatformSettingsService', () => {
       const testRes = await service.testPushConnection();
       expect(testRes.success).toBe(true);
       expect(testRes.projectId).toBe('hrm-push-test');
+      expect(firebasePushService.verifyCredentials).toHaveBeenCalledWith(
+        expect.objectContaining({
+          projectId: 'hrm-push-test',
+          clientEmail: 'fcm@hrm-push-test.iam.gserviceaccount.com',
+        }),
+      );
+    });
+
+    it('rejects malformed non-PEM Firebase private keys', async () => {
+      await expect(
+        service.updatePushSettings(
+          {
+            projectId: 'hrm-push-test',
+            clientEmail: 'fcm@hrm-push-test.iam.gserviceaccount.com',
+            privateKey: 'not-a-pem-key',
+          },
+          'user-uuid-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('fails testPushConnection when private key is missing or Firebase rejects credentials', async () => {
+      await service.updatePushSettings(
+        {
+          projectId: 'hrm-push-test',
+          clientEmail: 'fcm@hrm-push-test.iam.gserviceaccount.com',
+        },
+        'user-uuid-1',
+      );
+
+      await expect(service.testPushConnection()).rejects.toThrow(BadRequestException);
+
+      await service.updatePushSettings(
+        {
+          projectId: 'hrm-push-test',
+          clientEmail: 'fcm@hrm-push-test.iam.gserviceaccount.com',
+          privateKey: '-----BEGIN PRIVATE KEY-----\nMIIEv...\n-----END PRIVATE KEY-----',
+        },
+        'user-uuid-1',
+      );
+      firebasePushService.verifyCredentials.mockRejectedValueOnce(new Error('invalid_grant'));
+
+      await expect(service.testPushConnection()).rejects.toThrow('invalid_grant');
     });
   });
 
