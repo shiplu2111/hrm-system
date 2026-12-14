@@ -6,7 +6,12 @@ import { ArrowRight, Calendar, Clock, Tag, User } from 'lucide-react';
 import { BlogShareLinks } from '../../../../components/blog/BlogShareLinks';
 import { SafeHtmlContent } from '../../../../components/cms/SafeHtmlContent';
 import { HelpBreadcrumbs } from '../../../../components/help/HelpBreadcrumbs';
-import { Container, Section, TranslationFallbackNotice } from '../../../../components/marketing';
+import {
+  Container,
+  OptimizedImage,
+  Section,
+  TranslationFallbackNotice,
+} from '../../../../components/marketing';
 
 const BlogSubscribeBox = nextDynamic(() =>
   import('../../../../components/blog/BlogSubscribeBox').then((m) => m.BlogSubscribeBox),
@@ -130,11 +135,12 @@ export default async function BlogArticlePage({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[rgb(var(--text-muted))] pt-1">
               <span className="inline-flex items-center gap-1.5 font-medium text-[rgb(var(--text-primary))]">
                 {post.authorAvatarUrl ? (
-                  <img
+                  <OptimizedImage
                     src={post.authorAvatarUrl}
                     alt={post.author}
                     width={24}
                     height={24}
+                    sizes="24px"
                     className="w-6 h-6 rounded-full object-cover border border-[rgb(var(--border-base))]"
                   />
                 ) : (
@@ -160,12 +166,12 @@ export default async function BlogArticlePage({
 
           {post.coverImage && (
             <figure className="overflow-hidden rounded-2xl border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))]">
-              <img
+              <OptimizedImage
                 src={post.coverImage}
                 alt={post.coverAlt || post.title}
                 width={1200}
                 height={630}
-                decoding="async"
+                priority
                 className="w-full h-auto block object-cover"
               />
             </figure>

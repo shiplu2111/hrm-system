@@ -29,6 +29,7 @@ import {
   FaqAccordion,
   FeatureCard,
   type FaqItem,
+  OptimizedImage,
   Section,
   SectionHeader,
 } from '@/components/marketing';
@@ -141,11 +142,9 @@ function renderSingleBlock(
           key={block.id}
           className="overflow-hidden rounded-2xl border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))]"
         >
-          <img
+          <OptimizedImage
             src={src}
             alt={block.props.alt}
-            loading="lazy"
-            decoding="async"
             className={`w-full block ${aspectClass}`}
           />
           {block.props.caption && (

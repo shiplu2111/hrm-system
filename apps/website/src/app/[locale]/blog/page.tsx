@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ArrowRight, BookOpen, Calendar, ChevronLeft, ChevronRight, Clock, Rss } from 'lucide-react';
 import { BlogSubscribeBox } from '../../../components/blog/BlogSubscribeBox';
-import { ButtonLink, Container, Section } from '../../../components/marketing';
+import { ButtonLink, Container, OptimizedImage, Section } from '../../../components/marketing';
 import {
   formatDate,
   formatNumber,
@@ -174,13 +174,11 @@ export default async function BlogIndexPage({
                     <div className="space-y-3">
                       {post.coverImage && (
                         <div className="-mx-6 -mt-6 mb-4 overflow-hidden border-b border-[rgb(var(--border-base))] bg-[rgb(var(--bg-muted))]">
-                          <img
+                          <OptimizedImage
                             src={post.coverImage}
                             alt={post.coverAlt || post.title}
                             width={800}
                             height={420}
-                            loading="lazy"
-                            decoding="async"
                             className="w-full h-44 object-cover group-hover:scale-[1.02] transition-transform duration-300"
                           />
                         </div>
