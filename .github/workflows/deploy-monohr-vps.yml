@@ -90,7 +90,7 @@ jobs:
           fi
 
           docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
-            npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+            sh -c 'npx prisma migrate resolve --rolled-back 20261125170500_global_kb_public_feedback --schema=apps/api/prisma/schema.prisma 2>/dev/null || true; npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma'
 
       - name: Start all isolated monohr services
         run: |
