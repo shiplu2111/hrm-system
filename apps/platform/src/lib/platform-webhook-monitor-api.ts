@@ -55,7 +55,7 @@ export async function getPlatformWebhookMonitorSummary(): Promise<PlatformWebhoo
 
 export async function listPlatformWebhookDeliveries(
   query: PlatformWebhookDeliveriesQuery = {},
-): Promise<{ data: PlatformWebhookDeliveryItem[]; meta: any }> {
+): Promise<{ data: PlatformWebhookDeliveryItem[]; meta?: any }> {
   const params = new URLSearchParams();
   if (query.tenantId) params.set('tenantId', query.tenantId);
   if (query.eventType) params.set('eventType', query.eventType);
@@ -91,7 +91,7 @@ export async function redeliverPlatformWebhook(
 
 export async function listPlatformWebhookEndpoints(
   query: PlatformWebhookEndpointsQuery = {},
-): Promise<{ data: PlatformWebhookEndpointItem[]; meta: any }> {
+): Promise<{ data: PlatformWebhookEndpointItem[]; meta?: any }> {
   const params = new URLSearchParams();
   if (query.tenantId) params.set('tenantId', query.tenantId);
   if (query.status && query.status !== 'all') params.set('status', query.status);

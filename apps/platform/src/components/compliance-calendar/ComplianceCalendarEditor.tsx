@@ -64,7 +64,7 @@ import { TenantNoticePreviewModal } from './TenantNoticePreviewModal';
 interface ComplianceCalendarEditorProps {
   country: CountrySummary;
   states?: StateProvinceView[];
-  completeness?: CountryConfigStatusView['tabs'][keyof CountryConfigStatusView['tabs']];
+  completeness?: { isComplete: boolean; label: string; tone: 'amber' | 'slate' | 'green' };
   onRefresh?: () => void;
 }
 
@@ -84,29 +84,11 @@ const CATEGORY_BADGES: Record<
     text: 'text-indigo-700 dark:text-indigo-300',
     icon: Shield,
   },
-  safety_inspection: {
-    label: 'Workplace Safety & Inspection',
-    bg: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800',
-    text: 'text-amber-700 dark:text-amber-300',
-    icon: ShieldAlert,
-  },
   social_security_remittance: {
     label: 'Social Security Remittance',
     bg: 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800',
     text: 'text-blue-700 dark:text-blue-300',
     icon: FileCheck,
-  },
-  annual_return: {
-    label: 'Annual Statutory Return',
-    bg: 'bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800',
-    text: 'text-purple-700 dark:text-purple-300',
-    icon: Calendar,
-  },
-  corporate_filing: {
-    label: 'Corporate Entity Filing',
-    bg: 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700',
-    text: 'text-slate-700 dark:text-slate-300',
-    icon: Building2,
   },
   statutory_reporting: {
     label: 'Statutory Reporting',
@@ -567,6 +549,7 @@ export function ComplianceCalendarEditor({
         setActionSuccessMsg(`Event "${formTitle}" updated successfully.`);
       } else {
         const createInput: CreateComplianceEventInput = {
+          countryId: country.id,
           title: formTitle.trim(),
           category: formCategory,
           description: formDescription.trim(),
@@ -821,10 +804,10 @@ export function ComplianceCalendarEditor({
             <option value="all">All Categories</option>
             <option value="tax_filing">Tax Filing & Withholding</option>
             <option value="labor_audit">Labor Standards & Audit</option>
-            <option value="safety_inspection">Workplace Safety</option>
             <option value="social_security_remittance">Social Security Remittance</option>
-            <option value="annual_return">Annual Return</option>
-            <option value="corporate_filing">Corporate Filing</option>
+            <option value="statutory_reporting">Statutory Reporting</option>
+            <option value="license_renewal">License & Permit Renewal</option>
+            <option value="general">General Compliance</option>
           </select>
 
           {/* Recurrence Filter */}
@@ -1446,10 +1429,7 @@ export function ComplianceCalendarEditor({
               >
                 <option value="tax_filing">Tax Filing & Withholding</option>
                 <option value="labor_audit">Labor Standards & Audit</option>
-                <option value="safety_inspection">Workplace Safety & Inspection</option>
                 <option value="social_security_remittance">Social Security Remittance</option>
-                <option value="annual_return">Annual Statutory Return</option>
-                <option value="corporate_filing">Corporate Entity Filing</option>
                 <option value="statutory_reporting">Statutory Reporting</option>
                 <option value="license_renewal">License & Permit Renewal</option>
                 <option value="general">General Compliance</option>

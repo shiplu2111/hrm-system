@@ -448,7 +448,7 @@ export function SupportTicketsPage() {
                 </select>
               ) : (
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {selectedTicket.assignedToName || 'Unassigned'}
+                  {selectedTicket.assigneeName || 'Unassigned'}
                 </span>
               )}
             </div>
@@ -1160,7 +1160,7 @@ export function SupportTicketsPage() {
             <option value="all">All Tenants</option>
             {tenantList.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} ({t.planId || 'Starter'})
+                {t.name} ({t.plan || 'Starter'})
               </option>
             ))}
           </select>

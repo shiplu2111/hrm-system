@@ -35,6 +35,8 @@ jobs:
           cache: npm
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
+          NEXT_PUBLIC_APP_ENV: staging
+          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate
@@ -51,6 +53,8 @@ jobs:
           cache: npm
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
+          NEXT_PUBLIC_APP_ENV: staging
+          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate
@@ -67,6 +71,8 @@ jobs:
           cache: npm
         env:
           NODE_OPTIONS: '--max-old-space-size=4096'
+          NEXT_PUBLIC_APP_ENV: staging
+          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate

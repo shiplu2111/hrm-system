@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { PlatformSettingCategory } from '@prisma/client';
@@ -229,8 +230,8 @@ describe('PlatformSettingsService', () => {
 
       // Clean up tmp dir if created
       const tmpDir = './storage-test-tmp';
-      if (require('fs').existsSync(tmpDir)) {
-        require('fs').rmSync(tmpDir, { recursive: true, force: true });
+      if (fs.existsSync(tmpDir)) {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
       }
     });
 

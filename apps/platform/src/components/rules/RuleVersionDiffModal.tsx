@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { RuleVersionDiffResult, RuleVersionView } from '@hrm/shared-types';
+import type {
+  RuleVersionDiffResult,
+  RuleVersionTimelineEntry,
+  RuleVersionView,
+} from '@hrm/shared-types';
 import {
   AlertCircle,
   ArrowRight,
@@ -15,7 +19,7 @@ import { RuleVersionStatusPill } from './RuleVersionStatusPill';
 interface RuleVersionDiffModalProps {
   open: boolean;
   onClose: () => void;
-  versions: RuleVersionView[];
+  versions: (RuleVersionView | RuleVersionTimelineEntry)[];
   countryId: string;
   initialBaseVersionId?: string;
   initialCompareVersionId?: string;

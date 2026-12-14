@@ -1215,7 +1215,7 @@ export function PlatformUsersPage() {
                   Platform Owner Governance Alert: Only {activeOwnerStatus.activeOwnerCount} Active Owner Account
                 </div>
                 <p className="leading-relaxed">
-                  {activeOwnerStatus.warning}
+                  {activeOwnerStatus.warningMessage}
                 </p>
               </div>
             </div>
@@ -1239,7 +1239,7 @@ export function PlatformUsersPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {roles.map((role) => {
-                const canDelete = !role.isSystem && (role._count?.users ?? 0) === 0;
+                const canDelete = !role.isSystem && (role.userCount ?? 0) === 0;
 
                 return (
                   <div
@@ -1274,7 +1274,7 @@ export function PlatformUsersPage() {
 
                       <div className="text-right shrink-0">
                         <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
-                          {role._count?.users ?? users.filter((u) => u.roleId === role.id).length} users
+                          {role.userCount ?? users.filter((u) => u.roleId === role.id).length} users
                         </span>
                       </div>
                     </div>

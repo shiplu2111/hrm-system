@@ -7,13 +7,21 @@ import {
 } from '@nestjs/common';
 import { PLATFORM_PERMISSION_DEFINITIONS } from '@hrm/shared-types';
 import { DEFAULT_PLATFORM_ROLES } from '../staff/platform-staff.service';
+import sharp from 'sharp';
+import { PlatformPermissionsGuard } from '../auth/guards/platform-permissions.guard';
 import {
   assertCmsLegalApprovalSatisfied,
   assertCmsPublishAllowed,
+  assertSystemPageStructurePreserved,
   buildCmsETag,
+  canUseCmsRawHtml,
   isIfNoneMatchHit,
   parseScheduledDateInTimezone,
 } from './cms.utils';
+import {
+  processCmsMediaUpload,
+  sanitizeAndValidateCmsSvg,
+} from './cms-media.processor';
 import { signCmsPreviewToken, verifyCmsPreviewToken } from './cms-preview.token';
 import { PlatformCmsService } from './platform-cms.service';
 import { PublicContentController } from './public-content.controller';
@@ -1374,8 +1382,6 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
     });
 
     it('requires explicit cms:raw_html permission even for Content Publisher / Platform Owner', () => {
-      const { canUseCmsRawHtml } = require('./cms.utils');
-      const { PlatformPermissionsGuard } = require('../auth/guards/platform-permissions.guard');
       expect(canUseCmsRawHtml(editorActor)).toBe(false);
       expect(canUseCmsRawHtml(publisherActor)).toBe(false);
       expect(
@@ -1822,7 +1828,6 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
     });
 
     it('locks system page layout and dynamic pricing/country widgets while permitting surrounding text updates', async () => {
-      const { assertSystemPageStructurePreserved } = require('./cms.utils');
       const baselineBlocks = [
         { id: 'hero', type: 'heading', props: { level: 1, text: 'Pricing', align: 'center' } },
         {
@@ -2255,9 +2260,6 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
 
   describe('Media Library: FileStorage Driver, Signature Validation, EXIF Strip, Resized Variants, SVG/PDF & Usage Protection', () => {
     it('strips EXIF, generates WebP/AVIF & resized variants via sharp, validates signatures & alt text, supports sanitized SVG + PDF, and blocks delete while published page uses asset', async () => {
-      const sharp = require('sharp');
-      const { sanitizeAndValidateCmsSvg, processCmsMediaUpload } = require('./cms-media.processor');
-
       // Generate a real 1200x800 JPEG buffer with injected EXIF Software tag
       const rawJpegWithExif = await sharp({
         create: {

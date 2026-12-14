@@ -411,9 +411,10 @@ export function RuleVersionTimeline({
         <RuleVersionDiffModal
           open={Boolean(diffModalVersions)}
           onClose={() => setDiffModalVersions(null)}
+          versions={timeline.versions}
           countryId={countryId}
-          baseVersionId={diffModalVersions.baseId}
-          compareVersionId={diffModalVersions.compareId}
+          initialBaseVersionId={diffModalVersions.baseId}
+          initialCompareVersionId={diffModalVersions.compareId}
         />
       )}
     </div>

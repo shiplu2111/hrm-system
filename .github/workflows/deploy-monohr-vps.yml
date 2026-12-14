@@ -23,7 +23,7 @@ jobs:
           git checkout -B production origin/production
           git reset --hard origin/production
 
-      - name: Verify .env.monohr and build/start containers
+      - name: Verify .env.monohr and build images sequentially
         run: |
           set -e
           cd /opt/monohr
@@ -42,15 +42,15 @@ jobs:
           docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build admin
           docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml build platform
 
-          docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml up -d
-
-      - name: Apply Prisma migrations & verify Postgres
+      - name: Start Postgres/Redis & apply Prisma migrations before API starts
         run: |
           set -e
           cd /opt/monohr
           set -a
           . /opt/monohr/.env.monohr
           set +a
+
+          docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml up -d postgres redis
 
           for i in $(seq 1 20); do
             if docker compose -p monohr -f docker-compose.hostinger.yml exec -T postgres pg_isready -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" > /dev/null 2>&1; then
@@ -59,7 +59,19 @@ jobs:
             sleep 2
           done
 
-          docker compose -p monohr -f docker-compose.hostinger.yml exec -T api npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+          # Recover cleanly if an earlier deploy interrupted initial workflow_engine migration via container restart
+          docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
+            sh -c 'npx prisma migrate resolve --rolled-back 20260905120000_create_workflow_engine --schema=apps/api/prisma/schema.prisma 2>/dev/null || true; npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma'
+
+      - name: Start all isolated monohr services
+        run: |
+          set -e
+          cd /opt/monohr
+          set -a
+          . /opt/monohr/.env.monohr
+          set +a
+
+          docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml up -d
 
       - name: Revalidate website cache & print container status
         run: |
@@ -70,7 +82,7 @@ jobs:
           set +a
 
           if [ -n "${REVALIDATE_SECRET:-}" ]; then
-            sleep 3
+            sleep 5
             curl -fsS -X POST http://127.0.0.1:4180/api/revalidate \
               -H "x-revalidate-secret: ${REVALIDATE_SECRET}" \
               -H "Content-Type: application/json" \

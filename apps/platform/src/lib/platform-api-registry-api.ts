@@ -56,7 +56,7 @@ export async function getPlatformApiRegistrySummary(): Promise<PlatformApiRegist
 
 export async function listPlatformApiKeys(
   query: PlatformApiKeyQuery = {},
-): Promise<{ data: PlatformApiKeyItem[]; meta: any }> {
+): Promise<{ data: PlatformApiKeyItem[]; meta?: any }> {
   const params = new URLSearchParams();
   if (query.tenantId) params.set('tenantId', query.tenantId);
   if (query.status && query.status !== 'all') params.set('status', query.status);
@@ -82,7 +82,7 @@ export async function revokePlatformApiKey(
 
 export async function listPlatformOAuthClients(
   query: PlatformOAuthClientQuery = {},
-): Promise<{ data: PlatformOAuthClientItem[]; meta: any }> {
+): Promise<{ data: PlatformOAuthClientItem[]; meta?: any }> {
   const params = new URLSearchParams();
   if (query.tenantId) params.set('tenantId', query.tenantId);
   if (query.status && query.status !== 'all') params.set('status', query.status);
@@ -112,7 +112,7 @@ export async function revokePlatformOAuthClient(
 
 export async function listTenantRateLimits(
   query: PlatformRateLimitQuery = {},
-): Promise<{ data: TenantRateLimitItem[]; meta: any }> {
+): Promise<{ data: TenantRateLimitItem[]; meta?: any }> {
   const params = new URLSearchParams();
   if (query.tenantId) params.set('tenantId', query.tenantId);
   if (query.hasOverride !== undefined)

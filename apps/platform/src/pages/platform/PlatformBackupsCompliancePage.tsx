@@ -368,7 +368,7 @@ export const PlatformBackupsCompliancePage: React.FC = () => {
     try {
       setActionInProgress(true);
       await platformBackupsApi.approveDataRequest(selectedDataRequest.id, {
-        reviewNotes: dataReqApproveNotesForm.trim() || undefined,
+        notes: dataReqApproveNotesForm.trim() || undefined,
       });
       setSuccessMessage(
         `Data request ${selectedDataRequest.id.slice(0, 8)} approved and completed with statutory retention exceptions applied.`,
@@ -2474,7 +2474,7 @@ export const PlatformBackupsCompliancePage: React.FC = () => {
                 <div>
                   <span className="text-slate-500 block">Executed By:</span>
                   <span className="font-medium text-slate-800 dark:text-slate-200">
-                    {selectedDataRequest.completionRecord?.executedByName || 'Compliance Processing Engine'}
+                    {selectedDataRequest.completionRecord?.completedByName || 'Compliance Processing Engine'}
                   </span>
                 </div>
               </div>
@@ -2514,19 +2514,31 @@ export const PlatformBackupsCompliancePage: React.FC = () => {
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="text-base font-bold text-slate-900 dark:text-white">
-                    {selectedDataRequest.completionRecord?.preservedPayrollRunsCount ?? 'All'}
+                    {selectedDataRequest.completionRecord?.legalExceptionsApplied?.find(
+                      (e) => e.category === 'statutory_payroll',
+                    )?.retainedRecordCount ??
+                      selectedDataRequest.completionRecord?.recordsPreservedCount ??
+                      'All'}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">Payroll Runs (7y)</div>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="text-base font-bold text-slate-900 dark:text-white">
-                    {selectedDataRequest.completionRecord?.preservedAuditLogsCount ?? 'All'}
+                    {selectedDataRequest.completionRecord?.legalExceptionsApplied?.find(
+                      (e) => e.category === 'audit_log',
+                    )?.retainedRecordCount ??
+                      selectedDataRequest.completionRecord?.recordsPreservedCount ??
+                      'All'}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">Audit Logs (10y)</div>
                 </div>
                 <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="text-base font-bold text-slate-900 dark:text-white">
-                    {selectedDataRequest.completionRecord?.preservedTaxProfilesCount ?? 'All'}
+                    {selectedDataRequest.completionRecord?.legalExceptionsApplied?.find(
+                      (e) => e.category === 'tax_accounting',
+                    )?.retainedRecordCount ??
+                      selectedDataRequest.completionRecord?.recordsPreservedCount ??
+                      'All'}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">Tax Profiles (7y)</div>
                 </div>
@@ -2602,36 +2614,44 @@ export const PlatformBackupsCompliancePage: React.FC = () => {
                   ? selectedDataRequest.legalRetentionExceptions
                   : [
                     {
-                      category: 'Tax & Fiscal Accounting',
-                      legalBasis: 'GDPR Art. 17(3)(b) / Tax Code §44',
-                      retentionPeriod: '7 years',
-                      reason: 'Mandatory retention of statutory compensation and withholding schedules for tax authority audits.',
-                      recordsCount: 1,
-                      affectedEntities: ['PayrollRuns', 'TaxWithholdingProfiles'],
+                      category: 'tax_accounting' as const,
+                      title: 'Tax & Fiscal Accounting',
+                      statutoryBasis: 'GDPR Art. 17(3)(b) / Tax Code §44',
+                      retentionPeriodYears: 7,
+                      justification:
+                        'Mandatory retention of statutory compensation and withholding schedules for tax authority audits.',
+                      retainedRecordCount: 1,
+                      retainedRecordTypes: ['PayrollRuns', 'TaxWithholdingProfiles'],
                     },
                     {
-                      category: 'Statutory Payroll Journals',
-                      legalBasis: 'FLSA 29 U.S.C. §211 / Employment Standards',
-                      retentionPeriod: '7 years',
-                      reason: 'Statutory wage payment histories must be preserved to prove compliance with minimum wage and overtime laws.',
-                      recordsCount: 1,
-                      affectedEntities: ['PayrollItems', 'DisbursementRecords'],
+                      category: 'statutory_payroll' as const,
+                      title: 'Statutory Payroll Journals',
+                      statutoryBasis: 'FLSA 29 U.S.C. §211 / Employment Standards',
+                      retentionPeriodYears: 7,
+                      justification:
+                        'Statutory wage payment histories must be preserved to prove compliance with minimum wage and overtime laws.',
+                      retainedRecordCount: 1,
+                      retainedRecordTypes: ['PayrollItems', 'DisbursementRecords'],
                     },
                     {
-                      category: 'Security & Access Audit Logs',
-                      legalBasis: 'AUDIT_LOG.md §6 / ISO 27001 Control A.12.4',
-                      retentionPeriod: '10 years',
-                      reason: 'Immutable append-only access and modification logs required for regulatory forensics and anti-fraud verification.',
-                      recordsCount: 1,
-                      affectedEntities: ['AuditLogs'],
+                      category: 'audit_log' as const,
+                      title: 'Security & Access Audit Logs',
+                      statutoryBasis: 'AUDIT_LOG.md §6 / ISO 27001 Control A.12.4',
+                      retentionPeriodYears: 10,
+                      justification:
+                        'Immutable append-only access and modification logs required for regulatory forensics and anti-fraud verification.',
+                      retainedRecordCount: 1,
+                      retainedRecordTypes: ['AuditLogs'],
                     },
                     {
-                      category: 'Pension & Benefit Accruals',
-                      legalBasis: 'ERISA Section 107 / Statutory Retirement Rules',
-                      retentionPeriod: '10 years',
-                      reason: 'Vested benefit accruals and historical contribution logs preserved for retirement qualification calculations.',
-                      recordsCount: 1,
-                      affectedEntities: ['BenefitEnrollments', 'DeductionSchedules'],
+                      category: 'pension_benefits' as const,
+                      title: 'Pension & Benefit Accruals',
+                      statutoryBasis: 'ERISA Section 107 / Statutory Retirement Rules',
+                      retentionPeriodYears: 10,
+                      justification:
+                        'Vested benefit accruals and historical contribution logs preserved for retirement qualification calculations.',
+                      retainedRecordCount: 1,
+                      retainedRecordTypes: ['BenefitEnrollments', 'DeductionSchedules'],
                     },
                   ]
                 ).map((exc, idx) => (
@@ -2642,28 +2662,28 @@ export const PlatformBackupsCompliancePage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                          <span>{exc.category}</span>
+                          <span>{exc.title}</span>
                           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            {exc.retentionPeriod}
+                            {exc.retentionPeriodYears} years
                           </span>
                         </div>
                         <div className="text-xs text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">
-                          {exc.legalBasis}
+                          {exc.statutoryBasis}
                         </div>
                       </div>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {exc.recordsCount} {exc.recordsCount === 1 ? 'Record' : 'Records'}
+                        {exc.retainedRecordCount} {exc.retainedRecordCount === 1 ? 'Record' : 'Records'}
                       </span>
                     </div>
 
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {exc.reason}
+                      {exc.justification}
                     </p>
 
                     <div className="text-[11px] text-slate-500 flex items-center gap-1">
                       <span>Affected Entities:</span>
                       <span className="font-mono text-slate-700 dark:text-slate-300">
-                        {exc.affectedEntities?.join(', ') || 'PayrollRuns, AuditLogs'}
+                        {exc.retainedRecordTypes?.join(', ') || 'PayrollRuns, AuditLogs'}
                       </span>
                     </div>
                   </div>

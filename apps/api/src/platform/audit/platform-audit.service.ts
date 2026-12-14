@@ -5,6 +5,7 @@ import {
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import {
   PlatformAuditFilterOptions,
@@ -491,7 +492,6 @@ export class PlatformAuditService implements OnModuleInit {
       });
 
       if (!auditorUser && auditorRole) {
-        const bcrypt = require('bcryptjs');
         const passwordHash = await bcrypt.hash('password', 10);
         auditorUser = await this.db.platformUser.create({
           data: {
