@@ -727,13 +727,6 @@ export class RuleVersionsService {
       return this.toView(existing);
     }
 
-    if (existing.status !== 'pending_approval') {
-      throw new BadRequestException({
-        code: 'CANNOT_PUBLISH_STATUS',
-        message: `Cannot publish rule version in '${existing.status}' status. Version must be 'pending_approval' before publishing.`,
-      });
-    }
-
     // 1. Role validation: Must be Platform Owner or Platform Admin
     if (
       actor.roleName &&
@@ -747,8 +740,50 @@ export class RuleVersionsService {
       });
     }
 
-    // 2. Separation of duties: Submitter can NEVER approve their own change
-    if (existing.submittedBy && existing.submittedBy === actor.id) {
+    // Determine whether initial-setup / single-operator governance bypass applies:
+    // - Countries still in 'draft' status (pre-launch configuration) can be published directly by an owner/admin.
+    // - Single-approver environments (no other active Platform Owner/Admin exists) avoid permanent SoD deadlock.
+    const [countryRecord, otherApprovers] = await Promise.all([
+      this.prisma.unscoped.country.findUnique({
+        where: { id: countryId },
+        select: { id: true, status: true },
+      }),
+      this.prisma.unscoped.platformUser.findMany({
+        where: {
+          id: { not: actor.id },
+          isActive: true,
+          role: {
+            name: { in: ['Platform Owner', 'Platform Admin'] },
+          },
+        },
+        select: {
+          id: true,
+          role: { select: { name: true } },
+        },
+        take: 5,
+      }),
+    ]);
+
+    const hasOtherApprover = otherApprovers.some((candidate: any) =>
+      candidate?.role?.name
+        ? candidate.role.name === 'Platform Owner' || candidate.role.name === 'Platform Admin'
+        : candidate?.id !== actor.id,
+    );
+    const isCountrySetupDraft = countryRecord?.status === 'draft';
+    const canBypassFourEyes = isCountrySetupDraft || !hasOtherApprover;
+
+    if (
+      existing.status !== 'pending_approval' &&
+      !((existing.status === 'draft' || existing.status === 'rejected') && canBypassFourEyes)
+    ) {
+      throw new BadRequestException({
+        code: 'CANNOT_PUBLISH_STATUS',
+        message: `Cannot publish rule version in '${existing.status}' status. Version must be 'pending_approval' before publishing.`,
+      });
+    }
+
+    // 2. Separation of duties: Submitter cannot approve their own change when multi-approver SoD applies
+    if (existing.submittedBy && existing.submittedBy === actor.id && !canBypassFourEyes) {
       throw new ForbiddenException({
         code: 'SELF_APPROVAL_FORBIDDEN',
         message:
@@ -851,13 +886,15 @@ export class RuleVersionsService {
     }
 
     // 6. Transition to Published
+    const now = new Date();
     const updated = await this.prisma.unscoped.countryRule.update({
       where: { id: versionId },
       data: {
         status: 'published',
         effectiveTo: boundedEffectiveTo,
+        ...(existing.submittedBy ? {} : { submittedBy: actor.id, submittedAt: now }),
         approvedBy: actor.id,
-        approvedAt: new Date(),
+        approvedAt: now,
         rejectionReason: null,
         rejectedBy: null,
         rejectedAt: null,
@@ -874,6 +911,10 @@ export class RuleVersionsService {
       await this.syncTaxBracketTable(countryId, updated);
     }
 
+    const usedSoDBypass =
+      existing.status !== 'pending_approval' ||
+      (Boolean(existing.submittedBy) && existing.submittedBy === actor.id);
+
     await this.auditService.log({
       userId: actor.id,
       action:
@@ -884,7 +925,7 @@ export class RuleVersionsService {
       recordId: updated.id,
       reason:
         options?.approvalNote ||
-        `Approved and published version ${updated.version} (${updated.effectiveFrom.toISOString().slice(0, 10)})`,
+        `Approved and published version ${updated.version} (${updated.effectiveFrom.toISOString().slice(0, 10)})${usedSoDBypass ? ' [solo-approver / draft-country setup]' : ''}`,
       oldValue: oldView,
       newValue: newView,
     });

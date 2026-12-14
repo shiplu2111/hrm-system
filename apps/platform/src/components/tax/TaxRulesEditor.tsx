@@ -317,9 +317,9 @@ export function TaxRulesEditor({
     return filingStatuses.every((fs) => validateTaxBrackets(fs.brackets).isValid);
   }, [hasFilingStatuses, brackets, filingStatuses]);
 
-  // Save changes to active draft
+  // Save changes to active draft (or create Version 1 if none exists yet)
   const handleSaveDraft = async () => {
-    if (!currentVersion || isPublished) return;
+    if (isPublished) return;
     if (!allBracketsValid) {
       setError('Cannot save draft with non-contiguous or overlapping tax brackets. Resolve inline validation errors first.');
       return;
@@ -332,16 +332,34 @@ export function TaxRulesEditor({
 
       const payload = buildCurrentPayload();
 
+      if (!currentVersion) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: 'tax',
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Tax Rules`,
+          changeNote: changeNote.trim() || 'Initial statutory tax rule version',
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Created & saved draft Tax Rule Version ${created.version}.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        return;
+      }
+
       await updateRuleVersion(country.id, currentVersion.id, {
         effectiveFrom,
         effectiveTo: effectiveTo || null,
-        sourceReference,
-        changeNote,
+        sourceReference: sourceReference.trim() || `${country.name} Statutory Tax Rules`,
+        changeNote: changeNote.trim() || 'Updated draft statutory tax rules',
         payload: payload as unknown as Record<string, unknown>,
       });
 
       setSuccessMessage('Draft tax rules saved successfully.');
-      await loadVersions();
+      await loadVersions(currentVersion.id);
       await onRefresh();
     } catch (err: any) {
       setError(err?.message || 'Failed to save draft tax rules.');
@@ -365,9 +383,20 @@ export function TaxRulesEditor({
       setError(null);
       setSuccessMessage(null);
 
+      if (currentVersion?.id === versionId && (currentVersion.status === 'draft' || currentVersion.status === 'rejected')) {
+        const payload = buildCurrentPayload();
+        await updateRuleVersion(country.id, versionId, {
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Tax Rules`,
+          changeNote: changeNote.trim() || 'Finalized before publish',
+          payload: payload as unknown as Record<string, unknown>,
+        });
+      }
+
       await publishRuleVersion(country.id, versionId, options);
       setSuccessMessage('Tax rule version published successfully! Sync updated to PostgreSQL.');
-      await loadVersions();
+      await loadVersions(versionId);
       await onRefresh();
     } catch (err: any) {
       setError(err?.message || 'Failed to publish tax rule version.');
@@ -567,7 +596,11 @@ export function TaxRulesEditor({
           versions={versions}
           selectedVersionId={selectedVersionId}
           countryId={country.id}
-          onRefresh={onRefresh}
+          countryStatus={country.status}
+          onRefresh={async () => {
+            await loadVersions(selectedVersionId || undefined);
+            await onRefresh();
+          }}
           onSelectVersion={(vId) => {
             setSelectedVersionId(vId);
             const found = versions.find((v) => v.id === vId);

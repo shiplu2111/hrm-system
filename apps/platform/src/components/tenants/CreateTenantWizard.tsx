@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   ExternalLink,
   FolderArchive,
@@ -222,17 +223,25 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
   const [currentProgressIndex, setCurrentProgressIndex] = useState(0);
   const [provisionError, setProvisionError] = useState<string | null>(null);
   const [provisionResult, setProvisionResult] = useState<TenantProvisioningResult | null>(null);
+  const [copiedTempPassword, setCopiedTempPassword] = useState(false);
 
-  // Load configured countries from backend
+  // Load configured countries from backend (prefer active jurisdictions first)
   useEffect(() => {
     let isMounted = true;
     setIsLoadingCountries(true);
     listCountries()
       .then((data) => {
         if (isMounted && data && data.length > 0) {
-          setCountries(data);
-          if (!data.some((c) => c.isoCode === selectedCountryCode)) {
-            setSelectedCountryCode(data[0].isoCode);
+          const sorted = [...data].sort((a, b) => {
+            if (a.status === 'active' && b.status !== 'active') return -1;
+            if (a.status !== 'active' && b.status === 'active') return 1;
+            return a.name.localeCompare(b.name);
+          });
+          setCountries(sorted);
+          const firstActive = sorted.find((c) => c.status === 'active') ?? sorted[0];
+          const currentMatch = sorted.find((c) => c.isoCode === selectedCountryCode);
+          if (!currentMatch || currentMatch.status !== 'active') {
+            setSelectedCountryCode(firstActive.isoCode);
           }
         }
       })
@@ -249,6 +258,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
 
   const selectedCountry =
     countries.find((c) => c.isoCode === selectedCountryCode) ?? countries[0];
+  const isSelectedCountryActive = selectedCountry?.status === 'active';
 
   const selectedPlan =
     PLAN_TIERS.find((p) => p.id === selectedPlanId) ?? PLAN_TIERS[1];
@@ -273,7 +283,11 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
     !['admin', 'platform', 'api', 'app', 'system'].includes(subdomain);
 
   // Step Validation
-  const canProceedStep1 = companyName.trim().length >= 2 && isSubdomainValid && selectedCountryCode;
+  const canProceedStep1 =
+    companyName.trim().length >= 2 &&
+    isSubdomainValid &&
+    Boolean(selectedCountryCode) &&
+    isSelectedCountryActive;
   const canProceedStep2 = Boolean(selectedPlanId && billingCycle);
   const canProceedStep3 = Boolean(storageDriver);
   const canProceedStep4 =
@@ -299,6 +313,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
       ownerFirstName: ownerFirstName.trim(),
       ownerLastName: ownerLastName.trim(),
       ownerEmail: ownerEmail.trim().toLowerCase(),
+      sendInvite,
       reason: reason.trim(),
     };
 
@@ -491,8 +506,9 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                   className="mt-1.5 w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-amber-500 shadow-sm"
                 >
                   {countries.map((c) => (
-                    <option key={c.isoCode} value={c.isoCode}>
+                    <option key={c.isoCode} value={c.isoCode} disabled={c.status !== 'active'}>
                       {c.name} ({c.isoCode}) — {c.currency} · {c.timezone}
+                      {c.status !== 'active' ? ` [${c.status.toUpperCase()} — Setup Incomplete]` : ''}
                     </option>
                   ))}
                 </select>
@@ -520,12 +536,28 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     </div>
                     <div>
                       <div className="text-[10px] uppercase font-bold text-secondary">Rule Config</div>
-                      <div className="font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
-                        <Check className="h-3 w-3" />
-                        <span>Preconfigured</span>
-                      </div>
+                      {isSelectedCountryActive ? (
+                        <div className="font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
+                          <Check className="h-3 w-3" />
+                          <span>Active · Ready</span>
+                        </div>
+                      ) : (
+                        <div className="font-medium text-amber-600 dark:text-amber-400 mt-0.5 flex items-center gap-1">
+                          <AlertTriangle className="h-3 w-3" />
+                          <span className="capitalize">{selectedCountry.status} · Incomplete</span>
+                        </div>
+                      )}
                     </div>
                   </div>
+                )}
+
+                {selectedCountry && !isSelectedCountryActive && (
+                  <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      This country is still in {selectedCountry.status} status. Complete &amp; publish its 5 required statutory rules in Country Configuration before onboarding tenants here.
+                    </span>
+                  </p>
                 )}
               </div>
             </div>
@@ -958,6 +990,11 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                   {ownerFirstName} {ownerLastName}
                 </div>
                 <div className="text-xs font-mono text-secondary">{ownerEmail}</div>
+                <div className="text-[11px] text-amber-600 dark:text-amber-400 font-medium pt-0.5">
+                  {sendInvite
+                    ? 'Welcome invitation link will be dispatched'
+                    : 'Manual onboarding: one-time temporary password will be shown'}
+                </div>
               </div>
 
               {/* Audit Reason */}
@@ -1089,15 +1126,26 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-secondary font-medium">Workspace URL</span>
-                    <a
-                      href={`https://${provisionResult.subdomain}.cmsnbd.com`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-amber-600 hover:underline flex items-center gap-1 font-mono font-bold"
-                    >
-                      <span>https://{provisionResult.subdomain}.cmsnbd.com</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
+                    {(() => {
+                      const host = window.location.hostname;
+                      const workspaceLoginUrl =
+                        host === 'localhost' || host === '127.0.0.1'
+                          ? `http://localhost:5174/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
+                          : host.startsWith('platform.')
+                            ? `https://app.${host.slice('platform.'.length)}/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
+                            : `https://${provisionResult.subdomain}.cmsnbd.com`;
+                      return (
+                        <a
+                          href={workspaceLoginUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-amber-600 hover:underline flex items-center gap-1 font-mono font-bold"
+                        >
+                          <span>{workspaceLoginUrl}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      );
+                    })()}
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-secondary font-medium">Company Owner</span>
@@ -1105,11 +1153,46 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                   </div>
                   <div className="flex justify-between items-center py-1">
                     <span className="text-secondary font-medium">Invitation Status</span>
-                    <span className="text-emerald-600 font-bold flex items-center gap-1">
-                      <Check className="h-3 w-3" /> Dispatched
-                    </span>
+                    {provisionResult.invitationSent ? (
+                      <span className="text-emerald-600 font-bold flex items-center gap-1">
+                        <Check className="h-3 w-3" /> Dispatched
+                      </span>
+                    ) : (
+                      <span className="text-amber-600 font-bold flex items-center gap-1">
+                        <Lock className="h-3 w-3" /> Manual Onboarding (One-Time Password)
+                      </span>
+                    )}
                   </div>
                 </div>
+
+                {provisionResult.temporaryPassword && (
+                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-left space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5 text-amber-600" />
+                        One-Time Temporary Password (Shown Once)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(provisionResult.temporaryPassword || '');
+                          setCopiedTempPassword(true);
+                          setTimeout(() => setCopiedTempPassword(false), 2000);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 transition inline-flex items-center gap-1"
+                      >
+                        {copiedTempPassword ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                        <span>{copiedTempPassword ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                    <div className="font-mono font-bold text-sm px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-slate-900 dark:text-white select-all">
+                      {provisionResult.temporaryPassword}
+                    </div>
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                      Share this temporary password securely with <strong>{provisionResult.ownerEmail}</strong>. They will be required to set a new personal password on first sign-in.
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-center gap-3 pt-2">
                   <button

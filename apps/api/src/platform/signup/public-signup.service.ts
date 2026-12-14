@@ -1014,7 +1014,7 @@ export class PublicSignupService {
     return { cleanedCount: expired.count };
   }
 
-  private async trySendPlatformEmail(to: string, subject: string, text: string, html: string): Promise<void> {
+  private async trySendPlatformEmail(to: string, subject: string, text: string, html: string): Promise<boolean> {
     try {
       const row = await this.prisma.unscoped.platformSetting.findUnique({
         where: {
@@ -1040,7 +1040,7 @@ export class PublicSignupService {
 
       if (!cfg?.host || !cfg?.fromAddress) {
         this.logger.log(`[SIGNUP_EMAIL_SIMULATED] to=${to} subject="${subject}"`);
-        return;
+        return false;
       }
 
       const password = cfg.passwordEnc ? this.fieldEncryption.decrypt(cfg.passwordEnc) : '';
@@ -1059,8 +1059,10 @@ export class PublicSignupService {
         text,
         html,
       });
+      return true;
     } catch (err: any) {
       this.logger.warn(`Failed to deliver signup email via SMTP (${err?.message ?? 'unknown'})`);
+      return false;
     }
   }
 
@@ -1087,7 +1089,10 @@ export class PublicSignupService {
 <p><a href="${escapeHtml(verifyUrl)}">${escapeHtml(verifyUrl)}</a></p>
 <p>This link expires in ${SIGNUP_TTL_HOURS} hours.</p>`;
 
-    await this.trySendPlatformEmail(to, subject, text, html);
+    const sent = await this.trySendPlatformEmail(to, subject, text, html);
+    if (!sent && process.env.NODE_ENV !== 'production') {
+      this.logger.log(`[DEV_SIGNUP_VERIFY_URL] to=${to} url=${verifyUrl}`);
+    }
   }
 
   private async dispatchAlreadyRegisteredEmail(

@@ -6,6 +6,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import {
   LeaveAccrualType,
@@ -176,6 +177,13 @@ export class PlatformTenantLifecycleService {
         })
       : null;
 
+    if (input.countryCode && country && country.status && country.status !== 'active') {
+      throw new BadRequestException({
+        code: 'COUNTRY_NOT_ACTIVE',
+        message: `Country "${country.name}" (${country.isoCode}) is currently in "${country.status}" status. Publish all 5 required statutory rule categories and activate the country before provisioning tenants.`,
+      });
+    }
+
     if (!country) {
       country = await this.prisma.unscoped.country.findFirst({
         orderBy: { createdAt: 'asc' },
@@ -203,9 +211,16 @@ export class PlatformTenantLifecycleService {
       ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000)
       : null;
 
-    // Password hash for owner: honor self-service pre-hashed password if supplied, else generate temporary secret
+    // Password hash for owner: honor self-service pre-hashed password if supplied;
+    // otherwise generate a unique temporary secret when manual onboarding is selected.
+    const shouldSendInvite = input.sendInvite !== false;
+    const generatedTemporaryPassword =
+      !input.ownerPasswordHash && !shouldSendInvite
+        ? `Tmp-${randomBytes(8).toString('base64url')}!1`
+        : undefined;
     const ownerPasswordHash =
-      input.ownerPasswordHash ?? (await bcrypt.hash('InitialSecure2026!#', 10));
+      input.ownerPasswordHash ??
+      (await bcrypt.hash(generatedTemporaryPassword ?? 'InitialSecure2026!#', 10));
     const ownerMustChangePassword =
       input.mustChangePassword !== undefined
         ? input.mustChangePassword
@@ -564,9 +579,15 @@ export class PlatformTenantLifecycleService {
     });
 
     // 8. Invitation email simulation / dispatch
-    this.logger.log(
-      `[INVITATION_DISPATCHED] Sent company owner invitation to ${input.ownerEmail} for tenant "${result.tenant.name}" (${result.tenant.subdomain}.hrm.local)`,
-    );
+    if (shouldSendInvite) {
+      this.logger.log(
+        `[INVITATION_DISPATCHED] Sent company owner invitation to ${input.ownerEmail} for tenant "${result.tenant.name}" (${result.tenant.subdomain}.hrm.local)`,
+      );
+    } else {
+      this.logger.log(
+        `[MANUAL_ONBOARDING] Generated temporary credentials for ${input.ownerEmail} on tenant "${result.tenant.name}" (${result.tenant.subdomain})`,
+      );
+    }
 
     // 9. Mandatory Platform Audit Logging
     await this.auditService.log({
@@ -583,6 +604,7 @@ export class PlatformTenantLifecycleService {
         status: result.tenant.status,
         companyId: result.company.id,
         ownerEmail: input.ownerEmail,
+        invitationSent: shouldSendInvite,
         provisionedTemplateVersions: templateVersions,
         reason: input.reason.trim(),
       },
@@ -597,8 +619,11 @@ export class PlatformTenantLifecycleService {
       companyId: result.company.id,
       ownerUserId: result.ownerUser.id,
       ownerEmail: result.ownerUser.email,
-      invitationSent: true,
-      message: `Tenant "${result.tenant.name}" provisioned successfully. Invitation delivered to ${result.ownerUser.email}.`,
+      invitationSent: shouldSendInvite,
+      ...(generatedTemporaryPassword ? { temporaryPassword: generatedTemporaryPassword } : {}),
+      message: shouldSendInvite
+        ? `Tenant "${result.tenant.name}" provisioned successfully. Invitation delivered to ${result.ownerUser.email}.`
+        : `Tenant "${result.tenant.name}" provisioned successfully. Share the one-time temporary password securely with ${result.ownerUser.email}.`,
     };
   }
 

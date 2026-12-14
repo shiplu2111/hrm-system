@@ -144,10 +144,7 @@ export function PlatformHeader({
         <Dropdown
           width="w-72"
           trigger={
-            <button
-              type="button"
-              className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white/10 transition-colors text-left"
-            >
+            <span className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white/10 transition-colors text-left">
               <Avatar name={displayName} size="sm" />
               <div className="hidden sm:block text-left">
                 <div className="text-xs font-bold text-white line-clamp-1 max-w-[120px]">
@@ -158,7 +155,7 @@ export function PlatformHeader({
                 </div>
               </div>
               <ChevronDown className="h-3.5 w-3.5 text-slate-400 hidden sm:block" />
-            </button>
+            </span>
           }
         >
           <DropdownHeader>

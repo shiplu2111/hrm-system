@@ -22,22 +22,46 @@ import { Modal } from '@/components/ui/Modal';
 
 export const ISO_FLAGS: Record<string, string> = {
   USA: '🇺🇸',
+  US: '🇺🇸',
   GBR: '🇬🇧',
+  GB: '🇬🇧',
+  UK: '🇬🇧',
   DEU: '🇩🇪',
+  DE: '🇩🇪',
   AUS: '🇦🇺',
+  AU: '🇦🇺',
   CAN: '🇨🇦',
+  CA: '🇨🇦',
   SGP: '🇸🇬',
+  SG: '🇸🇬',
   BGD: '🇧🇩',
+  BD: '🇧🇩',
   ARE: '🇦🇪',
+  AE: '🇦🇪',
   IND: '🇮🇳',
+  IN: '🇮🇳',
   NZL: '🇳🇿',
+  NZ: '🇳🇿',
   FRA: '🇫🇷',
+  FR: '🇫🇷',
   IRL: '🇮🇪',
+  IE: '🇮🇪',
   NLD: '🇳🇱',
+  NL: '🇳🇱',
   JPN: '🇯🇵',
+  JP: '🇯🇵',
   MYS: '🇲🇾',
+  MY: '🇲🇾',
+  IDN: '🇮🇩',
+  ID: '🇮🇩',
+  THA: '🇹🇭',
+  TH: '🇹🇭',
+  VNM: '🇻🇳',
+  VN: '🇻🇳',
   PHL: '🇵🇭',
+  PH: '🇵🇭',
   ZAF: '🇿🇦',
+  ZA: '🇿🇦',
 };
 
 export const COMMON_TIMEZONES = [
@@ -812,8 +836,10 @@ export function CountriesList({
               className="mt-1 h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm focus:outline-none"
             >
               <option value="draft">Draft (in-progress configuration)</option>
-              <option value="active">Active (available for tenant selection)</option>
             </select>
+            <p className="mt-1.5 text-[11px] text-slate-500 leading-relaxed">
+              New countries start in <span className="font-semibold text-amber-600 dark:text-amber-400">Draft</span> until a published version exists for all 5 mandatory rule categories (Tax, Leave, Overtime, Public Holidays, Employment), after which you can switch status to <span className="font-semibold text-emerald-600 dark:text-emerald-400">Active</span>.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">

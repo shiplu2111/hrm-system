@@ -50,7 +50,7 @@ function RuleBadges({ policy }: { policy: LeavePolicyRecord }) {
     policy.halfDayAllowed && 'Half-day',
     policy.encashmentAllowed && 'Encashable',
     policy.allowNegativeBalance &&
-      (policy.negativeBalanceCap !== null ? `Negative to −${policy.negativeBalanceCap}` : 'Negative'),
+    (policy.negativeBalanceCap !== null ? `Negative to −${policy.negativeBalanceCap}` : 'Negative'),
     policy.probationRestricted && 'Blocked in probation',
   ].filter((r): r is string => Boolean(r));
   if (rules.length === 0) return <span className="text-muted">—</span>;
@@ -263,10 +263,10 @@ function LeaveTypesScreen({ companyId }: { companyId: string }) {
           <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-bold text-amber-950 dark:text-amber-100 text-sm">
-              {nonCompliantTypes.length} Company Leave {nonCompliantTypes.length === 1 ? 'Policy Falls' : 'Policies Fall'} Below Statutory Minimums
+              {nonCompliantTypes.length} Company Leave {nonCompliantTypes.length === 1 ? 'Policy Does Not Meet Statutory Rules' : 'Policies Do Not Meet Statutory Rules'}
             </p>
             <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
-              {statutoryMinimums?.countryName ?? 'National'} statutory rules (e.g. Fair Work NES) establish mandatory minimum employee entitlements. Tenants may exceed these standards, but company policies must not provide less than the legal baseline.
+              {statutoryMinimums?.countryName ?? 'National'} statutory rules establish mandatory minimum entitlements and policy restrictions. Tenants may exceed minimum entitlements, but company policies must comply with the statutory baseline.
               Non-compliant leave {nonCompliantTypes.length === 1 ? 'type' : 'types'}: <span className="font-bold">{nonCompliantTypes.map((t) => t.name).join(', ')}</span>.
             </p>
           </div>
@@ -348,7 +348,14 @@ function LeaveTypesScreen({ companyId }: { companyId: string }) {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-700"
                             title={rowCompliance.violations.map((v) => v.message).join('; ')}
                           >
-                            <AlertTriangle className="h-3 w-3 shrink-0" /> Below min ({statRule?.minimumEntitlementDays}d req)
+                            <AlertTriangle className="h-3 w-3 shrink-0" />{' '}
+                            {rowCompliance.violations.some((v) => v.field === 'entitlementDays')
+                              ? `Below min (${statRule?.minimumEntitlementDays}d req)`
+                              : rowCompliance.violations.some((v) => v.field === 'encashment')
+                                ? 'Encashment prohibited'
+                                : rowCompliance.violations.some((v) => v.field === 'carryForward')
+                                  ? 'Carry-forward non-compliant'
+                                  : 'Non-compliant policy'}
                           </span>
                         </div>
                       ) : null}

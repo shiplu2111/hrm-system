@@ -313,6 +313,7 @@ export interface ProvisionTenantDto {
   ownerEmail: string;
   ownerFirstName: string;
   ownerLastName: string;
+  sendInvite?: boolean;
   reason: string;
 }
 
@@ -352,6 +353,7 @@ export interface TenantProvisioningResult {
   ownerUserId: string;
   ownerEmail: string;
   invitationSent: boolean;
+  temporaryPassword?: string;
   message: string;
 }
 

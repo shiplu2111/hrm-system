@@ -335,11 +335,9 @@ export function SocialSecurityRulesEditor({
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
-  // Save changes to active draft or update sunset date on published version
+  // Save changes to active draft (or create Version 1 if none exists) or update sunset date on published version
   const handleSaveDraft = async () => {
-    if (!currentVersion) return;
-
-    if (isPublished) {
+    if (isPublished && currentVersion) {
       try {
         setSaving(true);
         setError(null);
@@ -369,11 +367,33 @@ export function SocialSecurityRulesEditor({
 
       const payload = buildCurrentPayload();
 
+      if (!currentVersion) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: activeRuleType,
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference:
+            sourceReference.trim() ||
+            `${country.name} Statutory ${activeRuleType === 'pension' ? 'Pension' : 'Social Security'} Rules`,
+          changeNote: changeNote.trim() || 'Initial statutory contribution rule version',
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Created & saved draft Version ${created.version}.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        return;
+      }
+
       await updateRuleVersion(country.id, currentVersion.id, {
         effectiveFrom,
         effectiveTo: effectiveTo || null,
-        sourceReference,
-        changeNote,
+        sourceReference:
+          sourceReference.trim() ||
+          `${country.name} Statutory ${activeRuleType === 'pension' ? 'Pension' : 'Social Security'} Rules`,
+        changeNote: changeNote.trim() || 'Updated draft social security / pension rules',
         payload: payload as unknown as Record<string, unknown>,
       });
 
@@ -400,6 +420,19 @@ export function SocialSecurityRulesEditor({
     try {
       setPublishing(true);
       setError(null);
+      if (currentVersion?.id === versionId && (currentVersion.status === 'draft' || currentVersion.status === 'rejected')) {
+        const payload = buildCurrentPayload();
+        await updateRuleVersion(country.id, versionId, {
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference:
+            sourceReference.trim() ||
+            `${country.name} Statutory ${activeRuleType === 'pension' ? 'Pension' : 'Social Security'} Rules`,
+          changeNote: changeNote.trim() || 'Finalized before publish',
+          payload: payload as unknown as Record<string, unknown>,
+        });
+      }
+
       await publishRuleVersion(country.id, versionId, options);
       setSuccessMessage('Statutory social security / pension rule version published and locked.');
       await loadVersions(versionId);
@@ -611,7 +644,11 @@ export function SocialSecurityRulesEditor({
           versions={versions}
           selectedVersionId={selectedVersionId}
           countryId={country.id}
-          onRefresh={onRefresh}
+          countryStatus={country.status}
+          onRefresh={async () => {
+            await loadVersions(selectedVersionId || undefined);
+            await onRefresh();
+          }}
           onSelectVersion={(vId) => {
             setSelectedVersionId(vId);
             const found = versions.find((v) => v.id === vId);
@@ -1043,7 +1080,7 @@ export function SocialSecurityRulesEditor({
             </button>
           )}
 
-          {!isPublished && currentVersion && (
+          {!isPublished && (
             <button
               type="button"
               disabled={saving || !validation.isValid}

@@ -1923,6 +1923,54 @@ describe('RuleVersionsService', () => {
           service.publishVersion(mockCountryId, mockDraftRule.id, platformOwnerActor),
         ).rejects.toThrow(BadRequestException);
       });
+
+      it('should allow Platform Owner to direct-publish draft when country is still in draft setup', async () => {
+        prisma.unscoped.country.findUnique.mockResolvedValue({
+          id: mockCountryId,
+          status: 'draft',
+        });
+        prisma.unscoped.countryRule.findFirst.mockResolvedValue(mockDraftRule);
+        prisma.unscoped.countryRule.findMany.mockResolvedValue([]);
+        prisma.unscoped.countryRule.update.mockImplementation(({ data }) =>
+          Promise.resolve({
+            ...mockDraftRule,
+            ...data,
+          }),
+        );
+
+        const published = await service.publishVersion(
+          mockCountryId,
+          mockDraftRule.id,
+          platformOwnerActor,
+        );
+        expect(published.status).toBe('published');
+        expect(published.approvedBy).toBe(platformOwnerActor.id);
+      });
+
+      it('should allow solo Platform Owner to self-approve pending version when no other approver exists', async () => {
+        prisma.unscoped.platformUser.findMany.mockResolvedValueOnce([]);
+        prisma.unscoped.countryRule.findFirst.mockResolvedValue({
+          ...mockDraftRule,
+          status: 'pending_approval',
+          submittedBy: platformOwnerActor.id,
+          submittedAt: new Date(),
+        });
+        prisma.unscoped.countryRule.findMany.mockResolvedValue([]);
+        prisma.unscoped.countryRule.update.mockImplementation(({ data }) =>
+          Promise.resolve({
+            ...mockDraftRule,
+            ...data,
+          }),
+        );
+
+        const published = await service.publishVersion(
+          mockCountryId,
+          mockDraftRule.id,
+          platformOwnerActor,
+        );
+        expect(published.status).toBe('published');
+        expect(published.approvedBy).toBe(platformOwnerActor.id);
+      });
     });
 
     describe('Backdated Publishing & Payroll Immutability (RULES.md §3)', () => {

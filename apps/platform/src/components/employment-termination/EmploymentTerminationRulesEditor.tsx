@@ -622,11 +622,9 @@ export function EmploymentTerminationRulesEditor({
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
-  // Save changes to active draft or sunset date on published version
+  // Save changes to active draft (or create Version 1 if none exists) or sunset date on published version
   const handleSaveDraft = async () => {
-    if (!currentVersion) return;
-
-    if (isPublished) {
+    if (isPublished && currentVersion) {
       try {
         setSaving(true);
         setError(null);
@@ -656,11 +654,30 @@ export function EmploymentTerminationRulesEditor({
 
       const payload = buildCurrentPayload();
 
+      if (!currentVersion) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: 'employment_rules',
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Employment Regulations`,
+          changeNote: changeNote.trim() || 'Initial statutory employment & termination rule version',
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Created & saved draft Employment Rules Version ${created.version}.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        setTimeout(() => setSuccessMessage(null), 3500);
+        return;
+      }
+
       await updateRuleVersion(country.id, currentVersion.id, {
         effectiveFrom,
         effectiveTo: effectiveTo || null,
-        sourceReference,
-        changeNote,
+        sourceReference: sourceReference.trim() || `${country.name} Statutory Employment Regulations`,
+        changeNote: changeNote.trim() || 'Updated draft statutory employment & termination rules',
         payload: payload as unknown as Record<string, unknown>,
       });
 
@@ -690,13 +707,13 @@ export function EmploymentTerminationRulesEditor({
       setError(null);
       setSuccessMessage(null);
 
-      if (currentVersion?.id === version.id && version.status === 'draft') {
+      if (currentVersion?.id === version.id && (version.status === 'draft' || version.status === 'rejected')) {
         const payload = buildCurrentPayload();
         await updateRuleVersion(country.id, version.id, {
           effectiveFrom,
           effectiveTo: effectiveTo || null,
-          sourceReference,
-          changeNote,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Employment Regulations`,
+          changeNote: changeNote.trim() || 'Finalized before publish',
           payload: payload as unknown as Record<string, unknown>,
         });
       }
@@ -981,7 +998,11 @@ export function EmploymentTerminationRulesEditor({
         versions={versions}
         selectedVersionId={selectedVersionId}
         countryId={country.id}
-        onRefresh={() => loadVersions(selectedVersionId || undefined)}
+        countryStatus={country.status}
+        onRefresh={async () => {
+          await loadVersions(selectedVersionId || undefined);
+          await onRefresh();
+        }}
         onSelectVersion={handleVersionChange}
         onCreateNewVersion={() => {
           setNewVersionEffectiveFrom(`${new Date().getFullYear() + 1}-01-01`);

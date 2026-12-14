@@ -427,69 +427,57 @@ export function CountryDetailView({
     setTimeout(() => setSavedSuccess(false), 2500);
   };
 
-  // Check completeness status per tab
+  // Check completeness status per tab (strictly distinguishes published vs draft/pending rules)
   const tabCompleteness = useMemo(() => {
     const rules = configuration?.rules || [];
     const taxBrackets = configuration?.taxBrackets || [];
+    const publishedRules = rules.filter((r) => r.status === 'published');
+    const publishedTaxBrackets = taxBrackets.filter((tb) => tb.status === 'published');
+
+    const getRuleStatus = (types: string[], optional = false): { isComplete: boolean; label: string; tone: 'green' | 'amber' | 'slate' } => {
+      if (publishedRules.some((r) => types.includes(r.ruleType))) {
+        return { isComplete: true, label: 'Published', tone: 'green' };
+      }
+      if (rules.some((r) => types.includes(r.ruleType))) {
+        return { isComplete: false, label: 'Draft Only', tone: 'amber' };
+      }
+      return optional
+        ? { isComplete: false, label: 'Optional', tone: 'slate' }
+        : { isComplete: false, label: 'Pending', tone: 'amber' };
+    };
+
+    const hasPublishedTax =
+      publishedTaxBrackets.length > 0 || publishedRules.some((r) => r.ruleType === 'tax');
+    const hasAnyTax = taxBrackets.length > 0 || rules.some((r) => r.ruleType === 'tax');
 
     const map: Record<CountryDetailTab, { isComplete: boolean; label: string; tone: 'green' | 'amber' | 'slate' }> = {
       General: { isComplete: true, label: 'Complete', tone: 'green' },
       Currency: { isComplete: true, label: 'Complete', tone: 'green' },
       Tax: {
-        isComplete: taxBrackets.length > 0 || rules.some((r) => r.ruleType === 'tax'),
-        label: taxBrackets.length > 0 ? `${taxBrackets.length} Brackets` : 'Pending',
-        tone: taxBrackets.length > 0 ? 'green' : 'amber',
+        isComplete: hasPublishedTax,
+        label: hasPublishedTax
+          ? publishedTaxBrackets.length > 0
+            ? `${publishedTaxBrackets.length} Brackets`
+            : 'Published'
+          : hasAnyTax
+            ? 'Draft Only'
+            : 'Pending',
+        tone: hasPublishedTax ? 'green' : 'amber',
       },
-      'Social Security': {
-        isComplete: rules.some((r) => r.ruleType === 'social_security'),
-        label: rules.some((r) => r.ruleType === 'social_security') ? 'Configured' : 'Optional',
-        tone: rules.some((r) => r.ruleType === 'social_security') ? 'green' : 'slate',
-      },
-      Pension: {
-        isComplete: rules.some((r) => r.ruleType === 'social_security'), // or pension
-        label: rules.some((r) => r.ruleType === 'social_security') ? 'Configured' : 'Optional',
-        tone: rules.some((r) => r.ruleType === 'social_security') ? 'green' : 'slate',
-      },
-      Leave: {
-        isComplete: rules.some((r) => r.ruleType === 'leave'),
-        label: rules.some((r) => r.ruleType === 'leave') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'leave') ? 'green' : 'amber',
-      },
-      'Working Hours': {
-        isComplete: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours'),
-        label: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours') ? 'green' : 'amber',
-      },
-      Overtime: {
-        isComplete: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours'),
-        label: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'ot' || r.ruleType === 'working_hours') ? 'green' : 'amber',
-      },
-      'Public Holidays': {
-        isComplete: rules.some((r) => r.ruleType === 'public_holiday'),
-        label: rules.some((r) => r.ruleType === 'public_holiday') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'public_holiday') ? 'green' : 'amber',
-      },
+      'Social Security': getRuleStatus(['social_security'], true),
+      Pension: getRuleStatus(['social_security', 'pension'], true),
+      Leave: getRuleStatus(['leave']),
+      'Working Hours': getRuleStatus(['ot', 'working_hours']),
+      Overtime: getRuleStatus(['ot', 'working_hours']),
+      'Public Holidays': getRuleStatus(['public_holiday']),
       Payroll: {
         isComplete: Boolean(country.defaultPayFrequency && country.defaultFinancialYearStart),
         label: 'Configured',
         tone: 'green',
       },
-      Employment: {
-        isComplete: rules.some((r) => r.ruleType === 'employment_rules'),
-        label: rules.some((r) => r.ruleType === 'employment_rules') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'employment_rules') ? 'green' : 'amber',
-      },
-      Termination: {
-        isComplete: rules.some((r) => r.ruleType === 'employment_rules'),
-        label: rules.some((r) => r.ruleType === 'employment_rules') ? 'Configured' : 'Pending',
-        tone: rules.some((r) => r.ruleType === 'employment_rules') ? 'green' : 'amber',
-      },
-      Compliance: {
-        isComplete: rules.some((r) => r.ruleType === 'health_safety'),
-        label: rules.some((r) => r.ruleType === 'health_safety') ? 'Configured' : 'Optional',
-        tone: rules.some((r) => r.ruleType === 'health_safety') ? 'green' : 'slate',
-      },
+      Employment: getRuleStatus(['employment_rules']),
+      Termination: getRuleStatus(['employment_rules']),
+      Compliance: getRuleStatus(['health_safety'], true),
       Timeline: {
         isComplete: true,
         label: 'Audit Log',
@@ -500,7 +488,8 @@ export function CountryDetailView({
     return map;
   }, [configuration, country]);
 
-  // Overall completeness count
+  // Overall completeness count (14 tabs total)
+  const totalTabCount = Object.keys(tabCompleteness).length;
   const completedCount = useMemo(() => {
     return Object.values(tabCompleteness).filter((t) => t.isComplete).length;
   }, [tabCompleteness]);
@@ -779,32 +768,85 @@ export function CountryDetailView({
         </div>
 
         {/* Completeness Summary Strip */}
-        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              Configuration Completeness:
-            </span>
-            <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-              {completedCount} of 13 Categories Configured
-            </span>
-            {completedCount === 13 && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200">
-                <CheckCircle2 className="h-3 w-3" /> All Statutory Modules Complete
+        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                Configuration Completeness:
               </span>
-            )}
+              <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                {completedCount} of {totalTabCount} Categories Published
+              </span>
+              {configuration?.configStatus && (() => {
+                const totalRequired = 5;
+                const publishedRequired = Math.max(
+                  0,
+                  totalRequired - configuration.configStatus.missingCategories.length,
+                );
+                return (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${configuration.configStatus.isReadyForActivation
+                      ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800'
+                      : 'text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950/40 dark:border-amber-800'
+                      }`}
+                  >
+                    {configuration.configStatus.isReadyForActivation ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3" /> Ready for Activation ({publishedRequired}/{totalRequired} Required Published)
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="h-3 w-3" /> Setup Incomplete ({publishedRequired}/{totalRequired} Required Published)
+                      </>
+                    )}
+                  </span>
+                );
+              })()}
+            </div>
+
+            <div className="w-full sm:w-64 flex items-center gap-2">
+              <div className="h-2 flex-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.round((completedCount / totalTabCount) * 100)}%` }}
+                />
+              </div>
+              <span className="text-xs font-mono font-bold text-slate-500">
+                {Math.round((completedCount / totalTabCount) * 100)}%
+              </span>
+            </div>
           </div>
 
-          <div className="w-full sm:w-64 flex items-center gap-2">
-            <div className="h-2 flex-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-indigo-600 rounded-full transition-all duration-500"
-                style={{ width: `${Math.round((completedCount / 13) * 100)}%` }}
-              />
+          {configuration?.configStatus && (country.status !== 'active' || !configuration.configStatus.isReadyForActivation) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="font-semibold text-slate-500 mr-1">Required to activate:</span>
+              {(
+                [
+                  { key: 'tax', label: 'Tax', tab: 'Tax' },
+                  { key: 'leave', label: 'Leave', tab: 'Leave' },
+                  { key: 'ot', label: 'Overtime', tab: 'Overtime' },
+                  { key: 'public_holiday', label: 'Public Holidays', tab: 'Public Holidays' },
+                  { key: 'employment_rules', label: 'Employment', tab: 'Employment' },
+                ] as const
+              ).map((req) => {
+                const isDone = !(configuration.configStatus?.missingCategories || []).includes(req.key);
+                return (
+                  <button
+                    key={req.key}
+                    type="button"
+                    onClick={() => setActiveTab(req.tab)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold transition ${isDone
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-300'
+                      : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300'
+                      }`}
+                  >
+                    {isDone ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+                    <span>{req.label}</span>
+                  </button>
+                );
+              })}
             </div>
-            <span className="text-xs font-mono font-bold text-slate-500">
-              {Math.round((completedCount / 13) * 100)}%
-            </span>
-          </div>
+          )}
         </div>
       </div>
 
@@ -1989,6 +2031,7 @@ function LinkedStageTabPanel({
       <RuleVersionEditor
         countryId={country.id}
         countryName={country.name}
+        countryStatus={country.status}
         ruleType={tab.categoryKind || 'tax'}
         ruleTitle={tab.stageName}
         ruleDescription={tab.description}

@@ -608,7 +608,6 @@ export function PublicHolidaysEditor({
 
   // Version Management Handlers
   const handleSaveDraft = async () => {
-    if (!selectedVersionId) return;
     if (!validation.isValid) {
       setError(validation.summaryError || 'Invalid holiday payload.');
       return;
@@ -618,6 +617,26 @@ export function PublicHolidaysEditor({
       setSaving(true);
       setError(null);
       const payload = buildCurrentPayload();
+
+      if (!selectedVersionId) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: 'public_holiday',
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom: `${selectedYear}-01-01`,
+          effectiveTo: null,
+          sourceReference: `${country.name} Statutory Public Holidays Schedule ${selectedYear}`,
+          changeNote: `Initial statutory public holidays schedule (${selectedYear})`,
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Version ${created.version} draft created & saved successfully.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        setTimeout(() => setSuccessMessage(null), 3500);
+        return;
+      }
+
       const updated = await updateRuleVersion(country.id, selectedVersionId, {
         payload: payload as unknown as Record<string, unknown>,
       });
@@ -646,15 +665,18 @@ export function PublicHolidaysEditor({
     try {
       setPublishing(true);
       setError(null);
-      const payload = buildCurrentPayload();
-      await updateRuleVersion(country.id, vToPublish.id, {
-        payload: payload as unknown as Record<string, unknown>,
-      });
+      if (vToPublish.status === 'draft' || vToPublish.status === 'rejected') {
+        const payload = buildCurrentPayload();
+        await updateRuleVersion(country.id, vToPublish.id, {
+          payload: payload as unknown as Record<string, unknown>,
+        });
+      }
 
       const published = await publishRuleVersion(country.id, vToPublish.id, options);
       setSuccessMessage(`Published Version ${published.version} successfully!`);
       await loadVersions(published.id);
       await loadTenantImpact();
+      await onRefresh();
     } catch (err: any) {
       setError(err?.message || 'Failed to publish public holiday rules.');
       throw err;
@@ -999,7 +1021,11 @@ export function PublicHolidaysEditor({
         versions={versions}
         selectedVersionId={selectedVersionId}
         countryId={country.id}
-        onRefresh={() => loadVersions(selectedVersionId || undefined)}
+        countryStatus={country.status}
+        onRefresh={async () => {
+          await loadVersions(selectedVersionId || undefined);
+          await onRefresh();
+        }}
         onSelectVersion={(versionId) => {
           setSelectedVersionId(versionId);
           const v = versions.find((item) => item.id === versionId);

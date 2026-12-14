@@ -485,11 +485,9 @@ export function WorkingHoursOtRulesEditor({
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
-  // Save changes to active draft or sunset date on published version
+  // Save changes to active draft (or create Version 1 if none exists) or sunset date on published version
   const handleSaveDraft = async () => {
-    if (!currentVersion) return;
-
-    if (isPublished) {
+    if (isPublished && currentVersion) {
       try {
         setSaving(true);
         setError(null);
@@ -519,11 +517,30 @@ export function WorkingHoursOtRulesEditor({
 
       const payload = buildCurrentPayload();
 
+      if (!currentVersion) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: activeRuleType,
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Labor Act`,
+          changeNote: changeNote.trim() || 'Initial statutory working hours & overtime rule version',
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Created & saved draft Version ${created.version}.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        setTimeout(() => setSuccessMessage(null), 3500);
+        return;
+      }
+
       await updateRuleVersion(country.id, currentVersion.id, {
         effectiveFrom,
         effectiveTo: effectiveTo || null,
-        sourceReference,
-        changeNote,
+        sourceReference: sourceReference.trim() || `${country.name} Statutory Labor Act`,
+        changeNote: changeNote.trim() || 'Updated draft working hours & overtime rules',
         payload: payload as unknown as Record<string, unknown>,
       });
 
@@ -554,13 +571,13 @@ export function WorkingHoursOtRulesEditor({
       setSuccessMessage(null);
 
       // Save any pending edits first if publishing the currently active draft
-      if (currentVersion?.id === version.id && version.status === 'draft') {
+      if (currentVersion?.id === version.id && (version.status === 'draft' || version.status === 'rejected')) {
         const payload = buildCurrentPayload();
         await updateRuleVersion(country.id, version.id, {
           effectiveFrom,
           effectiveTo: effectiveTo || null,
-          sourceReference,
-          changeNote,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Labor Act`,
+          changeNote: changeNote.trim() || 'Finalized before publish',
           payload: payload as unknown as Record<string, unknown>,
         });
       }
@@ -792,7 +809,11 @@ export function WorkingHoursOtRulesEditor({
         versions={versions}
         selectedVersionId={selectedVersionId}
         countryId={country.id}
-        onRefresh={() => loadVersions(selectedVersionId || undefined)}
+        countryStatus={country.status}
+        onRefresh={async () => {
+          await loadVersions(selectedVersionId || undefined);
+          await onRefresh();
+        }}
         onSelectVersion={handleVersionChange}
         onCreateNewVersion={() => {
           setNewVersionEffectiveFrom(`${new Date().getFullYear() + 1}-01-01`);

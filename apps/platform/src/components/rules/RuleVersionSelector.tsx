@@ -45,6 +45,7 @@ export interface RuleVersionSelectorProps {
   onRejectVersion?: (versionId: string, reason: string) => void | Promise<void>;
   isPublishing?: boolean;
   countryId?: string;
+  countryStatus?: 'draft' | 'active' | 'retired';
   onRefresh?: () => void | Promise<void>;
 }
 
@@ -59,6 +60,7 @@ export function RuleVersionSelector({
   onRejectVersion,
   isPublishing = false,
   countryId,
+  countryStatus,
   onRefresh,
 }: RuleVersionSelectorProps) {
   const { user } = usePlatformAuth();
@@ -76,12 +78,15 @@ export function RuleVersionSelector({
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Separation of duties determination
+  // Platform Owner (and pre-launch draft country setup by Owner/Admin) can approve/direct-publish without SoD deadlock.
   const isSubmitter = Boolean(
     user?.id && currentVersion?.submittedBy && currentVersion.submittedBy === user.id,
   );
   const isApproverRole =
     user?.roleName === 'Platform Owner' || user?.roleName === 'Platform Admin';
-  const canApprove = isApproverRole && !isSubmitter;
+  const isPlatformOwner = user?.roleName === 'Platform Owner';
+  const canBypassFourEyes = isPlatformOwner || countryStatus === 'draft';
+  const canApprove = isApproverRole && (!isSubmitter || canBypassFourEyes);
 
   // Check if current version is backdated relative to current UTC date
   const now = new Date();
@@ -241,17 +246,31 @@ export function RuleVersionSelector({
             </button>
           )}
 
-          {/* Draft or Rejected: Submit for Compliance Approval */}
+          {/* Draft or Rejected: Submit for Compliance Approval (and direct Publish when allowed) */}
           {currentVersion &&
             (currentVersion.status === 'draft' || currentVersion.status === 'rejected') && (
-              <button
-                type="button"
-                onClick={() => setIsSubmitModalOpen(true)}
-                className="h-8 px-3.5 flex items-center gap-1.5 rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition shadow-xs"
-              >
-                <Send className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                <span>Submit for Approval</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsSubmitModalOpen(true)}
+                  className="h-8 px-3.5 flex items-center gap-1.5 rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition shadow-xs"
+                >
+                  <Send className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                  <span>Submit for Approval</span>
+                </button>
+
+                {isApproverRole && (
+                  <button
+                    type="button"
+                    onClick={handleInitiatePublish}
+                    disabled={isPublishing || loadingImpact}
+                    className="h-8 px-3.5 flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition shadow-xs disabled:opacity-60"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" />
+                    <span>Publish Version</span>
+                  </button>
+                )}
+              </>
             )}
 
           {/* Pending Approval: Approve & Publish (if eligible approver) */}
@@ -331,7 +350,7 @@ export function RuleVersionSelector({
           </div>
 
           {/* Submitter Self-Approval Prohibition Warning */}
-          {isSubmitter && (
+          {isSubmitter && !canApprove && (
             <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800/80 dark:text-amber-200 flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
@@ -348,7 +367,9 @@ export function RuleVersionSelector({
             <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800/80 dark:text-emerald-200 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
-                Authorized Reviewer ({user?.roleName}): You are eligible to approve and publish or reject this version.
+                {isSubmitter
+                  ? `Authorized Reviewer (${user?.roleName}): Initial draft-country / solo-owner approval enabled — you may approve and publish directly.`
+                  : `Authorized Reviewer (${user?.roleName}): You are eligible to approve and publish or reject this version.`}
               </span>
             </div>
           )}

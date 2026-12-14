@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -103,6 +104,15 @@ export class ProvisionTenantDto {
   @IsString()
   @IsNotEmpty()
   ownerLastName!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether to dispatch an onboarding invitation email (if false, a one-time temporary password is returned)',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  sendInvite?: boolean;
 
   @ApiProperty({
     description: 'Mandatory reason for provisioning the tenant workspace',

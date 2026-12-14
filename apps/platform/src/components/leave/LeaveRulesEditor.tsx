@@ -221,11 +221,9 @@ export function LeaveRulesEditor({
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
-  // Save changes to active draft or sunset date on published version
+  // Save changes to active draft (or create Version 1 if none exists) or sunset date on published version
   const handleSaveDraft = async () => {
-    if (!currentVersion) return;
-
-    if (isPublished) {
+    if (isPublished && currentVersion) {
       try {
         setSaving(true);
         setError(null);
@@ -255,11 +253,29 @@ export function LeaveRulesEditor({
 
       const payload = buildCurrentPayload();
 
+      if (!currentVersion) {
+        const created = await createRuleVersion(country.id, {
+          ruleType: 'leave',
+          stateProvinceId: selectedStateId || null,
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Leave Rules`,
+          changeNote: changeNote.trim() || 'Initial statutory leave rule version',
+          payload: payload as unknown as Record<string, unknown>,
+          status: 'draft',
+        });
+        setSelectedVersionId(created.id);
+        setSuccessMessage(`Created & saved draft Leave Rule Version ${created.version}.`);
+        await loadVersions(created.id);
+        await onRefresh();
+        return;
+      }
+
       await updateRuleVersion(country.id, currentVersion.id, {
         effectiveFrom,
         effectiveTo: effectiveTo || null,
-        sourceReference,
-        changeNote,
+        sourceReference: sourceReference.trim() || `${country.name} Statutory Leave Rules`,
+        changeNote: changeNote.trim() || 'Updated draft statutory leave rules',
         payload: payload as unknown as Record<string, unknown>,
       });
 
@@ -286,6 +302,17 @@ export function LeaveRulesEditor({
     try {
       setPublishing(true);
       setError(null);
+      if (currentVersion?.id === versionId && (currentVersion.status === 'draft' || currentVersion.status === 'rejected')) {
+        const payload = buildCurrentPayload();
+        await updateRuleVersion(country.id, versionId, {
+          effectiveFrom,
+          effectiveTo: effectiveTo || null,
+          sourceReference: sourceReference.trim() || `${country.name} Statutory Leave Rules`,
+          changeNote: changeNote.trim() || 'Finalized before publish',
+          payload: payload as unknown as Record<string, unknown>,
+        });
+      }
+
       await publishRuleVersion(country.id, versionId, options);
       setSuccessMessage('Statutory leave rule version published and locked.');
       await loadVersions(versionId);
@@ -461,12 +488,16 @@ export function LeaveRulesEditor({
         versions={versions}
         selectedVersionId={selectedVersionId}
         countryId={country.id}
-        onRefresh={() => loadVersions(selectedVersionId || undefined)}
+        countryStatus={country.status}
+        onRefresh={async () => {
+          await loadVersions(selectedVersionId || undefined);
+          await onRefresh();
+        }}
         onSelectVersion={handleVersionChange}
         onCreateNewVersion={() => {
           setNewVersionEffectiveFrom(`${new Date().getFullYear() + 1}-01-01`);
           setNewVersionEffectiveTo('');
-          setNewVersionSourceReference(sourceReference || 'Fair Work Act 2009 (NES)');
+          setNewVersionSourceReference(sourceReference || `${country.name} Statutory Leave Regulations`);
           setNewVersionChangeNote('');
           setIsNewVersionModalOpen(true);
         }}
@@ -680,7 +711,7 @@ export function LeaveRulesEditor({
             </button>
           )}
 
-          {!isPublished && currentVersion && (
+          {!isPublished && (
             <button
               type="button"
               disabled={saving || !validation.isValid}

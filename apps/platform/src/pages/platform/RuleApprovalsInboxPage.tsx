@@ -365,13 +365,14 @@ export function RuleApprovalsInboxPage() {
             const isDiffExpanded = Boolean(expandedDiffs[item.id]);
             const isActing = actionInProgressId === item.id;
 
-            // Separation of duties enforcement
+            // Separation of duties enforcement (Platform Owner retains solo-owner override)
             const isSubmitter = Boolean(
               user?.id && item.submittedBy && item.submittedBy === user.id,
             );
             const isApproverRole =
               user?.roleName === 'Platform Owner' || user?.roleName === 'Platform Admin';
-            const canApprove = isApproverRole && !isSubmitter;
+            const canApprove =
+              isApproverRole && (!isSubmitter || user?.roleName === 'Platform Owner');
 
             const diffStats = item.diffAgainstPublished?.stats;
 
@@ -656,7 +657,7 @@ export function RuleApprovalsInboxPage() {
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     {/* SoD Policy Banner */}
                     <div className="text-xs flex items-center gap-2">
-                      {isSubmitter ? (
+                      {isSubmitter && !canApprove ? (
                         <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800/60">
                           <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                           <span>
@@ -667,7 +668,9 @@ export function RuleApprovalsInboxPage() {
                         <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/30 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
                           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                           <span>
-                            Authorized Reviewer ({user?.roleName || 'Platform Admin'}): You are eligible to approve or reject.
+                            {isSubmitter
+                              ? `Authorized Reviewer (${user?.roleName || 'Platform Owner'}): Direct owner review enabled.`
+                              : `Authorized Reviewer (${user?.roleName || 'Platform Admin'}): You are eligible to approve or reject.`}
                           </span>
                         </div>
                       ) : (

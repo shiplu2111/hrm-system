@@ -32,6 +32,7 @@ import { RuleVersionStatusPill } from './RuleVersionStatusPill';
 interface RuleVersionEditorProps {
   countryId: string;
   countryName: string;
+  countryStatus?: 'draft' | 'active' | 'retired';
   ruleType: string;
   ruleTitle: string;
   ruleDescription: string;
@@ -44,6 +45,7 @@ interface RuleVersionEditorProps {
 export function RuleVersionEditor({
   countryId,
   countryName,
+  countryStatus,
   ruleType,
   ruleTitle,
   ruleDescription,
@@ -268,7 +270,11 @@ export function RuleVersionEditor({
             versions={versions}
             selectedVersionId={selectedVersionId}
             countryId={countryId}
-            onRefresh={loadVersions}
+            countryStatus={countryStatus}
+            onRefresh={async () => {
+              await loadVersions();
+              await onRefresh?.();
+            }}
             onSelectVersion={handleSelectVersion}
             onCreateNewVersion={() => {
               setNewVersionSourceReference(currentVersion?.sourceReference || '');
