@@ -392,6 +392,7 @@ async function main(): Promise<void> {
       timezone: 'Australia/Sydney',
       dateFormat: 'DD/MM/YYYY',
       numberFormat: '1,234.56',
+      status: 'active',
     },
     update: {
       name: 'Australia',
@@ -399,6 +400,7 @@ async function main(): Promise<void> {
       timezone: 'Australia/Sydney',
       dateFormat: 'DD/MM/YYYY',
       numberFormat: '1,234.56',
+      status: 'active',
     },
   });
 

@@ -88,6 +88,7 @@ function buildContentSecurityPolicy(siteUrl?: string): string {
   const scriptSrc = [
     "'self'",
     "'unsafe-inline'",
+    'https://static.cloudflareinsights.com',
     ...(analyticsOrigin ? [analyticsOrigin] : []),
     ...(marketingOrigin ? [marketingOrigin] : []),
     ...(turnstileEnabled ? ['https://challenges.cloudflare.com'] : []),
@@ -96,6 +97,7 @@ function buildContentSecurityPolicy(siteUrl?: string): string {
   const connectSrc = [
     "'self'",
     apiOrigin,
+    'https://cloudflareinsights.com',
     ...(analyticsOrigin ? [analyticsOrigin] : []),
     ...(marketingOrigin ? [marketingOrigin] : []),
     ...(turnstileEnabled ? ['https://challenges.cloudflare.com'] : []),
@@ -266,6 +268,11 @@ export default function nextConfig(phase: string): NextConfig {
           source: '/:locale(en|bn)/help/:path*',
           headers: cdnCacheHeaders,
         },
+      ];
+    },
+    async rewrites() {
+      return [
+        { source: '/favicon.ico', destination: '/icon.svg' },
       ];
     },
     async redirects() {

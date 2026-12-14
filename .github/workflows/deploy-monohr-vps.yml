@@ -92,6 +92,15 @@ jobs:
           docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
             sh -c 'npx prisma migrate resolve --rolled-back 20261125170500_global_kb_public_feedback --schema=apps/api/prisma/schema.prisma 2>/dev/null || true; npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma'
 
+          PLANS_COUNT=$(docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+            psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -tAc "SELECT COUNT(*) FROM plans;" | tr -d '[:space:]')
+
+          if [ "${PLANS_COUNT:-0}" = "0" ]; then
+            echo "Initial empty database detected (plans=0); seeding plans, countries, platform staff & CMS defaults..."
+            docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps -w /app/apps/api api \
+              npx tsx prisma/seed.ts
+          fi
+
       - name: Start all isolated monohr services
         run: |
           set -e

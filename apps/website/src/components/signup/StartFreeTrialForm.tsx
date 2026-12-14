@@ -23,6 +23,7 @@ import type {
   PublicSubdomainAvailabilityResponse,
   PublicTrialConfigResponse,
 } from '../../api/types';
+import { env } from '../../env';
 import { useWebsiteI18n } from '../../i18n/client';
 import { detectBrowserCountryCode } from '../../i18n/currency';
 import { trackAnalyticsEvent } from '../../lib/analytics';
@@ -38,6 +39,25 @@ interface StartFreeTrialFormProps {
 
 const SUBDOMAIN_REGEX = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function resolveWorkspaceSubdomainSuffix(portalUrl: string, fallback: string): string {
+  try {
+    const host = new URL(portalUrl).hostname.toLowerCase();
+    if (!host || host === 'localhost' || host === '127.0.0.1') {
+      return fallback;
+    }
+    const parts = host.split('.').filter(Boolean);
+    if (parts.length >= 2) {
+      const rootDomain = parts.length >= 3 && ['app', 'admin', 'portal', 'www'].includes(parts[0])
+        ? parts.slice(1).join('.')
+        : parts.join('.');
+      return `.${rootDomain}`;
+    }
+  } catch {
+    // Fallback to translated suffix if URL cannot be parsed
+  }
+  return fallback;
+}
 
 const RESERVED_SUBDOMAINS = new Set<string>([
   'admin',
@@ -793,7 +813,7 @@ export function StartFreeTrialForm({
               className="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm font-mono text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-muted))] focus:outline-none"
             />
             <span className="inline-flex items-center px-3 bg-[rgb(var(--bg-muted))] border-l border-[rgb(var(--border-base))] text-xs font-mono text-[rgb(var(--text-muted))] shrink-0">
-              {t('signup.form.subdomainSuffix')}
+              {resolveWorkspaceSubdomainSuffix(env.NEXT_PUBLIC_PORTAL_URL, t('signup.form.subdomainSuffix'))}
             </span>
           </div>
 
