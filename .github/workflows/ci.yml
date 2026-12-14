@@ -27,16 +27,16 @@ jobs:
   typecheck:
     name: Type check
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
+      NEXT_PUBLIC_APP_ENV: staging
+      SITE_IS_STAGING: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-        env:
-          NODE_OPTIONS: '--max-old-space-size=4096'
-          NEXT_PUBLIC_APP_ENV: staging
-          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate
@@ -45,16 +45,16 @@ jobs:
   unit-test:
     name: Unit tests
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
+      NEXT_PUBLIC_APP_ENV: staging
+      SITE_IS_STAGING: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-        env:
-          NODE_OPTIONS: '--max-old-space-size=4096'
-          NEXT_PUBLIC_APP_ENV: staging
-          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate
@@ -63,16 +63,16 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=4096'
+      NEXT_PUBLIC_APP_ENV: staging
+      SITE_IS_STAGING: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-        env:
-          NODE_OPTIONS: '--max-old-space-size=4096'
-          NEXT_PUBLIC_APP_ENV: staging
-          SITE_IS_STAGING: 'true'
       - run: npm ci
       - run: npm run build -w @hrm/shared-types
       - run: npm run prisma:generate

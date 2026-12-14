@@ -59,9 +59,38 @@ jobs:
             sleep 2
           done
 
-          # Recover cleanly if an earlier deploy interrupted initial workflow_engine migration via container restart
+          # Recover cleanly if an earlier deploy left partial/failed workflow_engine objects in Postgres
+          docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+            psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -c "SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations WHERE migration_name = '20260905120000_create_workflow_engine' OR finished_at IS NULL ORDER BY started_at;"
+
+          HAS_WF_TABLES=$(docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+            psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -tAc "SELECT CASE WHEN to_regclass('public.workflow_definitions') IS NOT NULL AND to_regclass('public.workflow_instances') IS NOT NULL THEN 1 ELSE 0 END;" | tr -d '[:space:]')
+
+          HAS_WF_APPLIED=$(docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+            psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -tAc "SELECT CASE WHEN EXISTS (SELECT 1 FROM _prisma_migrations WHERE migration_name = '20260905120000_create_workflow_engine' AND finished_at IS NOT NULL AND rolled_back_at IS NULL) THEN 1 ELSE 0 END;" | tr -d '[:space:]')
+
+          if [ "$HAS_WF_APPLIED" != "1" ]; then
+            if [ "$HAS_WF_TABLES" = "1" ]; then
+              echo "workflow_engine tables already exist; attempting resolve --applied..."
+              if ! docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
+                npx prisma migrate resolve --applied 20260905120000_create_workflow_engine --schema=apps/api/prisma/schema.prisma; then
+                echo "Could not mark --applied; resetting unapplied partial workflow_engine objects cleanly..."
+                docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+                  psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -c 'DROP TABLE IF EXISTS "workflow_instances", "workflow_definitions" CASCADE; DROP TYPE IF EXISTS "workflow_instance_status", "workflow_assignee_type", "workflow_entity_type";'
+                docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
+                  npx prisma migrate resolve --rolled-back 20260905120000_create_workflow_engine --schema=apps/api/prisma/schema.prisma 2>/dev/null || true
+              fi
+            else
+              echo "Cleaning up partial workflow_engine objects before re-running 20260905120000_create_workflow_engine..."
+              docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml exec -T postgres \
+                psql -U "${POSTGRES_USER:-hrm}" -d "${POSTGRES_DB:-hrms}" -c 'DROP TABLE IF EXISTS "workflow_instances", "workflow_definitions" CASCADE; DROP TYPE IF EXISTS "workflow_instance_status", "workflow_assignee_type", "workflow_entity_type";'
+              docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
+                npx prisma migrate resolve --rolled-back 20260905120000_create_workflow_engine --schema=apps/api/prisma/schema.prisma 2>/dev/null || true
+            fi
+          fi
+
           docker compose -p monohr --env-file .env.monohr -f docker-compose.hostinger.yml run --rm --no-deps api \
-            sh -c 'npx prisma migrate resolve --rolled-back 20260905120000_create_workflow_engine --schema=apps/api/prisma/schema.prisma 2>/dev/null || true; npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma'
+            npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
 
       - name: Start all isolated monohr services
         run: |
