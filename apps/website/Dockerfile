@@ -25,7 +25,7 @@ COPY packages/portal-ui/package.json packages/portal-ui/
 COPY packages/i18n/package.json packages/i18n/
 COPY apps/website/package.json apps/website/
 
-RUN npm ci --workspace=@hrm/website --workspace=@hrm/shared-types --workspace=@hrm/portal-ui --include-workspace-root
+RUN npm ci --workspace=@hrm/website --workspace=@hrm/shared-types --workspace=@hrm/portal-ui --include-workspace-root --ignore-scripts
 
 COPY packages/shared-types packages/shared-types/
 COPY packages/portal-ui packages/portal-ui/
