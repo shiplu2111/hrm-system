@@ -73,6 +73,11 @@ export class InvitePlatformUserDto {
 }
 
 export class UpdatePlatformUserDto {
+  @ApiPropertyOptional({ example: 'shiplujs2111@gmail.com' })
+  @IsOptional()
+  @IsEmail({}, { message: 'Valid email required' })
+  email?: string;
+
   @ApiPropertyOptional({ description: 'Platform Role UUID' })
   @IsOptional()
   @IsUUID('4')

@@ -508,7 +508,12 @@ export class PlatformAuditService implements OnModuleInit {
 
       // Fetch reference platform users and tenants
       const ownerUser = await this.db.platformUser.findFirst({
-        where: { email: 'platform.owner@cmsnbd.com' },
+        where: {
+          OR: [
+            { email: 'shiplujs2111@gmail.com' },
+            { role: { name: 'Platform Owner' } },
+          ],
+        },
       });
       const adminUser = await this.db.platformUser.findFirst({
         where: { email: 'platform.admin@cmsnbd.com' },

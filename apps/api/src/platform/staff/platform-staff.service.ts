@@ -197,7 +197,7 @@ export const DEFAULT_PLATFORM_ROLES: DefaultPlatformRoleDefinition[] = [
 
 export const DEMO_PLATFORM_OWNER = {
   id: '00000000-0000-4000-8000-000000000001',
-  email: 'platform.owner@cmsnbd.com',
+  email: (process.env.PLATFORM_OWNER_EMAIL || 'shiplujs2111@gmail.com').trim().toLowerCase(),
   firstName: 'Platform',
   lastName: 'Owner',
   password: 'password',
@@ -268,34 +268,58 @@ export class PlatformStaffService implements OnModuleInit {
       throw new Error('Platform Owner role missing after seed');
     }
 
-    const passwordHash = await bcrypt.hash(DEMO_PLATFORM_OWNER.password, 12);
-    const encryptedSecret = this.fieldEncryption.encrypt(DEMO_PLATFORM_OWNER.totpSecret);
+    const ownerEmail = (process.env.PLATFORM_OWNER_EMAIL || DEMO_PLATFORM_OWNER.email)
+      .trim()
+      .toLowerCase();
 
-    await this.prisma.unscoped.platformUser.upsert({
-      where: { email: DEMO_PLATFORM_OWNER.email },
-      create: {
-        id: DEMO_PLATFORM_OWNER.id,
-        email: DEMO_PLATFORM_OWNER.email,
-        passwordHash,
-        firstName: DEMO_PLATFORM_OWNER.firstName,
-        lastName: DEMO_PLATFORM_OWNER.lastName,
-        roleId: ownerRole.id,
-        isActive: true,
-        totpSecretEncrypted: encryptedSecret,
-        totpEnabled: true,
-      },
-      update: {
-        passwordHash,
-        roleId: ownerRole.id,
-        isActive: true,
-        totpSecretEncrypted: encryptedSecret,
-        totpEnabled: true,
-        failedLoginAttempts: 0,
-        lockedUntil: null,
+    // Check whether a Platform Owner already exists so we never overwrite custom
+    // email, password, or TOTP secrets on restart.
+    const existingOwner = await this.prisma.unscoped.platformUser.findFirst({
+      where: {
+        OR: [
+          { id: DEMO_PLATFORM_OWNER.id },
+          { email: ownerEmail },
+          { email: 'platform.owner@cmsnbd.com' },
+          { roleId: ownerRole.id },
+        ],
       },
     });
 
-    // Seed Compliance Admin for approval workflow testing & operation
+    const passwordHash = await bcrypt.hash(DEMO_PLATFORM_OWNER.password, 12);
+    const encryptedSecret = this.fieldEncryption.encrypt(DEMO_PLATFORM_OWNER.totpSecret);
+
+    if (!existingOwner) {
+      await this.prisma.unscoped.platformUser.create({
+        data: {
+          id: DEMO_PLATFORM_OWNER.id,
+          email: ownerEmail,
+          passwordHash,
+          firstName: DEMO_PLATFORM_OWNER.firstName,
+          lastName: DEMO_PLATFORM_OWNER.lastName,
+          roleId: ownerRole.id,
+          isActive: true,
+          totpSecretEncrypted: encryptedSecret,
+          totpEnabled: true,
+        },
+      });
+    } else if (existingOwner.email === 'platform.owner@cmsnbd.com') {
+      const targetEmailTaken = await this.prisma.unscoped.platformUser.findUnique({
+        where: { email: ownerEmail },
+      });
+      if (!targetEmailTaken) {
+        await this.prisma.unscoped.platformUser.update({
+          where: { id: existingOwner.id },
+          data: { email: ownerEmail },
+        });
+      }
+    }
+
+    // Never seed extra demo staff accounts with default passwords in production
+    if (process.env.NODE_ENV === 'production') {
+      return;
+    }
+
+    // Seed Compliance Admin for local dev approval workflow testing
     const complianceRole = await this.prisma.unscoped.platformRole.findUnique({
       where: { name: 'Compliance Admin' },
     });
@@ -312,19 +336,11 @@ export class PlatformStaffService implements OnModuleInit {
           totpSecretEncrypted: encryptedSecret,
           totpEnabled: true,
         },
-        update: {
-          passwordHash,
-          roleId: complianceRole.id,
-          isActive: true,
-          totpSecretEncrypted: encryptedSecret,
-          totpEnabled: true,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-        },
+        update: {},
       });
     }
 
-    // Seed Platform Admin for independent approval
+    // Seed Platform Admin for local dev independent approval
     const adminRole = await this.prisma.unscoped.platformRole.findUnique({
       where: { name: 'Platform Admin' },
     });
@@ -341,19 +357,11 @@ export class PlatformStaffService implements OnModuleInit {
           totpSecretEncrypted: encryptedSecret,
           totpEnabled: true,
         },
-        update: {
-          passwordHash,
-          roleId: adminRole.id,
-          isActive: true,
-          totpSecretEncrypted: encryptedSecret,
-          totpEnabled: true,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-        },
+        update: {},
       });
     }
 
-    // Seed Sales operator for leads & demo requests triage
+    // Seed Sales operator for local dev leads & demo requests triage
     const salesRole = await this.prisma.unscoped.platformRole.findUnique({
       where: { name: 'Sales' },
     });
@@ -370,15 +378,7 @@ export class PlatformStaffService implements OnModuleInit {
           totpSecretEncrypted: encryptedSecret,
           totpEnabled: true,
         },
-        update: {
-          passwordHash,
-          roleId: salesRole.id,
-          isActive: true,
-          totpSecretEncrypted: encryptedSecret,
-          totpEnabled: true,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-        },
+        update: {},
       });
     }
   }
@@ -1058,9 +1058,24 @@ export class PlatformStaffService implements OnModuleInit {
       });
     }
 
+    const nextEmail = input.email ? input.email.trim().toLowerCase() : undefined;
+    if (nextEmail && nextEmail !== user.email.toLowerCase()) {
+      const duplicate = await this.prisma.unscoped.platformUser.findUnique({
+        where: { email: nextEmail },
+        select: { id: true },
+      });
+      if (duplicate && duplicate.id !== id) {
+        throw new ConflictException({
+          code: 'EMAIL_ALREADY_IN_USE',
+          message: 'Another platform staff account already uses this email.',
+        });
+      }
+    }
+
     const updated = await this.prisma.unscoped.platformUser.update({
       where: { id },
       data: {
+        ...(nextEmail ? { email: nextEmail } : {}),
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         ...(input.firstName ? { firstName: input.firstName.trim() } : {}),

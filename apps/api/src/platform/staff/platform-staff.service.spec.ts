@@ -40,6 +40,7 @@ describe('PlatformStaffService', () => {
         platformUser: {
           upsert: jest.fn(),
           findUnique: jest.fn(),
+          findFirst: jest.fn(),
           findMany: jest.fn(),
           create: jest.fn(),
           update: jest.fn(),
@@ -836,6 +837,65 @@ describe('PlatformStaffService', () => {
       expect(stats.unusualLocationSessionsCount).toBe(1);
       expect(stats.recentLogins24hCount).toBe(25);
       expect(stats.failedLogins24hCount).toBe(3);
+    });
+  });
+
+  describe('seedPlatformOwner & email updates', () => {
+    it('does not overwrite custom owner email or password on startup once owner exists', async () => {
+      prismaMock.unscoped.platformRole.upsert.mockResolvedValue(mockOwnerRole);
+      prismaMock.unscoped.platformRole.findUnique.mockResolvedValue(mockOwnerRole);
+      prismaMock.unscoped.platformUser.findFirst.mockResolvedValue({
+        id: '00000000-0000-4000-8000-000000000001',
+        email: 'shiplujs2111@gmail.com',
+        roleId: mockOwnerRole.id,
+      });
+
+      const prevEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await service.seedPlatformOwner();
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
+
+      expect(prismaMock.unscoped.platformUser.create).not.toHaveBeenCalled();
+      expect(prismaMock.unscoped.platformUser.update).not.toHaveBeenCalled();
+      expect(prismaMock.unscoped.platformUser.upsert).not.toHaveBeenCalled();
+    });
+
+    it('normalizes and updates platform user email while guarding against duplicates', async () => {
+      prismaMock.unscoped.platformUser.findUnique
+        .mockResolvedValueOnce({
+          id: 'user-owner',
+          email: 'old@cmsnbd.com',
+          role: mockOwnerRole,
+        })
+        .mockResolvedValueOnce(null);
+      prismaMock.unscoped.platformUser.update.mockResolvedValue({
+        id: 'user-owner',
+        email: 'shiplujs2111@gmail.com',
+        firstName: 'Platform',
+        lastName: 'Owner',
+        isActive: true,
+        totpEnabled: true,
+        roleId: mockOwnerRole.id,
+        role: { name: 'Platform Owner', permissions: [] },
+        createdAt: new Date(),
+        lastLoginAt: null,
+      });
+
+      const updated = await service.updateUser(
+        'user-owner',
+        { email: '  ShipluJS2111@Gmail.com  ' },
+        ownerActor,
+      );
+
+      expect(updated.email).toBe('shiplujs2111@gmail.com');
+      expect(prismaMock.unscoped.platformUser.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ email: 'shiplujs2111@gmail.com' }),
+        }),
+      );
     });
   });
 });

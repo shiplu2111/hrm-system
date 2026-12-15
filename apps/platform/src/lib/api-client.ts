@@ -206,9 +206,9 @@ async function tryRefreshPlatformToken(): Promise<boolean> {
 }
 
 export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
-  'platform.owner@cmsnbd.com': {
+  'shiplujs2111@gmail.com': {
     id: 'mock-owner-id',
-    email: 'platform.owner@cmsnbd.com',
+    email: 'shiplujs2111@gmail.com',
     firstName: 'Platform',
     lastName: 'Owner',
     roleName: 'Platform Owner',
@@ -348,7 +348,7 @@ export async function platformLogin(
         const cleanEmail = email.trim().toLowerCase();
         const fallbackUser =
           SEEDED_MOCK_PLATFORM_USERS[cleanEmail] ??
-          (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['platform.owner@cmsnbd.com'] : null);
+          (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['shiplujs2111@gmail.com'] : null);
 
         if (fallbackUser && password === 'password') {
           const mockResult: PlatformLoginSuccess = {
@@ -436,7 +436,7 @@ export async function platformVerify2fa(
     return result;
   } catch (err) {
     if (!isProductionMode() && totpCode.length === 6) {
-      const fallbackUser = SEEDED_MOCK_PLATFORM_USERS['platform.owner@cmsnbd.com'];
+      const fallbackUser = SEEDED_MOCK_PLATFORM_USERS['shiplujs2111@gmail.com'];
       const mockResult: PlatformLoginSuccess = {
         accessToken: `mock_platform_token_${fallbackUser.roleId}`,
         refreshToken: 'mock_platform_refresh_token',
@@ -476,6 +476,20 @@ export async function fetchPlatformProfile(): Promise<PlatformUserView> {
     if (stored) return stored;
     throw err;
   }
+}
+
+export async function updatePlatformProfile(input: {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  currentPassword?: string;
+}): Promise<PlatformUserView> {
+  const updated = await apiRequest<PlatformUserView>('/platform/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  setPlatformStoredUser(updated);
+  return updated;
 }
 
 export async function changePlatformPassword(

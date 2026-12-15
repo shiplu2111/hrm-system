@@ -48,6 +48,15 @@ describe('PlatformAnnouncementsService', () => {
     mockDelivery = {
       deliverInApp: jest.fn().mockResolvedValue(undefined),
       deliverEmailWithRetry: jest.fn().mockResolvedValue(undefined),
+      deliverPushWithRetry: jest.fn().mockResolvedValue(undefined),
+      deliverPushWithResult: jest.fn().mockResolvedValue({
+        status: 'sent',
+        tokenCount: 1,
+        successCount: 1,
+      }),
+      countRegisteredPushTokens: jest.fn().mockResolvedValue(1),
+      countRegisteredPushTokensForTenants: jest.fn().mockResolvedValue(1),
+      isPushConfigured: jest.fn().mockResolvedValue(true),
     };
 
     service = new PlatformAnnouncementsService(
@@ -422,6 +431,138 @@ describe('PlatformAnnouncementsService', () => {
       expect(res.banner).not.toBeNull();
       expect(res.tenantInfo.planId).toBe('enterprise');
       expect(res.matchReasons.some((r) => r.includes('qualifies'))).toBe(true);
+    });
+  });
+
+  describe('Push Notification Broadcasts & Promo Offers', () => {
+    it('dispatches push notification on announcement publish when sendPush=true', async () => {
+      const created = {
+        id: 'ann-push-1',
+        title: 'Promo Push Notice',
+        body: 'Save 25% today',
+        severity: PlatformAnnouncementSeverity.info,
+        audienceType: PlatformAnnouncementAudienceType.all,
+        targetPlans: [],
+        targetCountries: [],
+        targetTenantIds: [],
+        rolesOnly: false,
+        startTime: new Date(),
+        endTime: null,
+        dismissible: true,
+        sendEmail: false,
+        sendPush: true,
+        status: PlatformAnnouncementStatus.published,
+        createdBy: 'owner-1',
+      };
+
+      mockPrisma.unscoped.platformAnnouncement.create.mockResolvedValue(created);
+      mockPrisma.unscoped.platformAnnouncement.update.mockResolvedValue({
+        ...created,
+        pushSentAt: new Date(),
+      });
+      mockPrisma.unscoped.tenant.findMany.mockResolvedValue([
+        { id: 't-1', companies: [{ id: 'c-1', countryId: 'BD' }] },
+      ]);
+      mockPrisma.unscoped.user.findMany.mockResolvedValue([
+        { id: 'u-1', email: 'owner@demo.io', tenantId: 't-1' },
+      ]);
+
+      await service.createAnnouncement(
+        {
+          title: 'Promo Push Notice',
+          body: 'Save 25% today',
+          severity: PlatformAnnouncementSeverity.info,
+          audienceType: PlatformAnnouncementAudienceType.all,
+          startTime: new Date().toISOString(),
+          sendPush: true,
+          status: PlatformAnnouncementStatus.published,
+        },
+        'owner-1',
+        'Platform Owner',
+      );
+
+      expect(mockDelivery.deliverInApp).toHaveBeenCalledTimes(1);
+      expect(mockDelivery.deliverPushWithResult).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipientUserId: 'u-1',
+          title: 'Promo Push Notice',
+          eventType: 'platform.announcement.push',
+        }),
+      );
+      expect(mockAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'platform_announcement.push_broadcast',
+          recordId: 'ann-push-1',
+        }),
+      );
+    });
+
+    it('sends promotional push broadcast to targeted tenants and optionally pins banner', async () => {
+      mockPrisma.unscoped.tenant.findMany.mockResolvedValue([
+        { id: 't-1', companies: [{ id: 'c-1', countryId: 'BD' }] },
+        { id: 't-2', companies: [{ id: 'c-2', countryId: 'AU' }] },
+      ]);
+      mockPrisma.unscoped.user.findMany.mockResolvedValue([
+        { id: 'u-1', email: 'owner1@demo.io', tenantId: 't-1' },
+        { id: 'u-2', email: 'owner2@acme.io', tenantId: 't-2' },
+      ]);
+      mockDelivery.countRegisteredPushTokens.mockResolvedValue(2);
+      mockPrisma.unscoped.platformAnnouncement.create.mockResolvedValue({
+        id: 'banner-promo-1',
+      });
+
+      const res = await service.sendPushBroadcast(
+        {
+          title: '30% Annual Upgrade Offer',
+          body: 'Upgrade before Friday.',
+          category: 'promotional',
+          promoCode: 'MONOHR30',
+          actionUrl: 'https://monohr.io/pricing',
+          audienceType: PlatformAnnouncementAudienceType.all,
+          sendInApp: true,
+          sendMobilePush: true,
+          alsoPublishBanner: true,
+        },
+        'owner-1',
+        'Platform Owner',
+      );
+
+      expect(res.targetedTenants).toBe(2);
+      expect(res.targetedUsers).toBe(2);
+      expect(res.inAppDelivered).toBe(2);
+      expect(res.registeredMobileDevices).toBe(2);
+      expect(res.mobilePushSuccessTokens).toBe(2);
+      expect(res.announcementId).toBe('banner-promo-1');
+      expect(mockDelivery.deliverInApp).toHaveBeenCalledTimes(2);
+      expect(mockDelivery.deliverPushWithResult).toHaveBeenCalledTimes(2);
+      expect(mockAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'platform_announcement.push_broadcast',
+          recordId: 'banner-promo-1',
+        }),
+      );
+    });
+
+    it('rejects push broadcast if no channel is selected or actionUrl is unsafe', async () => {
+      await expect(
+        service.sendPushBroadcast({
+          title: 'Bad',
+          body: 'Channel missing',
+          audienceType: PlatformAnnouncementAudienceType.all,
+          sendInApp: false,
+          sendMobilePush: false,
+          alsoPublishBanner: false,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.sendPushBroadcast({
+          title: 'Bad URL',
+          body: 'Unsafe javascript url',
+          audienceType: PlatformAnnouncementAudienceType.all,
+          actionUrl: 'javascript:alert(1)',
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

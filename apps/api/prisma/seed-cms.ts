@@ -10,8 +10,13 @@ import { CMS_SYSTEM_PAGE_DEFS } from '@hrm/shared-types';
  * and `cms_pages` system-lock triggers.
  */
 export async function seedPlatformCms(client: PrismaClient): Promise<void> {
-  const owner = await client.platformUser.findUnique({
-    where: { email: 'platform.owner@cmsnbd.com' },
+  const owner = await client.platformUser.findFirst({
+    where: {
+      OR: [
+        { email: 'shiplujs2111@gmail.com' },
+        { role: { name: 'Platform Owner' } },
+      ],
+    },
     select: { id: true, firstName: true, lastName: true },
   });
   const authorName = owner ? `${owner.firstName} ${owner.lastName}` : 'Platform Owner';

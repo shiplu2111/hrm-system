@@ -71,7 +71,7 @@ export function PlatformLoginPage({
   onToggleTheme,
 }: PlatformLoginPageProps) {
   const isProd = isProductionMode();
-  const [email, setEmail] = useState(isProd ? '' : 'platform.owner@cmsnbd.com');
+  const [email, setEmail] = useState(isProd ? '' : 'shiplujs2111@gmail.com');
   const [password, setPassword] = useState(isProd ? '' : 'password');
   const [totpCode, setTotpCode] = useState('');
   const [mfaChallenge, setMfaChallenge] = useState<PlatformLogin2faChallenge | null>(null);
@@ -420,7 +420,7 @@ export function PlatformLoginPage({
               </div>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {[
-                  { label: 'Platform Owner', email: 'platform.owner@cmsnbd.com' },
+                  { label: 'Platform Owner', email: 'shiplujs2111@gmail.com' },
                   { label: 'Billing Admin', email: 'billing.admin@cmsnbd.com' },
                   { label: 'Support Agent', email: 'support.agent@cmsnbd.com' },
                   { label: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com' },

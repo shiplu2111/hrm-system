@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Length } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
 export class Verify2faDto {
   @ApiProperty({ description: 'Short-lived MFA challenge token issued during step 1 login' })
@@ -42,5 +42,29 @@ export class PlatformConfirm2faDto {
   @IsString()
   @Length(6, 6, { message: 'Verification code must be 6 digits' })
   totpCode!: string;
+}
+
+export class PlatformUpdateProfileDto {
+  @ApiPropertyOptional({ description: 'New email address', example: 'shiplujs2111@gmail.com' })
+  @IsOptional()
+  @IsEmail({}, { message: 'Valid email address is required' })
+  email?: string;
+
+  @ApiPropertyOptional({ description: 'First name' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'First name cannot be empty' })
+  firstName?: string;
+
+  @ApiPropertyOptional({ description: 'Last name' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Last name cannot be empty' })
+  lastName?: string;
+
+  @ApiPropertyOptional({ description: 'Current password (required when changing email)' })
+  @IsOptional()
+  @IsString()
+  currentPassword?: string;
 }
 

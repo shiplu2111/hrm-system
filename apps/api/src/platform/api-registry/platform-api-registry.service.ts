@@ -863,7 +863,12 @@ export class PlatformApiRegistryService implements OnModuleInit {
 
       // Find platform owner or admin user to attribute seed items
       const owner = await this.db.platformUser.findFirst({
-        where: { email: 'platform.owner@cmsnbd.com' },
+        where: {
+          OR: [
+            { email: 'shiplujs2111@gmail.com' },
+            { role: { name: 'Platform Owner' } },
+          ],
+        },
       });
       const staffUserId = owner?.id || null;
 

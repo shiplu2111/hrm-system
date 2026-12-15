@@ -19,6 +19,8 @@ import type {
   AudiencePreviewSampleTenant,
   CreatePlatformAnnouncementInput,
   PlatformAnnouncementStats,
+  PlatformPushBroadcastResult,
+  SendPlatformPushBroadcastInput,
   TenantActiveAnnouncement,
   TenantPreviewQuery,
   TenantPreviewResult,
@@ -208,6 +210,7 @@ export class PlatformAnnouncementsService {
         endTime: input.endTime ? new Date(input.endTime) : null,
         dismissible: input.dismissible ?? true,
         sendEmail: input.sendEmail ?? false,
+        sendPush: input.sendPush ?? false,
         status: input.status ?? PlatformAnnouncementStatus.draft,
         createdBy: actorUserId,
         createdByName: actorName || 'Platform Operator',
@@ -269,6 +272,7 @@ export class PlatformAnnouncementsService {
         endTime: input.endTime !== undefined ? (input.endTime ? new Date(input.endTime) : null) : undefined,
         dismissible: input.dismissible !== undefined ? input.dismissible : undefined,
         sendEmail: input.sendEmail !== undefined ? input.sendEmail : undefined,
+        sendPush: input.sendPush !== undefined ? input.sendPush : undefined,
         status: input.status ?? undefined,
       },
     });
@@ -398,11 +402,20 @@ export class PlatformAnnouncementsService {
     const tenantIds = tenants.map((t) => t.id);
 
     if (tenantIds.length === 0) {
-      return { tenantCount: 0, userCount: 0, sampleTenants: [] };
+      return {
+        tenantCount: 0,
+        userCount: 0,
+        registeredDeviceCount: 0,
+        sampleTenants: [],
+      };
     }
 
-    // Resolve matching users across these tenants
-    const userCount = await this.countTargetUsers(tenantIds, query.rolesOnly ?? false);
+    const [userCount, registeredDeviceCount] = await Promise.all([
+      this.countTargetUsers(tenantIds, query.rolesOnly ?? false),
+      this.notificationDeliveryService?.countRegisteredPushTokensForTenants?.(
+        tenantIds,
+      ) ?? Promise.resolve(0),
+    ]);
 
     const sampleTenants: AudiencePreviewSampleTenant[] = tenants.slice(0, 5).map((t) => ({
       id: t.id,
@@ -415,6 +428,7 @@ export class PlatformAnnouncementsService {
     return {
       tenantCount: tenants.length,
       userCount,
+      registeredDeviceCount,
       sampleTenants,
     };
   }
@@ -463,7 +477,6 @@ export class PlatformAnnouncementsService {
     };
 
     if (rolesOnly) {
-      // Find role IDs matching Company Owner or Admin roles
       where.role = {
         OR: [
           { dataScope: RoleDataScope.all },
@@ -473,6 +486,31 @@ export class PlatformAnnouncementsService {
     }
 
     return this.prisma.unscoped.user.count({ where });
+  }
+
+  private async resolveTargetUsers(tenantIds: string[], rolesOnly: boolean) {
+    const where: any = {
+      tenantId: { in: tenantIds },
+      isActive: true,
+    };
+
+    if (rolesOnly) {
+      where.role = {
+        OR: [
+          { dataScope: RoleDataScope.all },
+          { name: { in: ['Company Owner', 'HR Admin', 'Payroll Admin', 'Admin'] } },
+        ],
+      };
+    }
+
+    return this.prisma.unscoped.user.findMany({
+      where,
+      select: {
+        id: true,
+        email: true,
+        tenantId: true,
+      },
+    });
   }
 
   // ==========================================================================
@@ -824,29 +862,10 @@ export class PlatformAnnouncementsService {
     const tenantIds = tenants.map((t) => t.id);
     if (tenantIds.length === 0) return;
 
-    // Resolve users to deliver in-app notifications
-    const usersWhere: any = {
-      tenantId: { in: tenantIds },
-      isActive: true,
-    };
-
-    if (announcement.rolesOnly) {
-      usersWhere.role = {
-        OR: [
-          { dataScope: RoleDataScope.all },
-          { name: { in: ['Company Owner', 'HR Admin', 'Payroll Admin', 'Admin'] } },
-        ],
-      };
-    }
-
-    const targetUsers = await this.prisma.unscoped.user.findMany({
-      where: usersWhere,
-      select: {
-        id: true,
-        email: true,
-        tenantId: true,
-      },
-    });
+    const targetUsers = await this.resolveTargetUsers(
+      tenantIds,
+      announcement.rolesOnly,
+    );
 
     this.logger.log(
       `Delivering platform announcement to ${targetUsers.length} users across ${tenants.length} tenants`,
@@ -873,6 +892,37 @@ export class PlatformAnnouncementsService {
           },
         });
       }
+    }
+
+    // 2. Deliver Optional Mobile/Firebase Push Broadcast
+    if (announcement.sendPush && this.notificationDeliveryService) {
+      const pushSummary = await this.dispatchPushToTargetUsers(
+        targetUsers,
+        tenants,
+        {
+          eventType: 'platform.announcement.push',
+          title: announcement.title,
+          body: announcement.body,
+          payload: {
+            announcementId: announcement.id,
+            severity: announcement.severity,
+            category: 'announcement',
+          },
+        },
+      );
+
+      await this.prisma.unscoped.platformAnnouncement.update({
+        where: { id: announcement.id },
+        data: { pushSentAt: new Date() },
+      });
+
+      await this.auditService.log({
+        userId: announcement.createdBy || undefined,
+        action: 'platform_announcement.push_broadcast',
+        module: 'platform',
+        recordId: announcement.id,
+        reason: `Dispatched announcement push broadcast (${pushSummary.successTokens} device deliveries across ${targetUsers.length} target users)`,
+      });
     }
 
     // 2. Deliver Optional Email Broadcast
@@ -932,6 +982,259 @@ export class PlatformAnnouncementsService {
         reason: `Dispatched announcement email broadcast to ${targetUsers.length} recipients`,
       });
     }
+  }
+
+  async sendPushBroadcast(
+    input: SendPlatformPushBroadcastInput,
+    actorUserId?: string,
+    actorName?: string,
+  ): Promise<PlatformPushBroadcastResult> {
+    const sendInApp = input.sendInApp ?? true;
+    const sendMobilePush = input.sendMobilePush ?? true;
+    const alsoPublishBanner = input.alsoPublishBanner ?? false;
+
+    if (!sendInApp && !sendMobilePush && !alsoPublishBanner) {
+      throw new BadRequestException(
+        'Select at least one delivery channel (In-App Live Notification, Mobile FCM Push, or Top Banner).',
+      );
+    }
+
+    const actionUrl = input.actionUrl?.trim() || undefined;
+    if (
+      actionUrl &&
+      !actionUrl.startsWith('https://') &&
+      !actionUrl.startsWith('http://') &&
+      !actionUrl.startsWith('/')
+    ) {
+      throw new BadRequestException(
+        'Action URL must start with https://, http://, or /.',
+      );
+    }
+
+    const title = input.title.trim();
+    const body = input.body.trim();
+    const category = input.category ?? 'promotional';
+    const promoCode = input.promoCode?.trim() || undefined;
+
+    const tenants = await this.resolveTargetTenants({
+      audienceType: input.audienceType,
+      targetPlans: input.targetPlans,
+      targetCountries: input.targetCountries,
+      targetTenantIds: input.targetTenantIds,
+      rolesOnly: input.rolesOnly ?? false,
+    });
+
+    const tenantIds = tenants.map((t) => t.id);
+    const targetUsers =
+      tenantIds.length > 0
+        ? await this.resolveTargetUsers(tenantIds, input.rolesOnly ?? false)
+        : [];
+
+    const registeredMobileDevices =
+      (await this.notificationDeliveryService?.countRegisteredPushTokens?.(
+        targetUsers.map((u) => u.id),
+      )) ?? 0;
+
+    const pushConfigured =
+      (await this.notificationDeliveryService?.isPushConfigured?.()) ?? false;
+
+    let announcementId: string | null = null;
+    if (alsoPublishBanner) {
+      const createdBanner = await this.prisma.unscoped.platformAnnouncement.create({
+        data: {
+          title,
+          body: promoCode ? `${body}\n\nOffer Code: ${promoCode}` : body,
+          severity: input.bannerSeverity ?? PlatformAnnouncementSeverity.info,
+          audienceType: input.audienceType,
+          targetPlans: input.targetPlans ?? [],
+          targetCountries: input.targetCountries ?? [],
+          targetTenantIds: input.targetTenantIds ?? [],
+          rolesOnly: input.rolesOnly ?? false,
+          startTime: new Date(),
+          endTime: null,
+          dismissible: true,
+          sendEmail: false,
+          sendPush: sendMobilePush,
+          pushSentAt: sendMobilePush ? new Date() : null,
+          status: PlatformAnnouncementStatus.published,
+          createdBy: actorUserId,
+          createdByName: actorName || 'Platform Operator',
+        },
+      });
+      announcementId = createdBanner.id;
+    }
+
+    const eventType = `platform.push.${category}`;
+    const payload: Record<string, unknown> = {
+      category,
+      ...(promoCode ? { promoCode } : {}),
+      ...(actionUrl ? { actionUrl } : {}),
+      ...(announcementId ? { announcementId } : {}),
+    };
+
+    let inAppDelivered = 0;
+    if (sendInApp && this.notificationDeliveryService) {
+      for (const u of targetUsers) {
+        if (!u.tenantId) continue;
+        const tenant = tenants.find((t) => t.id === u.tenantId);
+        const companyId = tenant?.companies?.[0]?.id || u.tenantId;
+        await this.notificationDeliveryService.deliverInApp({
+          tenantId: u.tenantId,
+          companyId,
+          userId: u.id,
+          eventType,
+          title,
+          body: promoCode ? `${body} (Code: ${promoCode})` : body,
+          payload,
+        });
+        inAppDelivered += 1;
+      }
+    }
+
+    let pushSummary = {
+      attemptedUsers: 0,
+      successTokens: 0,
+      failedUsers: 0,
+      pushConfigured,
+    };
+
+    if (sendMobilePush && this.notificationDeliveryService) {
+      pushSummary = await this.dispatchPushToTargetUsers(targetUsers, tenants, {
+        eventType,
+        title,
+        body: promoCode ? `${body} • Code: ${promoCode}` : body,
+        payload,
+      });
+    }
+
+    await this.auditService.log({
+      userId: actorUserId,
+      action: 'platform_announcement.push_broadcast',
+      module: 'platform',
+      recordId: announcementId || 'direct-push-broadcast',
+      reason: `Platform push broadcast "${title}" (${category}) sent to ${targetUsers.length} user(s) across ${tenants.length} tenant(s): ${inAppDelivered} in-app, ${pushSummary.successTokens}/${registeredMobileDevices} FCM devices`,
+      newValue: {
+        title,
+        category,
+        audienceType: input.audienceType,
+        rolesOnly: input.rolesOnly ?? false,
+        targetedTenants: tenants.length,
+        targetedUsers: targetUsers.length,
+        inAppDelivered,
+        registeredMobileDevices,
+        mobilePushSuccessTokens: pushSummary.successTokens,
+      },
+    });
+
+    const summaryParts: string[] = [];
+    summaryParts.push(
+      `Targeted ${tenants.length} tenant(s) and ${targetUsers.length} active user(s).`,
+    );
+    if (sendInApp) {
+      summaryParts.push(
+        `In-App & Real-Time Web Notification delivered to ${inAppDelivered} user(s).`,
+      );
+    }
+    if (sendMobilePush) {
+      if (!pushSummary.pushConfigured) {
+        summaryParts.push(
+          `Mobile FCM Push skipped (Firebase Push is not configured yet in Platform Settings; ${registeredMobileDevices} device token(s) registered).`,
+        );
+      } else if (registeredMobileDevices === 0) {
+        summaryParts.push(
+          `Mobile FCM Push enabled, 0 mobile app device tokens registered yet across target users.`,
+        );
+      } else {
+        summaryParts.push(
+          `Firebase FCM Push sent to ${pushSummary.successTokens} registered device token(s).`,
+        );
+      }
+    }
+
+    return {
+      targetedTenants: tenants.length,
+      targetedUsers: targetUsers.length,
+      inAppDelivered,
+      registeredMobileDevices,
+      mobilePushAttemptedUsers: pushSummary.attemptedUsers,
+      mobilePushSuccessTokens: pushSummary.successTokens,
+      mobilePushFailedUsers: pushSummary.failedUsers,
+      pushConfigured: pushSummary.pushConfigured,
+      announcementId,
+      summaryMessage: summaryParts.join(' '),
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  private async dispatchPushToTargetUsers(
+    targetUsers: Array<{ id: string; email: string | null; tenantId: string | null }>,
+    tenants: Array<{ id: string; companies?: Array<{ id: string }> }>,
+    message: {
+      eventType: string;
+      title: string;
+      body: string;
+      payload: Record<string, unknown>;
+    },
+  ): Promise<{
+    attemptedUsers: number;
+    successTokens: number;
+    failedUsers: number;
+    pushConfigured: boolean;
+  }> {
+    if (!this.notificationDeliveryService) {
+      return {
+        attemptedUsers: 0,
+        successTokens: 0,
+        failedUsers: 0,
+        pushConfigured: false,
+      };
+    }
+
+    const pushConfigured =
+      (await this.notificationDeliveryService.isPushConfigured?.()) ?? false;
+
+    let attemptedUsers = 0;
+    let successTokens = 0;
+    let failedUsers = 0;
+
+    for (const u of targetUsers) {
+      if (!u.tenantId) continue;
+      const tenant = tenants.find((t) => t.id === u.tenantId);
+      const companyId = tenant?.companies?.[0]?.id || u.tenantId;
+
+      if (this.notificationDeliveryService.deliverPushWithResult) {
+        const res = await this.notificationDeliveryService.deliverPushWithResult({
+          tenantId: u.tenantId,
+          companyId,
+          eventType: message.eventType,
+          recipientUserId: u.id,
+          title: message.title,
+          body: message.body,
+          payload: message.payload,
+        });
+
+        if (res.status !== 'no_tokens') {
+          attemptedUsers += 1;
+        }
+        if (res.status === 'sent') {
+          successTokens += res.successCount;
+        } else if (res.status === 'failed' || res.status === 'not_configured') {
+          failedUsers += 1;
+        }
+      } else {
+        await this.notificationDeliveryService.deliverPushWithRetry({
+          tenantId: u.tenantId,
+          companyId,
+          eventType: message.eventType,
+          recipientUserId: u.id,
+          title: message.title,
+          body: message.body,
+          payload: message.payload,
+        });
+      }
+    }
+
+    return { attemptedUsers, successTokens, failedUsers, pushConfigured };
   }
 
   private validateDates(startIso: string, endIso?: string | null) {

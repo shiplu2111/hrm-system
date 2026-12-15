@@ -60,15 +60,37 @@ export class NotificationDeliveryService {
 
     const record = toInAppNotificationRecord(row);
 
-    if (
-      isSupportedNotificationEvent(input.eventType) &&
-      (await this.realtimeSettingsService.shouldBroadcastLive(
-        input.companyId,
-        input.eventType,
-      ))
-    ) {
+    const shouldPushLive =
+      input.eventType.startsWith('platform.') ||
+      (isSupportedNotificationEvent(input.eventType) &&
+        (await this.realtimeSettingsService.shouldBroadcastLive(
+          input.companyId,
+          input.eventType,
+        )));
+
+    if (shouldPushLive) {
       this.notificationRealtimeService.pushNotification(input.userId, record);
     }
+  }
+
+  async isPushConfigured(): Promise<boolean> {
+    return this.firebasePushService.hasConfiguredPush
+      ? this.firebasePushService.hasConfiguredPush()
+      : this.firebasePushService.isConfigured();
+  }
+
+  async countRegisteredPushTokens(userIds: string[]): Promise<number> {
+    if (this.pushDeviceTokensService.countTokensForUsers) {
+      return this.pushDeviceTokensService.countTokensForUsers(userIds);
+    }
+    return 0;
+  }
+
+  async countRegisteredPushTokensForTenants(tenantIds: string[]): Promise<number> {
+    if (this.pushDeviceTokensService.countTokensForTenants) {
+      return this.pushDeviceTokensService.countTokensForTenants(tenantIds);
+    }
+    return 0;
   }
 
   /** Push delivery is best-effort; in-app is always persisted separately (NOTIFICATION_LOGIC.md §6). */
@@ -81,11 +103,27 @@ export class NotificationDeliveryService {
     body: string;
     payload: Record<string, unknown>;
   }): Promise<void> {
+    await this.deliverPushWithResult(input);
+  }
+
+  async deliverPushWithResult(input: {
+    tenantId: string;
+    companyId: string;
+    eventType: string;
+    recipientUserId: string;
+    title: string;
+    body: string;
+    payload: Record<string, unknown>;
+  }): Promise<{
+    status: 'sent' | 'no_tokens' | 'not_configured' | 'failed';
+    tokenCount: number;
+    successCount: number;
+  }> {
     const tokens = await this.pushDeviceTokensService.listTokensForUser(
       input.recipientUserId,
     );
     if (tokens.length === 0) {
-      return;
+      return { status: 'no_tokens', tokenCount: 0, successCount: 0 };
     }
 
     const delivery = await this.prisma.unscoped.notificationDelivery.create({
@@ -100,9 +138,7 @@ export class NotificationDeliveryService {
       },
     });
 
-    const pushConfigured = this.firebasePushService.hasConfiguredPush
-      ? await this.firebasePushService.hasConfiguredPush()
-      : this.firebasePushService.isConfigured();
+    const pushConfigured = await this.isPushConfigured();
 
     if (!pushConfigured) {
       await this.prisma.unscoped.notificationDelivery.update({
@@ -113,7 +149,7 @@ export class NotificationDeliveryService {
           lastError: 'Firebase FCM is not configured',
         },
       });
-      return;
+      return { status: 'not_configured', tokenCount: tokens.length, successCount: 0 };
     }
 
     const dataPayload: Record<string, string> = {
@@ -158,7 +194,11 @@ export class NotificationDeliveryService {
               lastError: null,
             },
           });
-          return;
+          return {
+            status: 'sent',
+            tokenCount: tokens.length,
+            successCount: result.successCount,
+          };
         }
 
         lastError = 'All registered device tokens rejected the push message';
@@ -179,6 +219,7 @@ export class NotificationDeliveryService {
         lastError,
       },
     });
+    return { status: 'failed', tokenCount: tokens.length, successCount: 0 };
   }
 
   async deliverEmailWithRetry(input: {

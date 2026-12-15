@@ -30,6 +30,8 @@ export interface PlatformAnnouncement {
   dismissible: boolean;
   sendEmail: boolean;
   emailSentAt: string | null;
+  sendPush?: boolean;
+  pushSentAt?: string | null;
   status: PlatformAnnouncementStatus;
   createdBy?: string | null;
   createdByName?: string | null;
@@ -52,6 +54,7 @@ export interface CreatePlatformAnnouncementInput {
   endTime?: string | null;
   dismissible?: boolean;
   sendEmail?: boolean;
+  sendPush?: boolean;
   status?: PlatformAnnouncementStatus;
 }
 
@@ -68,6 +71,7 @@ export interface UpdatePlatformAnnouncementInput {
   endTime?: string | null;
   dismissible?: boolean;
   sendEmail?: boolean;
+  sendPush?: boolean;
   status?: PlatformAnnouncementStatus;
 }
 
@@ -90,7 +94,45 @@ export interface AudiencePreviewSampleTenant {
 export interface AudiencePreviewResult {
   tenantCount: number;
   userCount: number;
+  registeredDeviceCount?: number;
   sampleTenants: AudiencePreviewSampleTenant[];
+}
+
+export type PlatformPushBroadcastCategory =
+  | 'promotional'
+  | 'product_update'
+  | 'test_ping'
+  | 'operational';
+
+export interface SendPlatformPushBroadcastInput {
+  title: string;
+  body: string;
+  category?: PlatformPushBroadcastCategory;
+  actionUrl?: string;
+  promoCode?: string;
+  audienceType: PlatformAnnouncementAudienceType;
+  targetPlans?: string[];
+  targetCountries?: string[];
+  targetTenantIds?: string[];
+  rolesOnly?: boolean;
+  sendInApp?: boolean;
+  sendMobilePush?: boolean;
+  alsoPublishBanner?: boolean;
+  bannerSeverity?: PlatformAnnouncementSeverity;
+}
+
+export interface PlatformPushBroadcastResult {
+  targetedTenants: number;
+  targetedUsers: number;
+  inAppDelivered: number;
+  registeredMobileDevices: number;
+  mobilePushAttemptedUsers: number;
+  mobilePushSuccessTokens: number;
+  mobilePushFailedUsers: number;
+  pushConfigured: boolean;
+  announcementId?: string | null;
+  summaryMessage: string;
+  timestamp: string;
 }
 
 export interface TenantActiveAnnouncement {

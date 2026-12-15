@@ -764,7 +764,12 @@ export class PlatformWebhookMonitorService implements OnModuleInit {
         tenants.find((t: any) => t.subdomain === 'techflow') || tenants[1] || tenants[0];
 
       const owner = await this.db.platformUser.findFirst({
-        where: { email: 'platform.owner@cmsnbd.com' },
+        where: {
+          OR: [
+            { email: 'shiplujs2111@gmail.com' },
+            { role: { name: 'Platform Owner' } },
+          ],
+        },
       });
       const creatorId = owner?.id || randomUUID();
 

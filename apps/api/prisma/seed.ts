@@ -4308,13 +4308,13 @@ async function main(): Promise<void> {
     console.log(`    - ${emp.email} (${emp.roleName})`);
   }
   console.log(`    - super@${SEED_EMAIL_DOMAIN} (Super Admin — platform, no tenant)`);
-  console.log('    - platform.owner@cmsnbd.com (Platform Owner, 2FA Secret: JBSWY3DPEHPK3PXP)');
+  console.log('    - shiplujs2111@gmail.com (Platform Owner, 2FA Secret: JBSWY3DPEHPK3PXP)');
   console.log('  Example: POST /api/v1/auth/login');
   console.log(
     `    { "email": "${ROLE_SEED_EMAIL['Company Owner']}", "password": "${DEMO_PASSWORD}", "tenantSubdomain": "demo" }`,
   );
   console.log('  Platform Login: POST /platform/auth/login');
-  console.log('    { "email": "platform.owner@cmsnbd.com", "password": "password", "totpCode": "..." }');
+  console.log('    { "email": "shiplujs2111@gmail.com", "password": "password", "totpCode": "..." }');
 }
 
 async function seedPlatformStaff(client: PrismaClient) {
@@ -4459,10 +4459,19 @@ async function seedPlatformStaff(client: PrismaClient) {
   const totpSecret = 'JBSWY3DPEHPK3PXP'; // Base32 test secret
   const encryptedSecret = encryption.encrypt(totpSecret);
 
-  await client.platformUser.upsert({
+  const ownerEmail = (process.env.PLATFORM_OWNER_EMAIL || 'shiplujs2111@gmail.com')
+    .trim()
+    .toLowerCase();
+
+  await client.platformUser.updateMany({
     where: { email: 'platform.owner@cmsnbd.com' },
+    data: { email: ownerEmail },
+  });
+
+  await client.platformUser.upsert({
+    where: { email: ownerEmail },
     create: {
-      email: 'platform.owner@cmsnbd.com',
+      email: ownerEmail,
       passwordHash,
       firstName: 'Platform',
       lastName: 'Owner',

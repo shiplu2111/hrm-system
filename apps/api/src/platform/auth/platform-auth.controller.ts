@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Ip,
   Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -36,6 +37,7 @@ import {
   PlatformChangePasswordDto,
   PlatformConfirm2faDto,
   PlatformRefreshTokenDto,
+  PlatformUpdateProfileDto,
   Verify2faDto,
 } from './dto/verify-2fa.dto';
 import { PlatformAuthGuard } from './guards/platform-auth.guard';
@@ -151,6 +153,21 @@ export class PlatformAuthController {
     const userId = req.platformUser?.id ?? req.user?.id;
     const profile = await this.platformAuthService.getProfile(userId);
     return { data: profile };
+  }
+
+  @UseGuards(PlatformAuthGuard)
+  @Patch('me')
+  @ApiBearerAuth('platform-access-token')
+  @ApiOperation({ summary: 'Update current platform staff profile or login email' })
+  async updateMe(
+    @Req() req: any,
+    @Body() dto: PlatformUpdateProfileDto,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string | undefined,
+  ): Promise<ApiEnvelope<PlatformUserView>> {
+    const userId = req.platformUser?.id ?? req.user?.id;
+    const updated = await this.platformAuthService.updateProfile(userId, dto, ip, userAgent);
+    return { data: updated };
   }
 
   @UseGuards(PlatformAuthGuard)

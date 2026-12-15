@@ -54,6 +54,20 @@ export class PushDeviceTokensService {
     return rows.map((row) => row.token);
   }
 
+  async countTokensForUsers(userIds: string[]): Promise<number> {
+    if (userIds.length === 0) return 0;
+    return this.prisma.unscoped.pushDeviceToken.count({
+      where: { userId: { in: userIds } },
+    });
+  }
+
+  async countTokensForTenants(tenantIds: string[]): Promise<number> {
+    if (tenantIds.length === 0) return 0;
+    return this.prisma.unscoped.pushDeviceToken.count({
+      where: { tenantId: { in: tenantIds } },
+    });
+  }
+
   async removeInvalidTokens(tokens: string[]): Promise<void> {
     if (tokens.length === 0) return;
     await this.prisma.unscoped.pushDeviceToken.deleteMany({

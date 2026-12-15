@@ -5,6 +5,8 @@ import type {
   CreatePlatformAnnouncementInput,
   PlatformAnnouncement,
   PlatformAnnouncementStats,
+  PlatformPushBroadcastResult,
+  SendPlatformPushBroadcastInput,
   TenantPreviewQuery,
   TenantPreviewResult,
   UpdatePlatformAnnouncementInput,
@@ -118,5 +120,14 @@ export function previewAsTenantAdmin(
   return apiRequest<TenantPreviewResult>('/platform/announcements/preview-as-tenant', {
     method: 'POST',
     body: JSON.stringify(query),
+  });
+}
+
+export function sendPlatformPushBroadcast(
+  input: SendPlatformPushBroadcastInput,
+): Promise<PlatformPushBroadcastResult> {
+  return apiRequest<PlatformPushBroadcastResult>('/platform/announcements/push-broadcast', {
+    method: 'POST',
+    body: JSON.stringify(input),
   });
 }

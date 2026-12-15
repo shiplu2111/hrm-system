@@ -102,8 +102,13 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient();
   try {
-    const owner = await prisma.platformUser.findUnique({
-      where: { email: 'platform.owner@cmsnbd.com' },
+    const owner = await prisma.platformUser.findFirst({
+      where: {
+        OR: [
+          { email: 'shiplujs2111@gmail.com' },
+          { role: { name: 'Platform Owner' } },
+        ],
+      },
       select: { id: true, email: true },
     });
 

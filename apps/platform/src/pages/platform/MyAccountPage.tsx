@@ -36,6 +36,7 @@ import {
   revokeOtherPlatformSessions,
   revokePlatformSession,
   setupPlatform2fa,
+  updatePlatformProfile,
   ApiError,
 } from '@/lib/api-client';
 import { Modal } from '@/components/ui/Modal';
@@ -47,6 +48,23 @@ interface MyAccountPageProps {
 
 export function MyAccountPage({ currentUser, onProfileUpdated }: MyAccountPageProps) {
   const [activeTab, setActiveTab] = useState<'security' | 'sessions' | 'history'>('security');
+
+  // Profile & Email state
+  const [profileFirstName, setProfileFirstName] = useState(currentUser?.firstName || '');
+  const [profileLastName, setProfileLastName] = useState(currentUser?.lastName || '');
+  const [profileEmail, setProfileEmail] = useState(currentUser?.email || '');
+  const [profilePassword, setProfilePassword] = useState('');
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfileFirstName(currentUser.firstName || '');
+      setProfileLastName(currentUser.lastName || '');
+      setProfileEmail(currentUser.email || '');
+    }
+  }, [currentUser]);
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -107,6 +125,47 @@ export function MyAccountPage({ currentUser, onProfileUpdated }: MyAccountPagePr
       loadHistory();
     }
   }, [activeTab]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileError(null);
+    setProfileSuccess(null);
+
+    const normalizedNextEmail = profileEmail.trim().toLowerCase();
+    const emailChanged = Boolean(
+      currentUser && normalizedNextEmail !== currentUser.email.toLowerCase(),
+    );
+
+    if (emailChanged && !profilePassword) {
+      setProfileError('Enter your current password to confirm changing your login email.');
+      return;
+    }
+
+    setProfileLoading(true);
+    try {
+      const updated = await updatePlatformProfile({
+        email: normalizedNextEmail,
+        firstName: profileFirstName.trim(),
+        lastName: profileLastName.trim(),
+        currentPassword: emailChanged ? profilePassword : undefined,
+      });
+      onProfileUpdated?.(updated);
+      setProfilePassword('');
+      setProfileSuccess(
+        emailChanged
+          ? `Login email updated to ${updated.email}. Use this email on your next sign in.`
+          : 'Profile updated successfully.',
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setProfileError(err.message);
+      } else {
+        setProfileError('Failed to update profile. Please try again.');
+      }
+    } finally {
+      setProfileLoading(false);
+    }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,6 +341,97 @@ export function MyAccountPage({ currentUser, onProfileUpdated }: MyAccountPagePr
       {/* TAB 1: PASSWORD & SECURITY */}
       {activeTab === 'security' && (
         <div className="grid md:grid-cols-2 gap-6">
+          {/* Profile & Login Email Card */}
+          <div className="md:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-card space-y-5">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <User className="h-4 w-4 text-amber-500" />
+                Account Profile &amp; Login Email
+              </h2>
+              <p className="text-xs text-secondary mt-1">
+                Update your super admin name or login email. Changing your login email requires your current password and is audit logged.
+              </p>
+            </div>
+
+            {profileSuccess && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                <div className="leading-relaxed">{profileSuccess}</div>
+              </div>
+            )}
+
+            {profileError && (
+              <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-800 dark:text-red-200 flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+                <div className="leading-relaxed">{profileError}</div>
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateProfile} className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  First Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={profileFirstName}
+                  onChange={(e) => setProfileFirstName(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Last Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={profileLastName}
+                  onChange={(e) => setProfileLastName(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Login Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={profileEmail}
+                  onChange={(e) => setProfileEmail(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Current Password {currentUser && profileEmail.trim().toLowerCase() !== currentUser.email.toLowerCase() ? '(Required)' : '(Only if changing email)'}
+                </label>
+                <input
+                  type="password"
+                  value={profilePassword}
+                  onChange={(e) => setProfilePassword(e.target.value)}
+                  placeholder="Verify current password"
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={profileLoading || !profileEmail.trim() || !profileFirstName.trim() || !profileLastName.trim()}
+                  className="px-5 h-10 rounded-xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-bold text-xs flex items-center justify-center gap-2 disabled:opacity-40 transition-colors shadow-sm"
+                >
+                  {profileLoading ? 'Saving Profile...' : 'Save Account Profile'}
+                </button>
+              </div>
+            </form>
+          </div>
+
           {/* Change Password Card */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-card space-y-5">
             <div>

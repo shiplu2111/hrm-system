@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -26,6 +27,7 @@ import { PlatformLoginDto } from './dto/platform-login.dto';
 import {
   PlatformChangePasswordDto,
   PlatformConfirm2faDto,
+  PlatformUpdateProfileDto,
   Verify2faDto,
 } from './dto/verify-2fa.dto';
 import { TotpService } from './totp.service';
@@ -364,6 +366,81 @@ export class PlatformAuthService {
     });
 
     return { success: true };
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: PlatformUpdateProfileDto,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<PlatformUserView> {
+    const user = await this.prisma.unscoped.platformUser.findUnique({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { select: { module: true, action: true } } } },
+      },
+    });
+    if (!user) {
+      throw new NotFoundException({
+        code: 'USER_NOT_FOUND',
+        message: 'Platform user not found',
+      });
+    }
+
+    const nextEmail = dto.email ? dto.email.trim().toLowerCase() : undefined;
+    const emailChanged = Boolean(nextEmail && nextEmail !== user.email.toLowerCase());
+
+    if (emailChanged) {
+      if (!dto.currentPassword) {
+        throw new BadRequestException({
+          code: 'CURRENT_PASSWORD_REQUIRED',
+          message: 'Current password is required to change your login email.',
+        });
+      }
+      const isMatch = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+      if (!isMatch) {
+        throw new BadRequestException({
+          code: 'INVALID_CURRENT_PASSWORD',
+          message: 'Current password does not match.',
+        });
+      }
+
+      const duplicate = await this.prisma.unscoped.platformUser.findUnique({
+        where: { email: nextEmail },
+        select: { id: true },
+      });
+      if (duplicate && duplicate.id !== userId) {
+        throw new ConflictException({
+          code: 'EMAIL_ALREADY_IN_USE',
+          message: 'Another platform staff account already uses this email.',
+        });
+      }
+    }
+
+    const updated = await this.prisma.unscoped.platformUser.update({
+      where: { id: userId },
+      data: {
+        ...(emailChanged && nextEmail ? { email: nextEmail } : {}),
+        ...(dto.firstName ? { firstName: dto.firstName.trim() } : {}),
+        ...(dto.lastName ? { lastName: dto.lastName.trim() } : {}),
+      },
+      include: {
+        role: { include: { permissions: { select: { module: true, action: true } } } },
+      },
+    });
+
+    await this.platformAudit.log({
+      userId,
+      action: 'update_profile',
+      module: 'platform_auth',
+      recordId: userId,
+      oldValue: { email: user.email, firstName: user.firstName, lastName: user.lastName },
+      newValue: { email: updated.email, firstName: updated.firstName, lastName: updated.lastName },
+      ipAddress,
+      userAgent,
+    });
+
+    return this.toPlatformUserView(updated);
   }
 
   async listSessions(

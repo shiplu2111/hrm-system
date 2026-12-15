@@ -49,6 +49,8 @@ import type {
   PlatformAnnouncementSeverity,
   PlatformAnnouncementStats,
   PlatformAnnouncementStatus,
+  PlatformPushBroadcastCategory,
+  PlatformPushBroadcastResult,
   TenantActiveAnnouncement,
   TenantPreviewQuery,
   TenantPreviewResult,
@@ -64,6 +66,7 @@ import {
   previewAsTenantAdmin,
   previewPlatformAudience,
   publishPlatformAnnouncement,
+  sendPlatformPushBroadcast,
   updatePlatformAnnouncement,
 } from '@/lib/announcements-api';
 
@@ -127,6 +130,7 @@ export function PlatformAnnouncementsPage() {
     endTime: string;
     dismissible: boolean;
     sendEmail: boolean;
+    sendPush: boolean;
   }>({
     title: '',
     body: '',
@@ -140,6 +144,43 @@ export function PlatformAnnouncementsPage() {
     endTime: '',
     dismissible: true,
     sendEmail: false,
+    sendPush: false,
+  });
+
+  // Push Broadcast Modal State (Test Push & Promotional Offers)
+  const [pushModalOpen, setPushModalOpen] = useState(false);
+  const [pushSending, setPushSending] = useState(false);
+  const [pushPreviewLoading, setPushPreviewLoading] = useState(false);
+  const [pushAudiencePreview, setPushAudiencePreview] = useState<AudiencePreviewResult | null>(null);
+  const [pushResult, setPushResult] = useState<PlatformPushBroadcastResult | null>(null);
+  const [pushForm, setPushForm] = useState<{
+    category: PlatformPushBroadcastCategory;
+    title: string;
+    body: string;
+    promoCode: string;
+    actionUrl: string;
+    audienceType: PlatformAnnouncementAudienceType;
+    targetPlans: string[];
+    targetCountries: string[];
+    targetTenantIdsStr: string;
+    rolesOnly: boolean;
+    sendInApp: boolean;
+    sendMobilePush: boolean;
+    alsoPublishBanner: boolean;
+  }>({
+    category: 'promotional',
+    title: '',
+    body: '',
+    promoCode: '',
+    actionUrl: '',
+    audienceType: 'all',
+    targetPlans: ['trial', 'starter', 'professional'],
+    targetCountries: ['BD', 'AU'],
+    targetTenantIdsStr: '',
+    rolesOnly: false,
+    sendInApp: true,
+    sendMobilePush: true,
+    alsoPublishBanner: false,
   });
 
   // Audience preview in create/edit modal
@@ -216,6 +257,107 @@ export function PlatformAnnouncementsPage() {
     formData.rolesOnly,
   ]);
 
+  useEffect(() => {
+    if (!pushModalOpen) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        setPushPreviewLoading(true);
+        const tenantIds = pushForm.targetTenantIdsStr
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const res = await previewPlatformAudience({
+          audienceType: pushForm.audienceType,
+          targetPlans: pushForm.targetPlans,
+          targetCountries: pushForm.targetCountries,
+          targetTenantIds: tenantIds,
+          rolesOnly: pushForm.rolesOnly,
+        });
+        setPushAudiencePreview(res);
+      } catch {
+        // silent preview error
+      } finally {
+        setPushPreviewLoading(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [
+    pushModalOpen,
+    pushForm.audienceType,
+    pushForm.targetPlans,
+    pushForm.targetCountries,
+    pushForm.targetTenantIdsStr,
+    pushForm.rolesOnly,
+  ]);
+
+  const openPushBroadcastModal = () => {
+    setPushResult(null);
+    setError(null);
+    setPushForm({
+      category: 'promotional',
+      title: 'Special 30% Annual Upgrade Offer',
+      body: 'Upgrade your MonoHR workspace before month-end and enjoy 30% off your annual subscription across all active seats.',
+      promoCode: 'MONOHR30',
+      actionUrl: 'https://monohr.io/pricing',
+      audienceType: 'all',
+      targetPlans: ['trial', 'starter', 'professional'],
+      targetCountries: ['BD', 'AU'],
+      targetTenantIdsStr: '',
+      rolesOnly: false,
+      sendInApp: true,
+      sendMobilePush: true,
+      alsoPublishBanner: false,
+    });
+    setPushModalOpen(true);
+  };
+
+  const handleSendPushBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pushForm.title.trim() || !pushForm.body.trim()) {
+      setError('Please enter both a notification title and message.');
+      return;
+    }
+
+    try {
+      setPushSending(true);
+      setError(null);
+      setPushResult(null);
+
+      const targetTenantIds = pushForm.targetTenantIdsStr
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const res = await sendPlatformPushBroadcast({
+        title: pushForm.title.trim(),
+        body: pushForm.body.trim(),
+        category: pushForm.category,
+        promoCode: pushForm.promoCode.trim() || undefined,
+        actionUrl: pushForm.actionUrl.trim() || undefined,
+        audienceType: pushForm.audienceType,
+        targetPlans: pushForm.targetPlans,
+        targetCountries: pushForm.targetCountries,
+        targetTenantIds,
+        rolesOnly: pushForm.rolesOnly,
+        sendInApp: pushForm.sendInApp,
+        sendMobilePush: pushForm.sendMobilePush,
+        alsoPublishBanner: pushForm.alsoPublishBanner,
+      });
+
+      setPushResult(res);
+      setSuccess(res.summaryMessage);
+      if (pushForm.alsoPublishBanner) {
+        void loadAnnouncements();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to dispatch push notification broadcast');
+    } finally {
+      setPushSending(false);
+    }
+  };
+
   // Update Tenant Admin Preview Simulator
   const fetchTenantAdminPreview = async () => {
     try {
@@ -280,6 +422,7 @@ export function PlatformAnnouncementsPage() {
       endTime: '',
       dismissible: true,
       sendEmail: false,
+      sendPush: false,
     });
     setModalOpen(true);
   };
@@ -299,6 +442,7 @@ export function PlatformAnnouncementsPage() {
       endTime: item.endTime ? new Date(item.endTime).toISOString().slice(0, 16) : '',
       dismissible: item.dismissible,
       sendEmail: item.sendEmail,
+      sendPush: Boolean(item.sendPush),
     });
     setModalOpen(true);
   };
@@ -353,6 +497,7 @@ export function PlatformAnnouncementsPage() {
         endTime: formData.endTime ? new Date(formData.endTime).toISOString() : null,
         dismissible: formData.dismissible,
         sendEmail: formData.sendEmail,
+        sendPush: formData.sendPush,
       };
 
       if (editingItem) {
@@ -561,14 +706,24 @@ export function PlatformAnnouncementsPage() {
             Refresh
           </button>
           {isPlatformManager && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
-            >
-              <Plus className="h-4 w-4" />
-              New Announcement
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={openPushBroadcastModal}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition"
+              >
+                <Bell className="h-4 w-4" />
+                Send Push Broadcast
+              </button>
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+              >
+                <Plus className="h-4 w-4" />
+                New Announcement
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -741,6 +896,12 @@ export function PlatformAnnouncementsPage() {
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-500/10">
                           <Mail className="h-3 w-3" />
                           Email Broadcast
+                        </span>
+                      )}
+                      {item.sendPush && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10">
+                          <Bell className="h-3 w-3" />
+                          Push Notification
                         </span>
                       )}
                     </div>
@@ -1188,8 +1349,8 @@ export function PlatformAnnouncementsPage() {
                     </div>
                   </div>
 
-                  {/* Options: Dismissible & Email */}
-                  <div className="grid grid-cols-2 gap-3 pt-1">
+                  {/* Options: Dismissible, Email & Push */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 cursor-pointer">
                       <input
                         type="checkbox"
@@ -1224,6 +1385,25 @@ export function PlatformAnnouncementsPage() {
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Deliver notification email
+                        </span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.sendPush}
+                        onChange={(e) =>
+                          setFormData({ ...formData, sendPush: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-amber-600 focus:ring-amber-500 h-4 w-4"
+                      />
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                          Send Push Broadcast
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Firebase mobile push
                         </span>
                       </div>
                     </label>
@@ -1320,7 +1500,7 @@ export function PlatformAnnouncementsPage() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3 text-center">
+                      <div className="grid grid-cols-3 gap-2.5 text-center">
                         <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
                           <div className="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">
                             {audiencePreview?.tenantCount ?? 0}
@@ -1332,7 +1512,14 @@ export function PlatformAnnouncementsPage() {
                           <div className="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">
                             {audiencePreview?.userCount ?? 0}
                           </div>
-                          <div className="text-[11px] text-slate-500">Recipients</div>
+                          <div className="text-[11px] text-slate-500">Users</div>
+                        </div>
+
+                        <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                          <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400">
+                            {audiencePreview?.registeredDeviceCount ?? 0}
+                          </div>
+                          <div className="text-[11px] text-slate-500">FCM Devices</div>
                         </div>
                       </div>
 
@@ -1809,6 +1996,385 @@ export function PlatformAnnouncementsPage() {
                 Expire Immediately
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SEND PUSH BROADCAST MODAL (TEST PING & PROMOTIONAL OFFERS)               */}
+      {/* ========================================================================= */}
+      {pushModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/50">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                  <Bell className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    Send Push Broadcast / Promotional Offer
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Dispatch instant In-App Bell notifications and Firebase Mobile Push (FCM) to tenants.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPushModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendPushBroadcast} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+              {/* Quick Presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                  Quick Presets:
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPushForm((prev) => ({
+                      ...prev,
+                      category: 'test_ping',
+                      title: 'MonoHR Push Test Notification',
+                      body: 'Testing live notification delivery from Platform Super Admin to your workspace.',
+                      promoCode: '',
+                      actionUrl: '',
+                    }))
+                  }
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  Test Push Ping
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPushForm((prev) => ({
+                      ...prev,
+                      category: 'promotional',
+                      title: 'Special 30% Annual Upgrade Offer',
+                      body: 'Upgrade your MonoHR workspace before month-end and enjoy 30% off your annual subscription.',
+                      promoCode: 'MONOHR30',
+                      actionUrl: 'https://monohr.io/pricing',
+                    }))
+                  }
+                  className="px-2.5 py-1 rounded-lg border border-amber-300/70 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-950/30 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                >
+                  Promotional Offer
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPushForm((prev) => ({
+                      ...prev,
+                      category: 'product_update',
+                      title: 'New Payroll & Compliance Features Live',
+                      body: 'Explore faster automated payslip generation and statutory alerts now live in your portal.',
+                      promoCode: '',
+                      actionUrl: 'https://monohr.io/changelog',
+                    }))
+                  }
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  Feature Update
+                </button>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Broadcast Category
+                  </label>
+                  <select
+                    value={pushForm.category}
+                    onChange={(e) =>
+                      setPushForm({
+                        ...pushForm,
+                        category: e.target.value as PlatformPushBroadcastCategory,
+                      })
+                    }
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold"
+                  >
+                    <option value="promotional">Promotional Offer</option>
+                    <option value="test_ping">Test Push Ping</option>
+                    <option value="product_update">Product Update</option>
+                    <option value="operational">Operational Notice</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Promo Code (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={pushForm.promoCode}
+                    onChange={(e) => setPushForm({ ...pushForm, promoCode: e.target.value })}
+                    placeholder="e.g. MONOHR30"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Notification Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={pushForm.title}
+                  onChange={(e) => setPushForm({ ...pushForm, title: e.target.value })}
+                  placeholder="Enter notification headline"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Message Body *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={pushForm.body}
+                  onChange={(e) => setPushForm({ ...pushForm, body: e.target.value })}
+                  placeholder="Write the offer details or test push message..."
+                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Action / Offer Link URL (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={pushForm.actionUrl}
+                  onChange={(e) => setPushForm({ ...pushForm, actionUrl: e.target.value })}
+                  placeholder="https://monohr.io/pricing"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs"
+                />
+              </div>
+
+              {/* Audience Targeting */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Target Audience
+                  </span>
+                  {pushPreviewLoading && (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-slate-400" />
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { key: 'all', label: 'All Tenants' },
+                      { key: 'by_plan', label: 'By Plan' },
+                      { key: 'by_country', label: 'By Country' },
+                      { key: 'specific_tenants', label: 'Specific IDs' },
+                    ] as const
+                  ).map((aud) => (
+                    <button
+                      key={aud.key}
+                      type="button"
+                      onClick={() => setPushForm({ ...pushForm, audienceType: aud.key })}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
+                        pushForm.audienceType === aud.key
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {aud.label}
+                    </button>
+                  ))}
+                </div>
+
+                {pushForm.audienceType === 'by_plan' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {AVAILABLE_PLANS.map((plan) => {
+                      const active = pushForm.targetPlans.includes(plan.id);
+                      return (
+                        <button
+                          key={plan.id}
+                          type="button"
+                          onClick={() =>
+                            setPushForm({
+                              ...pushForm,
+                              targetPlans: active
+                                ? pushForm.targetPlans.filter((p) => p !== plan.id)
+                                : [...pushForm.targetPlans, plan.id],
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                            active
+                              ? 'bg-indigo-500/15 border-indigo-500 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500'
+                          }`}
+                        >
+                          {plan.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {pushForm.audienceType === 'by_country' && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {AVAILABLE_COUNTRIES.map((country) => {
+                      const active = pushForm.targetCountries.includes(country.code);
+                      return (
+                        <button
+                          key={country.code}
+                          type="button"
+                          onClick={() =>
+                            setPushForm({
+                              ...pushForm,
+                              targetCountries: active
+                                ? pushForm.targetCountries.filter((c) => c !== country.code)
+                                : [...pushForm.targetCountries, country.code],
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                            active
+                              ? 'bg-indigo-500/15 border-indigo-500 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500'
+                          }`}
+                        >
+                          {country.flag} {country.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {pushForm.audienceType === 'specific_tenants' && (
+                  <input
+                    type="text"
+                    value={pushForm.targetTenantIdsStr}
+                    onChange={(e) =>
+                      setPushForm({ ...pushForm, targetTenantIdsStr: e.target.value })
+                    }
+                    placeholder="Comma-separated Tenant UUIDs"
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono"
+                  />
+                )}
+
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={pushForm.rolesOnly}
+                    onChange={(e) => setPushForm({ ...pushForm, rolesOnly: e.target.checked })}
+                    className="rounded border-slate-300 text-indigo-600 h-4 w-4"
+                  />
+                  <span>Target Company Owners &amp; Admins only</span>
+                </label>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center pt-1">
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">
+                      {pushAudiencePreview?.tenantCount ?? 0}
+                    </div>
+                    <div className="text-[10px] text-slate-500">Tenants</div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">
+                      {pushAudiencePreview?.userCount ?? 0}
+                    </div>
+                    <div className="text-[10px] text-slate-500">Active Users</div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
+                      {pushAudiencePreview?.registeredDeviceCount ?? 0}
+                    </div>
+                    <div className="text-[10px] text-slate-500">Mobile FCM Tokens</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Delivery Channels */}
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pushForm.sendInApp}
+                    onChange={(e) => setPushForm({ ...pushForm, sendInApp: e.target.checked })}
+                    className="rounded border-slate-300 text-indigo-600 h-4 w-4"
+                  />
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">In-App Live Bell</div>
+                    <div className="text-[10px] text-slate-500">Portal WebSocket + Bell</div>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pushForm.sendMobilePush}
+                    onChange={(e) =>
+                      setPushForm({ ...pushForm, sendMobilePush: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-amber-600 h-4 w-4"
+                  />
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">Firebase Mobile Push</div>
+                    <div className="text-[10px] text-slate-500">FCM registered devices</div>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pushForm.alsoPublishBanner}
+                    onChange={(e) =>
+                      setPushForm({ ...pushForm, alsoPublishBanner: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-emerald-600 h-4 w-4"
+                  />
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">Pin Top Banner</div>
+                    <div className="text-[10px] text-slate-500">Also show header notice</div>
+                  </div>
+                </label>
+              </div>
+
+              {pushResult && (
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1.5">
+                  <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Push Broadcast Dispatched</span>
+                  </div>
+                  <p className="text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                    {pushResult.summaryMessage}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setPushModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={pushSending || (!pushForm.sendInApp && !pushForm.sendMobilePush && !pushForm.alsoPublishBanner)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white shadow-sm transition"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{pushSending ? 'Sending Broadcast...' : 'Send Push Now'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
 export class PlatformLoginDto {
-  @ApiProperty({ example: 'platform.owner@cmsnbd.com' })
+  @ApiProperty({ example: 'shiplujs2111@gmail.com' })
   @IsEmail({}, { message: 'Invalid email address' })
   @IsNotEmpty({ message: 'Email is required' })
   email!: string;

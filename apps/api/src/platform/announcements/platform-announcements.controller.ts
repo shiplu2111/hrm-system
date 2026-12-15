@@ -22,6 +22,7 @@ import { PlatformAnnouncementsService } from './platform-announcements.service';
 import {
   AudiencePreviewDto,
   CreatePlatformAnnouncementDto,
+  SendPlatformPushBroadcastDto,
   TenantPreviewDto,
   UpdatePlatformAnnouncementDto,
 } from './dto/announcement.dto';
@@ -72,6 +73,22 @@ export class PlatformAnnouncementsController {
   @RequirePlatformPermission('platform', 'view')
   async previewAsTenant(@Body() dto: TenantPreviewDto) {
     const data = await this.announcementsService.previewAsTenantAdmin(dto);
+    return { data };
+  }
+
+  @Post('push-broadcast')
+  @RequirePlatformPermission('platform', 'manage')
+  async sendPushBroadcast(
+    @Body() dto: SendPlatformPushBroadcastDto,
+    @Request() req: any,
+  ) {
+    const actorUserId = req.platformUser?.id || req.user?.id;
+    const actorName = req.platformUser?.name || req.user?.name || req.platformUser?.email;
+    const data = await this.announcementsService.sendPushBroadcast(
+      dto,
+      actorUserId,
+      actorName,
+    );
     return { data };
   }
 

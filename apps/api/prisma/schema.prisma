@@ -6544,6 +6544,8 @@ model PlatformAnnouncement {
   dismissible     Boolean                          @default(true)
   sendEmail       Boolean                          @default(false) @map("send_email")
   emailSentAt     DateTime?                        @map("email_sent_at")
+  sendPush        Boolean                          @default(false) @map("send_push")
+  pushSentAt      DateTime?                        @map("push_sent_at")
   status          PlatformAnnouncementStatus       @default(draft)
   createdBy       String?                          @map("created_by") @db.Uuid
   createdByName   String?                          @map("created_by_name")
