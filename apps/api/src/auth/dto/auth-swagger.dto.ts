@@ -160,3 +160,61 @@ export class TenantMembershipDto {
   @ApiProperty()
   isCurrent!: boolean;
 }
+
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'admin@cmsnbd.com' })
+  @IsEmail()
+  email!: string;
+
+  @ApiPropertyOptional({ example: 'demo' })
+  @IsOptional()
+  @IsString()
+  tenantSubdomain?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  tenantId?: string;
+
+  @ApiPropertyOptional({ example: 'hr.acmepayroll.com' })
+  @IsOptional()
+  @IsString()
+  customDomain?: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty({ description: 'Must meet complexity policy (SECURITY.md §3)' })
+  @IsString()
+  @MinLength(8)
+  newPassword!: string;
+
+  @ApiPropertyOptional({ description: 'Single-use password reset token from email link' })
+  @IsOptional()
+  @IsString()
+  token?: string;
+
+  @ApiPropertyOptional({ example: 'admin@cmsnbd.com' })
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ example: '482910', description: '6-digit verification code from email' })
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+  @ApiPropertyOptional({ example: 'demo' })
+  @IsOptional()
+  @IsString()
+  tenantSubdomain?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  tenantId?: string;
+
+  @ApiPropertyOptional({ example: 'hr.acmepayroll.com' })
+  @IsOptional()
+  @IsString()
+  customDomain?: string;
+}

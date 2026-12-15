@@ -5498,6 +5498,7 @@ model User {
   employee                    Employee?                      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
   role                        Role                           @relation(fields: [roleId], references: [id], onDelete: Restrict)
   refreshTokens               RefreshToken[]
+  passwordResetTokens         PasswordResetToken[]
   inAppNotifications          InAppNotification[]
   pushDeviceTokens            PushDeviceToken[]
   completedInterviewRounds    JobApplicationInterviewRound[] @relation("InterviewCompletedBy")
@@ -5529,6 +5530,27 @@ model RefreshToken {
   @@index([familyId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String?   @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  otpHash   String    @map("otp_hash")
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  ipAddress String?   @map("ip_address")
+  userAgent String?   @map("user_agent")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tenantId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
 }
 
 // ---------------------------------------------------------------------------

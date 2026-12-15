@@ -37,6 +37,7 @@ import type {
   PlatformDefaultTemplate,
   PlatformTemplateCategory,
 } from '@hrm/shared-types';
+import { getPlatformQueryParams } from '@/lib/platform-navigation';
 import {
   archivePlatformDefaultTemplate,
   clonePlatformDefaultTemplate,
@@ -100,7 +101,9 @@ export function PlatformDefaultTemplatesPage() {
   const [activeTab, setActiveTab] = useState<PlatformTemplateCategory>('document_types');
 
   // Filters per tab
-  const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>('all');
+  const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>(
+    () => getPlatformQueryParams().get('countryId') || 'all',
+  );
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 

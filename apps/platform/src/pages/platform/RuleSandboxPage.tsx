@@ -27,6 +27,7 @@ import {
   listStates,
   simulateRuleSandbox,
 } from '@/lib/platform-countries-api';
+import { getPlatformQueryParams } from '@/lib/platform-navigation';
 import { RuleSandboxForm } from '@/components/rule-sandbox/RuleSandboxForm';
 import { NetPaySummaryCard } from '@/components/rule-sandbox/NetPaySummaryCard';
 import { RuleResolverTraceCard } from '@/components/rule-sandbox/RuleResolverTraceCard';
@@ -82,10 +83,10 @@ export function RuleSandboxPage() {
         setCountries(countriesList);
 
         if (countriesList.length > 0) {
-          // Check if countryId was passed in hash or query
-          const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
-          const paramCountryId = hashParams.get('countryId');
-          const paramDraftId = hashParams.get('draftVersionId');
+          // Check if countryId or draftVersionId was passed in query string
+          const queryParams = getPlatformQueryParams();
+          const paramCountryId = queryParams.get('countryId');
+          const paramDraftId = queryParams.get('draftVersionId');
 
           const initialCountry =
             (paramCountryId && countriesList.find((c) => c.id === paramCountryId)) ||

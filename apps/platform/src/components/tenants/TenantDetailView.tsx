@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { navigatePlatformView } from '@/lib/platform-navigation';
 import {
   AlertCircle,
   AlertTriangle,
@@ -790,7 +791,7 @@ export function TenantDetailView({
           <button
             type="button"
             onClick={() => {
-              window.location.hash = '#/sandbox-tenants';
+              navigatePlatformView('sandbox-tenants');
             }}
             className="h-8 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm"
           >

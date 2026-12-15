@@ -412,3 +412,31 @@ export interface PublicForgotCompanyResponse {
   message: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+  tenantSubdomain?: string;
+  tenantId?: string;
+  customDomain?: string;
+}
+
+export interface ForgotPasswordResponse {
+  sent: boolean;
+  expiresInSeconds: number;
+  message: string;
+}
+
+export interface ResetPasswordRequest {
+  newPassword: string;
+  token?: string;
+  email?: string;
+  code?: string;
+  tenantSubdomain?: string;
+  tenantId?: string;
+  customDomain?: string;
+}
+
+export interface ResetPasswordResponse {
+  reset: boolean;
+  message: string;
+}
+

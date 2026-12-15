@@ -28,6 +28,7 @@ import type {
   TenantDnsRecord,
 } from '@hrm/shared-types';
 import { usePlatformTenant } from '@/context/PlatformTenantContext';
+import { navigatePlatformView } from '@/lib/platform-navigation';
 import { fetchPlatformTenants } from '@/lib/api-client';
 import {
   disableTenantCustomDomain,
@@ -417,10 +418,10 @@ export function BrandingDomainsPage() {
             title={`Custom Domains Gated for ${branding.tenantName}`}
             description={`Custom Domains & White-label SSL routing is an Enterprise tier capability. ${branding.tenantName} is currently on the ${branding.planCode.toUpperCase()} tier.`}
             onUpgradePlan={() => {
-              window.location.hash = '#/billing';
+              navigatePlatformView('billing');
             }}
             onGrantOverride={() => {
-              window.location.hash = '#/feature-flags';
+              navigatePlatformView('feature-flags');
             }}
           >
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-6">

@@ -1,12 +1,29 @@
 import {
+  BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { randomInt, timingSafeEqual } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import type { Permission, RoleDataScope, User } from '@prisma/client';
+import {
+  type Permission,
+  PlatformSettingCategory,
+  type RoleDataScope,
+  TenantSettingCategory,
+  type User,
+} from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
+import { FieldEncryptionService } from '../crypto/field-encryption.service';
 import { PrismaService } from '../database/prisma.service';
+import { escapeHtml, MailService } from '../settings/mail.service';
+import {
+  type DecryptedSmtpSettings,
+  resolvePlatformEmailToDecryptedSmtp,
+} from '../settings/smtp-settings.utils';
 import { AUTH_CONSTANTS, AUTH_ERROR_CODES, lockoutDurationMs } from './auth.constants';
 import type {
   AccessTokenPayload,
@@ -21,8 +38,16 @@ import {
   parseDurationToMs,
   parseDurationToSeconds,
 } from './auth.utils';
-import type { TenantMembershipView } from '@hrm/shared-types';
-import type { LoginDto } from './dto/auth-swagger.dto';
+import type {
+  ForgotPasswordResponse,
+  ResetPasswordResponse,
+  TenantMembershipView,
+} from '@hrm/shared-types';
+import type {
+  ForgotPasswordDto,
+  LoginDto,
+  ResetPasswordDto,
+} from './dto/auth-swagger.dto';
 import {
   assertPasswordMeetsPolicy,
   hashPassword,
@@ -50,6 +75,7 @@ interface RefreshContext {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly accessSecret: string;
   private readonly accessExpiry: string;
   private readonly refreshExpiryMs: number;
@@ -58,6 +84,9 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    @Optional() private readonly mailService?: MailService,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
+    @Optional() private readonly auditService?: AuditService,
   ) {
     this.accessSecret =
       process.env.JWT_ACCESS_SECRET ||
@@ -400,6 +429,334 @@ export class AuthService {
     return this.issueTokenBundle(updated, context, generateTokenFamilyId());
   }
 
+  /**
+   * Sends a single-use password reset link and 6-digit code to an active tenant user.
+   * Always returns a generic confirmation so attackers cannot enumerate valid emails.
+   */
+  async requestPasswordReset(
+    dto: ForgotPasswordDto,
+    context: RefreshContext,
+  ): Promise<ForgotPasswordResponse> {
+    const expiresInSeconds = Math.floor(AUTH_CONSTANTS.PASSWORD_RESET_TTL_MS / 1000);
+    const genericResponse: ForgotPasswordResponse = {
+      sent: true,
+      expiresInSeconds,
+      message:
+        'If an account matches that email in this workspace, we have sent a password reset link and 6-digit verification code.',
+    };
+
+    const user = await this.resolveUserForPasswordReset(dto);
+    if (!user || !user.isActive || !user.tenantId) {
+      return genericResponse;
+    }
+
+    const tenant = await this.prisma.unscoped.tenant.findUnique({
+      where: { id: user.tenantId },
+      select: { id: true, name: true, subdomain: true, status: true, suspensionMode: true },
+    });
+    if (!tenant) {
+      return genericResponse;
+    }
+    try {
+      this.assertTenantActive(tenant.status, tenant.suspensionMode);
+    } catch {
+      return genericResponse;
+    }
+
+    const recentToken = await this.prisma.unscoped.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (
+      recentToken &&
+      Date.now() - recentToken.createdAt.getTime() < AUTH_CONSTANTS.PASSWORD_RESET_COOLDOWN_MS
+    ) {
+      return genericResponse;
+    }
+
+    const rawToken = generateRefreshTokenValue();
+    const otpCode = String(randomInt(100_000, 1_000_000));
+    const expiresAt = new Date(Date.now() + AUTH_CONSTANTS.PASSWORD_RESET_TTL_MS);
+
+    await this.prisma.unscoped.$transaction([
+      this.prisma.unscoped.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.unscoped.passwordResetToken.create({
+        data: {
+          tenantId: user.tenantId,
+          userId: user.id,
+          tokenHash: hashToken(rawToken),
+          otpHash: hashToken(`${user.id}:${otpCode}`),
+          expiresAt,
+          ipAddress: context.ipAddress,
+          userAgent: context.userAgent,
+        },
+      }),
+    ]);
+
+    const resetUrl = await this.buildTenantResetUrl(
+      tenant,
+      rawToken,
+      dto.customDomain,
+    );
+
+    const smtp = await this.resolveSmtpForTenantOrPlatform(user.tenantId);
+    if (smtp && this.mailService) {
+      const safeTenantName = tenant.name.replace(/[\r\n]/g, ' ').trim();
+      const expiryMinutes = Math.round(expiresInSeconds / 60);
+      try {
+        await this.mailService.sendMail({
+          settings: smtp,
+          to: user.email,
+          subject: `${safeTenantName} — Password Reset Request`,
+          text: [
+            `Hello,`,
+            ``,
+            `We received a request to reset the password for your ${safeTenantName} account (${user.email}).`,
+            ``,
+            `Option 1 — Reset via link:`,
+            resetUrl,
+            ``,
+            `Option 2 — 6-digit verification code:`,
+            otpCode,
+            ``,
+            `This link and code expire in ${expiryMinutes} minutes and can only be used once.`,
+            `If you did not request this password reset, you can safely ignore this email.`,
+          ].join('\n'),
+          html: [
+            `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; color: #0f172a;">`,
+            `<h2 style="margin: 0 0 12px; font-size: 20px;">Reset your ${escapeHtml(safeTenantName)} password</h2>`,
+            `<p style="color: #475569; line-height: 1.5;">We received a password reset request for <strong>${escapeHtml(user.email)}</strong>.</p>`,
+            `<p style="margin: 20px 0;"><a href="${escapeHtml(resetUrl)}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-weight: 600;">Reset Password</a></p>`,
+            `<p style="color: #475569; margin: 16px 0 6px;">Or enter this 6-digit verification code on the portal screen:</p>`,
+            `<div style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; font-weight: 700; letter-spacing: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; display: inline-block; color: #0f172a;">${escapeHtml(otpCode)}</div>`,
+            `<p style="color: #64748b; font-size: 13px; margin-top: 20px;">This link and verification code expire in ${expiryMinutes} minutes and work once. If you didn't request this reset, no changes were made to your account.</p>`,
+            `</div>`,
+          ].join(''),
+        });
+      } catch (err) {
+        this.logger.warn(
+          `[PASSWORD_RESET_EMAIL_FAILED] userId=${user.id} err=${err instanceof Error ? err.message : 'unknown'}`,
+        );
+      }
+    } else {
+      this.logger.warn(
+        `[PASSWORD_RESET_NO_SMTP] SMTP not configured; reset email skipped for userId=${user.id}`,
+      );
+    }
+
+    if (this.auditService) {
+      await this.auditService.log({
+        tenantId: user.tenantId,
+        userId: user.id,
+        action: 'create',
+        module: 'auth',
+        recordId: user.id,
+        newValue: { event: 'password_reset_requested' },
+        ipAddress: context.ipAddress,
+        device: context.userAgent,
+      });
+    }
+
+    return genericResponse;
+  }
+
+  /**
+   * Completes a password reset via either single-use reset token (`?token=...`)
+   * or email + 6-digit verification code within the tenant scope.
+   */
+  async resetPassword(
+    dto: ResetPasswordDto,
+    context: RefreshContext,
+  ): Promise<ResetPasswordResponse> {
+    assertPasswordMeetsPolicy(dto.newPassword);
+
+    const trimmedToken = dto.token?.trim();
+    const trimmedCode = dto.code?.trim();
+    if (!trimmedToken && (!trimmedCode || !dto.email?.trim())) {
+      throw new BadRequestException({
+        code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+        message: 'Provide either a reset token link or both email and verification code.',
+      });
+    }
+
+    const userInclude = {
+      role: { include: { permissions: true } },
+    } as const;
+
+    let resetRecord = null;
+
+    if (trimmedToken) {
+      resetRecord = await this.prisma.unscoped.passwordResetToken.findUnique({
+        where: { tokenHash: hashToken(trimmedToken) },
+        include: { user: { include: userInclude } },
+      });
+      if (!resetRecord || resetRecord.usedAt !== null) {
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+          message: 'This password reset link is invalid or has already been used.',
+        });
+      }
+    } else if (trimmedCode && dto.email) {
+      const targetUser = await this.resolveUserForPasswordReset({
+        email: dto.email,
+        tenantSubdomain: dto.tenantSubdomain,
+        tenantId: dto.tenantId,
+        customDomain: dto.customDomain,
+      });
+      if (!targetUser) {
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+          message: 'Invalid verification code or email.',
+        });
+      }
+
+      const candidate = await this.prisma.unscoped.passwordResetToken.findFirst({
+        where: {
+          userId: targetUser.id,
+          usedAt: null,
+        },
+        orderBy: { createdAt: 'desc' },
+        include: { user: { include: userInclude } },
+      });
+      if (!candidate) {
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+          message: 'Invalid or already used verification code.',
+        });
+      }
+
+      if (candidate.expiresAt <= new Date()) {
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.RESET_TOKEN_EXPIRED,
+          message: 'This verification code has expired. Please request a new one.',
+        });
+      }
+
+      const providedHash = Buffer.from(
+        hashToken(`${targetUser.id}:${trimmedCode}`),
+        'utf8',
+      );
+      const expectedHash = Buffer.from(candidate.otpHash, 'utf8');
+      const matches =
+        providedHash.length === expectedHash.length &&
+        timingSafeEqual(providedHash, expectedHash);
+
+      if (!matches) {
+        const nextAttempts = candidate.attempts + 1;
+        const exhausted = nextAttempts >= AUTH_CONSTANTS.PASSWORD_RESET_MAX_ATTEMPTS;
+        await this.prisma.unscoped.passwordResetToken.update({
+          where: { id: candidate.id },
+          data: {
+            attempts: nextAttempts,
+            ...(exhausted ? { usedAt: new Date() } : {}),
+          },
+        });
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+          message: exhausted
+            ? 'Too many invalid attempts. Please request a new password reset code.'
+            : 'Invalid verification code.',
+        });
+      }
+
+      resetRecord = candidate;
+    }
+
+    if (!resetRecord || resetRecord.usedAt !== null) {
+      throw new BadRequestException({
+        code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+        message: 'Invalid or already used password reset token.',
+      });
+    }
+
+    if (resetRecord.expiresAt <= new Date()) {
+      throw new BadRequestException({
+        code: AUTH_ERROR_CODES.RESET_TOKEN_EXPIRED,
+        message: 'This password reset link has expired. Please request a new one.',
+      });
+    }
+
+    const user = resetRecord.user;
+    if (!user.isActive) {
+      throw new UnauthorizedException({
+        code: AUTH_ERROR_CODES.ACCOUNT_INACTIVE,
+        message: 'Account is inactive',
+      });
+    }
+
+    if (user.tenantId) {
+      const tenant = await this.prisma.unscoped.tenant.findUnique({
+        where: { id: user.tenantId },
+      });
+      if (!tenant) {
+        throw new UnauthorizedException({
+          code: AUTH_ERROR_CODES.TENANT_NOT_FOUND,
+          message: 'Tenant not found',
+        });
+      }
+      this.assertTenantActive(tenant.status, tenant.suspensionMode);
+    }
+
+    const samePassword = await bcrypt.compare(dto.newPassword, user.passwordHash);
+    if (samePassword) {
+      throw new BadRequestException({
+        code: AUTH_ERROR_CODES.WEAK_PASSWORD,
+        message: 'New password must differ from your current password.',
+      });
+    }
+
+    const passwordHash = await hashPassword(dto.newPassword);
+    await this.prisma.unscoped.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: resetRecord.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException({
+          code: AUTH_ERROR_CODES.INVALID_RESET_TOKEN,
+          message: 'This password reset link or code has already been used.',
+        });
+      }
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          mustChangePassword: false,
+        },
+      });
+    });
+
+    await this.logoutAll(user.id);
+
+    if (this.auditService) {
+      await this.auditService.log({
+        tenantId: user.tenantId ?? null,
+        userId: user.id,
+        action: 'update',
+        module: 'auth',
+        recordId: user.id,
+        newValue: { event: 'password_reset_completed' },
+        ipAddress: context.ipAddress,
+        device: context.userAgent,
+      });
+    }
+
+    return {
+      reset: true,
+      message: 'Your password has been reset successfully. You can now sign in.',
+    };
+  }
+
   buildAuthenticatedUser(user: UserWithRole): AuthenticatedUser {
     return {
       id: user.id,
@@ -517,6 +874,147 @@ export class AuthService {
     }
 
     return matches[0];
+  }
+
+  private async resolveUserForPasswordReset(dto: {
+    email: string;
+    tenantSubdomain?: string;
+    tenantId?: string;
+    customDomain?: string;
+  }): Promise<User | null> {
+    const normalizedEmail = dto.email.trim().toLowerCase();
+
+    if (dto.tenantSubdomain || dto.tenantId || dto.customDomain) {
+      let tenant = null;
+      try {
+        tenant = await this.resolveTenant(
+          dto.tenantSubdomain,
+          dto.tenantId,
+          dto.customDomain,
+        );
+      } catch {
+        return null;
+      }
+      if (!tenant) return null;
+
+      return this.prisma.unscoped.user.findFirst({
+        where: {
+          email: normalizedEmail,
+          tenantId: tenant.id,
+        },
+      });
+    }
+
+    const matches = await this.prisma.unscoped.user.findMany({
+      where: {
+        email: normalizedEmail,
+        tenantId: { not: null },
+      },
+      take: 2,
+    });
+
+    if (matches.length > 1) {
+      throw new UnauthorizedException({
+        code: 'TENANT_SELECTION_REQUIRED',
+        message:
+          'Multiple accounts found for this email — provide tenantSubdomain or tenantId',
+      });
+    }
+
+    return matches[0] ?? null;
+  }
+
+  private async buildTenantResetUrl(
+    tenant: { id: string; subdomain: string },
+    rawToken: string,
+    requestedCustomDomain?: string,
+  ): Promise<string> {
+    const encodedToken = encodeURIComponent(rawToken);
+    if (requestedCustomDomain) {
+      const normalized = requestedCustomDomain.trim().toLowerCase();
+      const verifiedDomain = await (this.prisma.unscoped as any).tenantCustomDomain?.findFirst?.({
+        where: {
+          tenantId: tenant.id,
+          domain: normalized,
+          status: 'active',
+        },
+      });
+      if (verifiedDomain) {
+        return `https://${normalized}/reset-password?token=${encodedToken}`;
+      }
+    }
+
+    const rawBase =
+      process.env.WEBSITE_URL ||
+      process.env.APP_PORTAL_URL ||
+      process.env.NEXT_PUBLIC_PORTAL_URL ||
+      process.env.ADMIN_URL ||
+      'http://localhost:5174';
+
+    try {
+      const parsed = new URL(rawBase);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        process.env.NODE_ENV !== 'production' ||
+        host === 'localhost' ||
+        host === '127.0.0.1'
+      ) {
+        return `http://localhost:5174/reset-password?token=${encodedToken}&tenant=${encodeURIComponent(tenant.subdomain)}`;
+      }
+      const rootDomain = host.replace(/^www\./, '');
+      return `${parsed.protocol}//${tenant.subdomain}.${rootDomain}/reset-password?token=${encodedToken}`;
+    } catch {
+      return `http://localhost:5174/reset-password?token=${encodedToken}&tenant=${encodeURIComponent(tenant.subdomain)}`;
+    }
+  }
+
+  private async resolveSmtpForTenantOrPlatform(
+    tenantId: string,
+  ): Promise<DecryptedSmtpSettings | null> {
+    if (!this.fieldEncryption) return null;
+
+    const tenantSmtpRows = await this.prisma.unscoped.tenantSetting.findMany({
+      where: {
+        tenantId,
+        category: TenantSettingCategory.smtp,
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 1,
+    });
+    const rawTenant = tenantSmtpRows[0]?.value;
+    if (rawTenant && typeof rawTenant === 'object') {
+      const r = rawTenant as Record<string, unknown>;
+      const host = String(r.host ?? '').trim();
+      const fromAddress = String(r.fromAddress ?? '').trim();
+      const passwordEnc = r.passwordEnc ? String(r.passwordEnc) : null;
+      if (host && fromAddress && passwordEnc) {
+        return {
+          host,
+          port: Number(r.port ?? 587) || 587,
+          username: String(r.username ?? '').trim(),
+          password: this.fieldEncryption.decrypt(passwordEnc),
+          fromAddress,
+          fromName: String(r.fromName ?? '').trim() || 'CMSN-HR',
+          useTls: Boolean(r.useTls ?? true),
+        };
+      }
+    }
+
+    const platformRow = await this.prisma.unscoped.platformSetting?.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: 'default',
+        },
+      },
+      select: { value: true },
+    });
+    if (!platformRow) return null;
+
+    return resolvePlatformEmailToDecryptedSmtp(
+      platformRow.value,
+      (enc) => this.fieldEncryption!.decrypt(enc),
+    );
   }
 
   private async resolveTenantOrThrow(

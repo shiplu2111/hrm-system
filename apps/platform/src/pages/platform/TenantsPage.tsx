@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { navigatePlatformView } from '@/lib/platform-navigation';
 import {
   ArrowDown,
   ArrowLeft,
@@ -700,8 +701,8 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
       <CreateTenantWizard
         onCancel={() => {
           setViewState('list');
-          if (window.location.hash.includes('tenant-provisioning')) {
-            window.location.hash = '#/tenants';
+          if (window.location.pathname.includes('tenant-provisioning')) {
+            navigatePlatformView('tenants');
           }
         }}
         onSuccess={(result) => {

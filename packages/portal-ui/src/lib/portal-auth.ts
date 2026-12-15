@@ -1,4 +1,10 @@
-import type { TenantMembershipView } from '@hrm/shared-types';
+import type {
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  TenantMembershipView,
+} from '@hrm/shared-types';
 
 export type PortalKind = 'admin' | 'employee' | 'platform';
 
@@ -411,6 +417,58 @@ export async function portalChangePassword(
   });
   applyPortalAuthBundle(portal, data);
   return data.user;
+}
+
+export async function forgotPortalPassword(
+  input: ForgotPasswordRequest,
+): Promise<ForgotPasswordResponse> {
+  const response = await fetch(`${API_BASE}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as
+    | ApiEnvelope<ForgotPasswordResponse>
+    | ApiErrorBody;
+
+  if (!response.ok) {
+    const errorBody = payload as ApiErrorBody;
+    throw new ApiError(
+      errorBody.error?.message ?? 'Failed to request password reset',
+      response.status,
+      errorBody.error?.code,
+    );
+  }
+
+  return (payload as ApiEnvelope<ForgotPasswordResponse>).data;
+}
+
+export async function resetPortalPassword(
+  input: ResetPasswordRequest,
+): Promise<ResetPasswordResponse> {
+  const response = await fetch(`${API_BASE}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(input),
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as
+    | ApiEnvelope<ResetPasswordResponse>
+    | ApiErrorBody;
+
+  if (!response.ok) {
+    const errorBody = payload as ApiErrorBody;
+    throw new ApiError(
+      errorBody.error?.message ?? 'Failed to reset password',
+      response.status,
+      errorBody.error?.code,
+    );
+  }
+
+  return (payload as ApiEnvelope<ResetPasswordResponse>).data;
 }
 
 export async function listPortalTenants(

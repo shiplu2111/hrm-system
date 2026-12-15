@@ -21,6 +21,10 @@ import {
 } from '@/config/navigation';
 import { usePermissions } from '@/hooks/usePermission';
 import { filterPlatformNavGroups } from '@/lib/nav-permissions';
+import {
+  getPlatformViewPath,
+  handlePlatformLinkClick,
+} from '@/lib/platform-navigation';
 import { Avatar } from '@/components/ui/Toggle';
 
 const GROUP_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -199,12 +203,14 @@ export function PlatformSidebar({
                       const isActive = currentView === item.key;
 
                       return (
-                        <button
+                        <a
                           key={item.key}
-                          type="button"
-                          onClick={() => {
-                            onSelectView(item.key);
-                            onClose();
+                          href={getPlatformViewPath(item.key)}
+                          onClick={(e) => {
+                            handlePlatformLinkClick(e, item.key, () => {
+                              onSelectView(item.key);
+                              onClose();
+                            });
                           }}
                           className={`w-full group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                             isActive
@@ -232,7 +238,7 @@ export function PlatformSidebar({
                               {item.badge}
                             </span>
                           )}
-                        </button>
+                        </a>
                       );
                     })}
                   </div>

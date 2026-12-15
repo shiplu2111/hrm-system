@@ -7,6 +7,11 @@ import {
   type PlatformViewKey,
 } from '@/config/navigation';
 import { usePermissions } from '@/hooks/usePermission';
+import {
+  getPlatformViewPath,
+  PLATFORM_NAVIGATE_EVENT,
+  resolvePlatformViewFromLocation,
+} from '@/lib/platform-navigation';
 import { PlatformTopStrip } from './PlatformTopStrip';
 import { PlatformHeader } from './PlatformHeader';
 import { PlatformSidebar } from './PlatformSidebar';
@@ -72,10 +77,9 @@ export function PlatformShell({
   onToggleTheme,
   onProfileUpdated,
 }: PlatformShellProps) {
-  const [currentView, setCurrentView] = useState<PlatformViewKey>(() => {
-    const hash = window.location.hash.replace(/^#\/?/, '') as PlatformViewKey;
-    return hash || 'dashboard';
-  });
+  const [currentView, setCurrentView] = useState<PlatformViewKey>(() =>
+    resolvePlatformViewFromLocation(),
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { can } = usePermissions();
 
@@ -90,31 +94,40 @@ export function PlatformShell({
     return map;
   }, []);
 
-  // Listen for navigation events or URL hash changes
+  // Listen for browser history popstate and programmatic navigation events
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash.replace(/^#\/?/, '') as PlatformViewKey;
-      if (hash && allNavItems.has(hash)) {
-        setCurrentView(hash);
-      }
+    const handlePopState = () => {
+      setCurrentView(resolvePlatformViewFromLocation());
     };
-    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', handlePopState);
     const handleNavEvent = (e: CustomEvent<PlatformViewKey>) => {
       if (e.detail && allNavItems.has(e.detail)) {
         setCurrentView(e.detail);
-        window.location.hash = `#/${e.detail}`;
+        const currentSlug = window.location.pathname.replace(/^\/+|\/+$/g, '');
+        const expectedSlug = e.detail === 'dashboard' ? '' : e.detail;
+        if (currentSlug !== expectedSlug) {
+          window.history.pushState(
+            { view: e.detail },
+            '',
+            getPlatformViewPath(e.detail),
+          );
+        }
       }
     };
-    window.addEventListener('hrm:platform-navigate', handleNavEvent as EventListener);
+    window.addEventListener(PLATFORM_NAVIGATE_EVENT, handleNavEvent as EventListener);
     return () => {
-      window.removeEventListener('hashchange', handleHash);
-      window.removeEventListener('hrm:platform-navigate', handleNavEvent as EventListener);
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener(PLATFORM_NAVIGATE_EVENT, handleNavEvent as EventListener);
     };
   }, [allNavItems]);
 
   const selectView = (view: PlatformViewKey) => {
     setCurrentView(view);
-    window.location.hash = `#/${view}`;
+    const targetPath = getPlatformViewPath(view);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetPath || window.location.hash) {
+      window.history.pushState({ view }, '', targetPath);
+    }
   };
 
   const activeItem = allNavItems.get(currentView);

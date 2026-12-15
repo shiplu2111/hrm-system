@@ -34,8 +34,10 @@ import {
   ApiDataLoginResponseDto,
   ApiDataRefreshResponseDto,
   ChangePasswordDto,
+  ForgotPasswordDto,
   LoginDto,
   RefreshTokenDto,
+  ResetPasswordDto,
   SwitchTenantDto,
 } from './dto/auth-swagger.dto';
 import { parseDurationToMs } from './auth.utils';
@@ -102,19 +104,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ApiEnvelope<AuthLoginResponse>> {
-    // Auto-detect wildcard tenant subdomain or custom domain from headers if omitted in body
-    if (!dto.tenantSubdomain && !dto.tenantId && !dto.customDomain) {
-      const headerDomain =
-        (req.headers['x-custom-domain'] as string) ||
-        (req.headers['x-forwarded-host'] as string) ||
-        req.headers.host;
-      const detected = resolveTenantFromHostHeader(headerDomain);
-      if (detected.tenantSubdomain) {
-        dto.tenantSubdomain = detected.tenantSubdomain;
-      } else if (detected.customDomain) {
-        dto.customDomain = detected.customDomain;
-      }
-    }
+    this.applyHostTenant(req, dto);
 
     const tokens = await this.authService.login(dto, this.extractContext(req));
     this.setRefreshCookie(res, tokens.refreshToken);
@@ -127,6 +117,52 @@ export class AuthController {
         user: tokens.user,
       },
     };
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @Throttle({
+    default: {
+      limit: AUTH_CONSTANTS.AUTH_RATE_LIMIT,
+      ttl: AUTH_CONSTANTS.AUTH_RATE_TTL_MS,
+    },
+  })
+  @ApiOperation({
+    summary: 'Request password reset email & 6-digit verification code',
+    description:
+      'Sends a single-use password reset link and 6-digit verification code to the user email scoped by tenant.',
+  })
+  @ApiBody({ type: ForgotPasswordDto })
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+    this.applyHostTenant(req, dto);
+    const data = await this.authService.requestPasswordReset(
+      dto,
+      this.extractContext(req),
+    );
+    return { data };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @Throttle({
+    default: {
+      limit: AUTH_CONSTANTS.AUTH_RATE_LIMIT,
+      ttl: AUTH_CONSTANTS.AUTH_RATE_TTL_MS,
+    },
+  })
+  @ApiOperation({
+    summary: 'Reset password via email token link or 6-digit code',
+    description:
+      'Verifies a single-use reset token or 6-digit code + email, updates password, and revokes existing sessions.',
+  })
+  @ApiBody({ type: ResetPasswordDto })
+  async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: Request) {
+    this.applyHostTenant(req, dto);
+    const data = await this.authService.resetPassword(
+      dto,
+      this.extractContext(req),
+    );
+    return { data };
   }
 
   @Public()
@@ -377,6 +413,24 @@ export class AuthController {
     res.clearCookie(AUTH_CONSTANTS.REFRESH_COOKIE_NAME, {
       path: '/api/v1/auth',
     });
+  }
+
+  private applyHostTenant(
+    req: Request,
+    dto: { tenantSubdomain?: string; tenantId?: string; customDomain?: string },
+  ): void {
+    if (!dto.tenantSubdomain && !dto.tenantId && !dto.customDomain) {
+      const headerDomain =
+        (req.headers['x-custom-domain'] as string) ||
+        (req.headers['x-forwarded-host'] as string) ||
+        req.headers.host;
+      const detected = resolveTenantFromHostHeader(headerDomain);
+      if (detected.tenantSubdomain) {
+        dto.tenantSubdomain = detected.tenantSubdomain;
+      } else if (detected.customDomain) {
+        dto.customDomain = detected.customDomain;
+      }
+    }
   }
 
   private extractContext(req: Request) {
