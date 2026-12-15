@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const entries = await fetchPublishedChangelogEntries(locale);
 
   const rssXml = buildRssFeedXml({
-    title: `CMSN-HR — ${dict.metaTitle}`,
+    title: `MONO-HR — ${dict.metaTitle}`,
     link: `${baseUrl}${localizePath('/changelog', locale)}`,
     feedUrl: `${baseUrl}/changelog/rss.xml`,
     description: dict.metaDescription,

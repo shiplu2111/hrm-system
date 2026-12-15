@@ -17,12 +17,12 @@ function encrypt(text) {
 }
 
 const roleConfigs = [
-  { roleName: 'Platform Owner', email: 'platform.owner@cmsnbd.com', firstName: 'Platform', lastName: 'Owner' },
-  { roleName: 'Platform Admin', email: 'platform.admin@cmsnbd.com', firstName: 'Platform', lastName: 'Admin' },
-  { roleName: 'Billing Admin', email: 'billing.admin@cmsnbd.com', firstName: 'Billing', lastName: 'Admin' },
-  { roleName: 'Support Agent', email: 'support.agent@cmsnbd.com', firstName: 'Support', lastName: 'Agent' },
-  { roleName: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com', firstName: 'Compliance', lastName: 'Admin' },
-  { roleName: 'Read-Only Auditor', email: 'auditor@cmsnbd.com', firstName: 'Sarah', lastName: 'Chen' },
+  { roleName: 'Platform Owner', email: 'platform.owner@monobd.io', firstName: 'Platform', lastName: 'Owner' },
+  { roleName: 'Platform Admin', email: 'platform.admin@monobd.io', firstName: 'Platform', lastName: 'Admin' },
+  { roleName: 'Billing Admin', email: 'billing.admin@monobd.io', firstName: 'Billing', lastName: 'Admin' },
+  { roleName: 'Support Agent', email: 'support.agent@monobd.io', firstName: 'Support', lastName: 'Agent' },
+  { roleName: 'Compliance Admin', email: 'compliance.admin@monobd.io', firstName: 'Compliance', lastName: 'Admin' },
+  { roleName: 'Read-Only Auditor', email: 'auditor@monobd.io', firstName: 'Sarah', lastName: 'Chen' },
 ];
 
 async function main() {

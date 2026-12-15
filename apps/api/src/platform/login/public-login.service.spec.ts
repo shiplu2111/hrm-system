@@ -32,8 +32,8 @@ describe('PublicLoginService', () => {
               secure: false,
               username: 'mailer',
               passwordEnc: 'enc-secret',
-              fromAddress: 'no-reply@cmsn-hr.example',
-              fromName: 'CMSN-HR',
+              fromAddress: 'no-reply@MONO-hr.example',
+              fromName: 'MONO-HR',
             },
           }),
         },
@@ -67,7 +67,7 @@ describe('PublicLoginService', () => {
       customDomains: [],
     });
 
-    const res = await service.discoverLoginTarget('acme-payroll.cmsn-hr.com', 'portal');
+    const res = await service.discoverLoginTarget('acme-payroll.MONO-hr.com', 'portal');
 
     expect(res.action).toBe('redirect');
     expect(res.redirectUrl).toContain('/login?tenant=acme-payroll');
@@ -80,7 +80,7 @@ describe('PublicLoginService', () => {
     mockPrisma.unscoped.tenantCustomDomain.findFirst.mockResolvedValue(null);
 
     const res1 = await service.discoverLoginTarget('nonexistent-co', 'portal');
-    const res2 = await service.discoverLoginTarget('another-missing.cmsn-hr.com', 'portal');
+    const res2 = await service.discoverLoginTarget('another-missing.MONO-hr.com', 'portal');
 
     expect(res1).toEqual(res2);
     expect(res1.action).toBe('check_address');

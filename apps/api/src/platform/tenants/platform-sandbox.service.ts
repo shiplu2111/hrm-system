@@ -112,7 +112,7 @@ export class PlatformSandboxService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: PlatformAuditService,
-  ) {}
+  ) { }
 
   /**
    * List all flagged sandbox / sales demo tenants.
@@ -272,7 +272,7 @@ export class PlatformSandboxService {
           firstName: 'Demo',
           lastName: 'Administrator',
           hireDate: new Date('2024-01-01'),
-          personalInfo: { email: `admin@${subdomainClean}.cmsnbd.com` },
+          personalInfo: { email: `admin@${subdomainClean}.monobd.io` },
         },
       });
 
@@ -280,7 +280,7 @@ export class PlatformSandboxService {
         data: {
           tenantId: tenant.id,
           employeeId: demoAdminEmployee.id,
-          email: `admin@${subdomainClean}.cmsnbd.com`,
+          email: `admin@${subdomainClean}.monobd.io`,
           passwordHash: demoPasswordHash,
           roleId: ownerRole.id,
           isActive: true,
@@ -313,7 +313,7 @@ export class PlatformSandboxService {
             lastName: empDef.lastName,
             hireDate: new Date('2024-03-15'),
             personalInfo: {
-              email: `${empDef.email}@${subdomainClean}.cmsnbd.com`,
+              email: `${empDef.email}@${subdomainClean}.monobd.io`,
               title: empDef.title,
             },
           },
@@ -342,7 +342,7 @@ export class PlatformSandboxService {
     });
 
     this.logger.log(
-      `[SANDBOX_CREATED] Provisioned demo tenant "${createdTenant.name}" (${createdTenant.subdomain}.cmsnbd.com) with template ${dto.template}`,
+      `[SANDBOX_CREATED] Provisioned demo tenant "${createdTenant.name}" (${createdTenant.subdomain}.monobd.io) with template ${dto.template}`,
     );
 
     return this.getSandboxTenant(createdTenant.id);
@@ -413,7 +413,7 @@ export class PlatformSandboxService {
               lastName: empDef.lastName,
               hireDate: new Date('2024-03-15'),
               personalInfo: {
-                email: `${empDef.email}@${tenant.subdomain}.cmsnbd.com`,
+                email: `${empDef.email}@${tenant.subdomain}.monobd.io`,
                 title: empDef.title,
               },
             },
@@ -544,7 +544,7 @@ export class PlatformSandboxService {
       isSandbox: true,
       sandboxTemplate: template,
       demoLeadName: t.demoLeadName || 'Sales Engineering Team',
-      demoLeadEmail: t.demoLeadEmail || `sales@cmsnbd.com`,
+      demoLeadEmail: t.demoLeadEmail || `sales@monobd.io`,
       sandboxExpiresAt: t.sandboxExpiresAt ? t.sandboxExpiresAt.toISOString() : null,
       lastResetAt: t.lastResetAt ? t.lastResetAt.toISOString() : t.createdAt.toISOString(),
       employeeCount: empCount,

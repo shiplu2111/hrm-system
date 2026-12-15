@@ -139,7 +139,7 @@ export function LegalDocumentView({
           <div className="space-y-5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full surface text-xs font-semibold text-[rgb(var(--text-secondary))]">
               <FileText className="w-3.5 h-3.5 text-primary-600" aria-hidden="true" />
-              <span>CMSN-HR Legal</span>
+              <span>MONO-HR Legal</span>
             </span>
 
             <h1 className="text-display-md sm:text-display-xl font-bold tracking-tight text-[rgb(var(--text-primary))]">
@@ -238,11 +238,10 @@ export function LegalDocumentView({
                   <Link
                     key={item.href}
                     href={localizePath(item.href, locale)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                      active
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${active
                         ? 'bg-primary-600 text-white'
                         : 'surface border border-[rgb(var(--border-base))] text-[rgb(var(--text-secondary))] hover:border-primary-400'
-                    }`}
+                      }`}
                   >
                     {item.label}
                   </Link>

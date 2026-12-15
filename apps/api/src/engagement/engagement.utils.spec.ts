@@ -66,15 +66,15 @@ describe('engagement.utils', () => {
     it('prefers employee full name when linked', () => {
       expect(
         formatModeratorName({
-          email: 'hr@cmsnbd.com',
+          email: 'hr@monobd.io',
           employee: { firstName: 'Sadia', lastName: 'Rahman' },
         }),
       ).toBe('Sadia Rahman');
     });
 
     it('falls back to email when user has no linked employee record', () => {
-      expect(formatModeratorName({ email: 'admin@cmsnbd.com', employee: null })).toBe(
-        'admin@cmsnbd.com',
+      expect(formatModeratorName({ email: 'admin@monobd.io', employee: null })).toBe(
+        'admin@monobd.io',
       );
     });
 

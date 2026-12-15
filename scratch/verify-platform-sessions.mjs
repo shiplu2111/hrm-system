@@ -34,14 +34,14 @@ async function run() {
   console.log('--- Starting Platform Login History & Sessions E2E Verification ---');
 
   // 1. Authenticate as Platform Owner
-  console.log('\n1. Logging in as Platform Owner (platform.owner@cmsnbd.com)...');
-  const ownerAuth = await login('platform.owner@cmsnbd.com', 'password', '123456', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36');
+  console.log('\n1. Logging in as Platform Owner (platform.owner@monobd.io)...');
+  const ownerAuth = await login('platform.owner@monobd.io', 'password', '123456', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36');
   const ownerToken = ownerAuth.accessToken;
   console.log('✓ Platform Owner authenticated successfully.');
 
   // 2. Authenticate as Platform Admin
-  console.log('\n2. Logging in as Platform Admin (platform.admin@cmsnbd.com)...');
-  const adminAuth = await login('platform.admin@cmsnbd.com', 'password', '123456', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15');
+  console.log('\n2. Logging in as Platform Admin (platform.admin@monobd.io)...');
+  const adminAuth = await login('platform.admin@monobd.io', 'password', '123456', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15');
   const adminToken = adminAuth.accessToken;
   console.log('✓ Platform Admin authenticated successfully.');
 
@@ -108,7 +108,7 @@ async function run() {
   // 5. Test Role-Based Revocation Restriction
   console.log('\n5. Testing Apex Role Hierarchy Enforcement on Session Revocation...');
   // Find an active owner session
-  const ownerSession = sessions.find((s) => s.userEmail === 'platform.owner@cmsnbd.com' && !s.isRevoked);
+  const ownerSession = sessions.find((s) => s.userEmail === 'platform.owner@monobd.io' && !s.isRevoked);
   if (ownerSession) {
     console.log(`Attempting to revoke Platform Owner session (${ownerSession.id}) as Platform Admin...`);
     const unauthorizedRevoke = await request(`/platform/staff/sessions/${ownerSession.id}/revoke`, {
@@ -127,7 +127,7 @@ async function run() {
   // 6. Test Admin Revoking a Staff Session
   console.log('\n6. Testing authorized session revocation as Platform Owner...');
   // Find an active admin session
-  const adminSession = sessions.find((s) => s.userEmail === 'platform.admin@cmsnbd.com' && !s.isRevoked);
+  const adminSession = sessions.find((s) => s.userEmail === 'platform.admin@monobd.io' && !s.isRevoked);
   if (adminSession) {
     console.log(`Revoking Platform Admin session (${adminSession.id})...`);
     const revokeRes = await request(`/platform/staff/sessions/${adminSession.id}/revoke`, {

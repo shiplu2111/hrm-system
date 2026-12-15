@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import type { CmsMenuDto, CmsSiteSettingsBundleDto } from '@hrm/shared-types';
 import { Coins, Mail, MapPin, Phone } from 'lucide-react';
@@ -208,15 +209,15 @@ export function SiteFooter({
           <div className="lg:col-span-2 space-y-4">
             <Link
               href={localizePath('/', locale)}
-              className="inline-flex items-center gap-3 rounded-md py-1 px-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="inline-flex items-center rounded-md py-1 px-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              <div className="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold text-base shadow-sm shrink-0">
-                {t('brand.monogram')}
-              </div>
-              <span className="text-xl font-bold tracking-tight text-[rgb(var(--text-primary))]">
-                {t('brand.namePrefix')}
-                <span className="text-primary-600">{t('brand.nameSuffix')}</span>
-              </span>
+              <Image
+                src="/images/brand-logo.png"
+                alt="Mono HRM — Manage • Engage • Grow"
+                width={176}
+                height={55}
+                className="h-10 sm:h-11 w-auto object-contain rounded-md dark:bg-white/95 dark:px-2 dark:py-0.5"
+              />
             </Link>
             <p className="text-sm leading-relaxed text-[rgb(var(--text-muted))] max-w-sm">
               {footerTagline}

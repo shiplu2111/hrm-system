@@ -18,10 +18,10 @@ import { statusEn } from './status.en';
 export const en = {
   brand: {
     monogram: 'HR',
-    namePrefix: 'CMSN',
+    namePrefix: 'MONO',
     nameSuffix: '-HR',
-    fullName: 'CMSN-HR',
-    platformName: 'CMSN-HR SaaS Platform',
+    fullName: 'MONO-HR',
+    platformName: 'MONO-HR SaaS Platform',
     tagline:
       'Multi-tenant, country-configurable HR, payroll, and offline-first attendance software engineered for financial accuracy.',
   },
@@ -36,27 +36,27 @@ export const en = {
     openMenu: 'Open navigation menu',
     closeMenu: 'Close navigation menu',
     toggleSubmenu: 'Toggle {{label}} menu',
-    homeLink: 'CMSN-HR home',
+    homeLink: 'MONO-HR home',
     selectLanguage: 'Select language',
     selectCurrency: 'Select billing currency',
   },
   meta: {
-    defaultTitle: 'CMSN-HR — Country-Configurable HR, Payroll & Attendance Platform',
-    titleTemplate: '%s | CMSN-HR',
+    defaultTitle: 'MONO-HR — Country-Configurable HR, Payroll & Attendance Platform',
+    titleTemplate: '%s | MONO-HR',
     description:
       'Multi-tenant, country-configurable HR + Payroll + Attendance SaaS platform. Unified workforce management with offline-first mobile sync and deterministic statutory payroll.',
     keywords:
       'HRMS,Payroll Software,Attendance Tracking,Workforce Management,Multi-country Payroll,Offline Attendance,Statutory Compliance',
-    author: 'CMSN-HR Platform Team',
-    ogTitle: 'CMSN-HR — Country-Configurable HR, Payroll & Attendance Platform',
+    author: 'MONO-HR Platform Team',
+    ogTitle: 'MONO-HR — Country-Configurable HR, Payroll & Attendance Platform',
     ogDescription:
       'Multi-tenant, country-configurable HR + Payroll + Attendance SaaS platform. Unified workforce operations with offline-first mobile sync.',
-    twitterTitle: 'CMSN-HR — Country-Configurable HR & Payroll',
+    twitterTitle: 'MONO-HR — Country-Configurable HR & Payroll',
     showcaseTitle: 'Marketing Design System & Component Showcase',
     showcaseDescription:
       'Marketing UI token layer, typography scale, spacing rhythm, and core reusable components built on top of DESIGN_SYSTEM.md.',
     notFoundTitle: 'Page Not Found (404)',
-    notFoundDescription: 'The page you requested could not be found on CMSN-HR.',
+    notFoundDescription: 'The page you requested could not be found on MONO-HR.',
   },
   nav: {
     product: 'Product',
@@ -200,7 +200,7 @@ export const en = {
       company: {
         heading: 'Company',
         links: {
-          about: 'About CMSN-HR',
+          about: 'About MONO-HR',
           careers: 'Careers',
           contact: 'Contact Sales',
           clientPortal: 'Client Portal Log in',
@@ -229,7 +229,7 @@ export const en = {
       badge: 'HTTP 404',
       title: 'We could not find that page',
       description:
-        'The page you are looking for may have moved, is not yet published, or the address was typed incorrectly. Use the links below to continue exploring CMSN-HR.',
+        'The page you are looking for may have moved, is not yet published, or the address was typed incorrectly. Use the links below to continue exploring MONO-HR.',
       primaryCta: 'Back to home',
       secondaryCta: 'Explore Design System',
       helpfulHeading: 'Helpful destinations',
@@ -505,7 +505,7 @@ export const en = {
       eyebrow: 'Buyer Questions',
       title: 'Frequently Asked Questions',
       subtitle:
-        'Practical answers for HR managers, payroll officers, and business owners evaluating CMSN-HR.',
+        'Practical answers for HR managers, payroll officers, and business owners evaluating MONO-HR.',
       items: [
         {
           id: 'multi-country',
@@ -540,7 +540,7 @@ export const en = {
       ],
     },
     cta: {
-      eyebrow: 'Get Started with CMSN-HR',
+      eyebrow: 'Get Started with MONO-HR',
       title: 'Bring clarity, compliance, and auditability to every pay run.',
       description:
         'Start a 14-day trial workspace or schedule a walkthrough tailored to your country and workforce setup.',
@@ -563,7 +563,7 @@ export const en = {
   showcase: {
     header: {
       eyebrow: 'UI Layer & Component System',
-      title: 'CMSN-HR Marketing Design System Showcase',
+      title: 'MONO-HR Marketing Design System Showcase',
       subtitle:
         'Built on top of DESIGN_SYSTEM.md product tokens with a broader marketing type scale, wider section rhythm, trustworthy payroll palette, and full i18n wiring. Resize your browser or test phone, tablet, and desktop widths.',
       backToHome: 'Back to Home Page',

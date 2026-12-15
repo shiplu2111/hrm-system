@@ -10,7 +10,6 @@ import {
   Menu,
   Moon,
   Search,
-  Shield,
   ShieldCheck,
   Sun,
   User,
@@ -59,23 +58,24 @@ export function PlatformHeader({
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-amber-500 via-orange-600 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-950/50 ring-1 ring-amber-400/30">
-            <Shield className="h-5 w-5 text-white" />
+        <div className="flex items-center gap-3">
+          <div className="bg-white/95 rounded-xl px-2.5 py-1 shadow-sm ring-1 ring-white/20 flex items-center shrink-0">
+            <img
+              src="/brand-logo.png"
+              alt="Mono HRM"
+              className="h-7 w-auto object-contain"
+            />
           </div>
 
-          <div>
+          <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-sm tracking-tight text-white">
-                CMSN-HR
-              </span>
               {/* PRIMARY VISUAL CUE: Staff cannot confuse this with tenant panel */}
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase tracking-widest shadow-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
                 PLATFORM
               </span>
             </div>
-            <div className="text-[10px] text-slate-400 hidden sm:block">
+            <div className="text-[10px] text-slate-400 hidden sm:block mt-0.5">
               Super Admin Control Plane · Root Scope
             </div>
           </div>

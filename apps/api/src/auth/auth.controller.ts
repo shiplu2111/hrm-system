@@ -82,7 +82,7 @@ export class AuthController {
       demo: {
         summary: 'Demo tenant (Company Owner)',
         value: {
-          email: 'admin@cmsnbd.com',
+          email: 'admin@monobd.io',
           password: 'password',
           tenantSubdomain: 'demo',
         },
@@ -90,7 +90,7 @@ export class AuthController {
       super: {
         summary: 'Super Admin (platform — no tenant)',
         value: {
-          email: 'super@cmsnbd.com',
+          email: 'super@monobd.io',
           password: 'password',
         },
       },

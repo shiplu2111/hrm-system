@@ -333,9 +333,8 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
         {/* Normal Tenants */}
         <div
           onClick={() => setStatusFilter('normal')}
-          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-emerald-500/40 ${
-            statusFilter === 'normal' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800'
-          }`}
+          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-emerald-500/40 ${statusFilter === 'normal' ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-800'
+            }`}
         >
           <div className="text-emerald-400 text-xs font-medium flex items-center justify-between">
             <span>Healthy (&lt;80%)</span>
@@ -348,9 +347,8 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
         {/* Near Limit Tenants (Over 80%) */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'near_limit' ? 'all' : 'near_limit')}
-          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-amber-500/60 ${
-            statusFilter === 'near_limit' ? 'border-amber-500 bg-amber-500/10 shadow-lg shadow-amber-500/5' : 'border-slate-800'
-          }`}
+          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-amber-500/60 ${statusFilter === 'near_limit' ? 'border-amber-500 bg-amber-500/10 shadow-lg shadow-amber-500/5' : 'border-slate-800'
+            }`}
         >
           <div className="text-amber-400 text-xs font-bold flex items-center justify-between">
             <span>Near Limit (≥80%)</span>
@@ -370,9 +368,8 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
         {/* Over Limit Tenants (>=100%) */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'over_limit' ? 'all' : 'over_limit')}
-          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-rose-500/60 ${
-            statusFilter === 'over_limit' ? 'border-rose-500 bg-rose-500/10 shadow-lg shadow-rose-500/5' : 'border-slate-800'
-          }`}
+          className={`bg-slate-900/80 border rounded-xl p-3.5 flex flex-col justify-between cursor-pointer transition hover:border-rose-500/60 ${statusFilter === 'over_limit' ? 'border-rose-500 bg-rose-500/10 shadow-lg shadow-rose-500/5' : 'border-slate-800'
+            }`}
         >
           <div className="text-rose-400 text-xs font-bold flex items-center justify-between">
             <span>Exceeded (≥100%)</span>
@@ -434,11 +431,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
               <button
                 type="button"
                 onClick={() => setTrendMetric('employees')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                  trendMetric === 'employees'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${trendMetric === 'employees'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 <Users className="h-3.5 w-3.5" />
                 Employees
@@ -446,11 +442,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
               <button
                 type="button"
                 onClick={() => setTrendMetric('storage')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                  trendMetric === 'storage'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${trendMetric === 'storage'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 <HardDrive className="h-3.5 w-3.5" />
                 Storage (GB)
@@ -458,11 +453,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
               <button
                 type="button"
                 onClick={() => setTrendMetric('api_calls')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                  trendMetric === 'api_calls'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${trendMetric === 'api_calls'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 <Zap className="h-3.5 w-3.5" />
                 API Calls
@@ -493,11 +487,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                   key={d}
                   type="button"
                   onClick={() => setTrendDays(d)}
-                  className={`px-2.5 py-1 rounded-lg font-medium transition ${
-                    trendDays === d
-                      ? 'bg-slate-800 text-amber-400 font-bold'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg font-medium transition ${trendDays === d
+                    ? 'bg-slate-800 text-amber-400 font-bold'
+                    : 'text-slate-400 hover:text-slate-200'
+                    }`}
                 >
                   {d}d
                 </button>
@@ -711,11 +704,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                   setStatusFilter('all');
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  statusFilter === 'all'
-                    ? 'bg-slate-800 text-white border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${statusFilter === 'all'
+                  ? 'bg-slate-800 text-white border border-slate-700'
+                  : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 All Tenants ({summary.totalTenants})
               </button>
@@ -726,11 +718,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                   setStatusFilter('near_limit');
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                  statusFilter === 'near_limit'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm'
-                    : 'text-amber-400/80 hover:text-amber-300'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${statusFilter === 'near_limit'
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm'
+                  : 'text-amber-400/80 hover:text-amber-300'
+                  }`}
               >
                 <AlertTriangle className="h-3 w-3" />
                 Near Limit (≥80%)
@@ -745,11 +736,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                   setStatusFilter('over_limit');
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                  statusFilter === 'over_limit'
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50 shadow-sm'
-                    : 'text-rose-400/80 hover:text-rose-300'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${statusFilter === 'over_limit'
+                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50 shadow-sm'
+                  : 'text-rose-400/80 hover:text-rose-300'
+                  }`}
               >
                 <AlertCircle className="h-3 w-3" />
                 Exceeded (≥100%)
@@ -764,11 +754,10 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                   setStatusFilter('normal');
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                  statusFilter === 'normal'
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
-                    : 'text-emerald-400/80 hover:text-emerald-300'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${statusFilter === 'normal'
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+                  : 'text-emerald-400/80 hover:text-emerald-300'
+                  }`}
               >
                 <CheckCircle2 className="h-3 w-3" />
                 Normal ({summary.normalCount})
@@ -904,25 +893,23 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                     <tr
                       key={row.tenantId}
                       onClick={() => handleRowClick(row.tenantId)}
-                      className={`hover:bg-slate-800/40 cursor-pointer transition ${
-                        isOver
-                          ? 'bg-rose-500/5 hover:bg-rose-500/10'
-                          : isNear
+                      className={`hover:bg-slate-800/40 cursor-pointer transition ${isOver
+                        ? 'bg-rose-500/5 hover:bg-rose-500/10'
+                        : isNear
                           ? 'bg-amber-500/5 hover:bg-amber-500/10'
                           : ''
-                      }`}
+                        }`}
                     >
                       {/* Tenant Identity */}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <div
-                            className={`h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs ${
-                              isOver
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : isNear
+                            className={`h-8 w-8 rounded-lg flex items-center justify-center font-bold text-xs ${isOver
+                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              : isNear
                                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                                 : 'bg-slate-800 text-slate-300 border border-slate-700'
-                            }`}
+                              }`}
                           >
                             {row.tenantName.slice(0, 2).toUpperCase()}
                           </div>
@@ -936,7 +923,7 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                               )}
                             </div>
                             <div className="text-slate-400 font-mono text-[11px]">
-                              {row.subdomain}.cmsnbd.com
+                              {row.subdomain}.monobd.io
                             </div>
                           </div>
                         </div>
@@ -945,15 +932,14 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                       {/* Plan Tier */}
                       <td className="px-4 py-3.5">
                         <span
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                            row.planCode === 'enterprise'
-                              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                              : row.planCode === 'business'
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${row.planCode === 'enterprise'
+                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                            : row.planCode === 'business'
                               ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                               : row.planCode === 'starter'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-slate-800 text-slate-300 border border-slate-700'
-                          }`}
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-300 border border-slate-700'
+                            }`}
                         >
                           {row.planName}
                         </span>
@@ -969,13 +955,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                             </span>
                             {row.employeeUsagePercent != null ? (
                               <span
-                                className={`font-mono font-bold ${
-                                  row.isEmployeeOverLimit
-                                    ? 'text-rose-400'
-                                    : row.isEmployeeNearLimit
+                                className={`font-mono font-bold ${row.isEmployeeOverLimit
+                                  ? 'text-rose-400'
+                                  : row.isEmployeeNearLimit
                                     ? 'text-amber-400'
                                     : 'text-slate-400'
-                                }`}
+                                  }`}
                               >
                                 {row.employeeUsagePercent}%
                               </span>
@@ -986,13 +971,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                           {row.employeeLimit ? (
                             <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all ${
-                                  row.isEmployeeOverLimit
-                                    ? 'bg-rose-500'
-                                    : row.isEmployeeNearLimit
+                                className={`h-full rounded-full transition-all ${row.isEmployeeOverLimit
+                                  ? 'bg-rose-500'
+                                  : row.isEmployeeNearLimit
                                     ? 'bg-amber-400'
                                     : 'bg-emerald-500'
-                                }`}
+                                  }`}
                                 style={{ width: `${Math.min(row.employeeUsagePercent ?? 0, 100)}%` }}
                               />
                             </div>
@@ -1017,13 +1001,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                             </span>
                             {row.storageUsagePercent != null ? (
                               <span
-                                className={`font-mono font-bold ${
-                                  row.isStorageOverLimit
-                                    ? 'text-rose-400'
-                                    : row.isStorageNearLimit
+                                className={`font-mono font-bold ${row.isStorageOverLimit
+                                  ? 'text-rose-400'
+                                  : row.isStorageNearLimit
                                     ? 'text-amber-400'
                                     : 'text-slate-400'
-                                }`}
+                                  }`}
                               >
                                 {row.storageUsagePercent}%
                               </span>
@@ -1034,13 +1017,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                           {row.storageLimitGb ? (
                             <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all ${
-                                  row.isStorageOverLimit
-                                    ? 'bg-rose-500'
-                                    : row.isStorageNearLimit
+                                className={`h-full rounded-full transition-all ${row.isStorageOverLimit
+                                  ? 'bg-rose-500'
+                                  : row.isStorageNearLimit
                                     ? 'bg-amber-400'
                                     : 'bg-emerald-500'
-                                }`}
+                                  }`}
                                 style={{ width: `${Math.min(row.storageUsagePercent ?? 0, 100)}%` }}
                               />
                             </div>
@@ -1065,13 +1047,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                             </span>
                             {row.apiCallUsagePercent != null ? (
                               <span
-                                className={`font-mono font-bold ${
-                                  row.isApiOverLimit
-                                    ? 'text-rose-400'
-                                    : row.isApiNearLimit
+                                className={`font-mono font-bold ${row.isApiOverLimit
+                                  ? 'text-rose-400'
+                                  : row.isApiNearLimit
                                     ? 'text-amber-400'
                                     : 'text-slate-400'
-                                }`}
+                                  }`}
                               >
                                 {row.apiCallUsagePercent}%
                               </span>
@@ -1082,13 +1063,12 @@ export function UsageStoragePage({ onNavigateToTenant }: UsageStoragePageProps) 
                           {row.apiCallLimit ? (
                             <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all ${
-                                  row.isApiOverLimit
-                                    ? 'bg-rose-500'
-                                    : row.isApiNearLimit
+                                className={`h-full rounded-full transition-all ${row.isApiOverLimit
+                                  ? 'bg-rose-500'
+                                  : row.isApiNearLimit
                                     ? 'bg-amber-400'
                                     : 'bg-emerald-500'
-                                }`}
+                                  }`}
                                 style={{ width: `${Math.min(row.apiCallUsagePercent ?? 0, 100)}%` }}
                               />
                             </div>

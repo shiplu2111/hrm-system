@@ -2,7 +2,7 @@ export const statusEn = {
   meta: {
     title: 'System Status',
     description:
-      'Live operational status across CMSN-HR API, web application, mobile sync, and notification services, with 90-day uptime history and incident notices.',
+      'Live operational status across MONO-HR API, web application, mobile sync, and notification services, with 90-day uptime history and incident notices.',
   },
   hero: {
     eyebrow: 'Service Reliability',

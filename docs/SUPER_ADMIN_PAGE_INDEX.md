@@ -1,12 +1,12 @@
 # Super Admin Platform Page Index & Role Access Control Matrix
 
-This document provides the definitive specification of the Super Admin (Platform Operator) control plane in CMSN-HR. It catalogues every platform page, required RBAC permission (`module:action`), expected access for each platform staff role, and verified security controls protecting sensitive, mutating, and destructive operations.
+This document provides the definitive specification of the Super Admin (Platform Operator) control plane in MONO-HR. It catalogues every platform page, required RBAC permission (`module:action`), expected access for each platform staff role, and verified security controls protecting sensitive, mutating, and destructive operations.
 
 ---
 
 ## 1. Platform Staff Roles & Responsibilities
 
-The CMSN-HR platform control plane defines seven built-in system roles operating under root scope (`aud: platform`). Multi-tenant isolation is strictly maintained (`@SkipTenantScope()` on platform endpoints with JWT platform session authentication).
+The MONO-HR platform control plane defines seven built-in system roles operating under root scope (`aud: platform`). Multi-tenant isolation is strictly maintained (`@SkipTenantScope()` on platform endpoints with JWT platform session authentication).
 
 | Role Name | Scope & Authority | Primary Responsibilities |
 |---|---|---|

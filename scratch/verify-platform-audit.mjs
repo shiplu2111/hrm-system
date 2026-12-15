@@ -10,7 +10,7 @@ async function run() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),
@@ -121,12 +121,12 @@ async function run() {
   console.log('\n7. Verifying Role Gating (Owner, Admin, Auditor allowed; others blocked)...');
 
   // 7a. Test Read-Only Auditor access
-  console.log('   Testing Read-Only Auditor login (auditor@cmsnbd.com)...');
+  console.log('   Testing Read-Only Auditor login (auditor@monobd.io)...');
   const auditorLoginRes = await fetch(`${API_URL}/platform/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      email: 'auditor@cmsnbd.com',
+      email: 'auditor@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),

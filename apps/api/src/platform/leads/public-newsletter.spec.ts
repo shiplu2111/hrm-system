@@ -51,7 +51,7 @@ describe('PublicNewsletterService', () => {
         email: 'Reader@Acme.com ',
         channel: 'blog',
         consentGranted: true,
-        consentText: 'I agree to receive CMSN-HR blog updates.',
+        consentText: 'I agree to receive MONO-HR blog updates.',
         consentVersion: '2026-11',
         sourcePage: '/blog',
       },

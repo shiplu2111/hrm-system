@@ -14,7 +14,7 @@ describe('Platform country configuration API', () => {
     const superLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'super@cmsnbd.com',
+        email: 'super@monobd.io',
         password: 'password',
       })
       .expect(201);
@@ -24,7 +24,7 @@ describe('Platform country configuration API', () => {
     const tenantLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

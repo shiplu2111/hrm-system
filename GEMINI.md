@@ -68,3 +68,11 @@ When working on specific subsystems, consult the relevant documentation in `docs
   - `docs/DEPLOYMENT.md`
   - `docs/ENV_SETUP.md`
 
+---
+
+## 3. Build & Memory Safety Rule
+- **ALWAYS run builds strictly one-by-one sequentially (`ektar por ekta`), NEVER simultaneously or in parallel** (both locally and in Docker/CI on the VPS).
+- Build order when verifying multiple apps: `@hrm/shared-types` -> wait for exit -> `@hrm/api` -> wait for exit -> `@hrm/admin` -> wait for exit -> `@hrm/platform` -> wait for exit -> `@hrm/website`.
+- Running multiple heavy Next.js / Vite / NestJS builds at the same time causes JavaScript heap / system Out-Of-Memory (OOM) failures.
+
+

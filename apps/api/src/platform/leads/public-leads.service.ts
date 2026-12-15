@@ -44,7 +44,7 @@ export class PublicLeadsService {
     private readonly platformAudit: PlatformAuditService,
     private readonly mailService: MailService,
     private readonly fieldEncryption: FieldEncryptionService,
-  ) {}
+  ) { }
 
   async submitLead(
     dto: BaseLeadSubmissionDto,
@@ -277,16 +277,16 @@ export class PublicLeadsService {
 
     const visitorSubject =
       kind === 'demo'
-        ? 'We received your CMSN-HR demo request'
-        : 'We received your message — CMSN-HR';
+        ? 'We received your MONO-HR demo request'
+        : 'We received your message — MONO-HR';
     const visitorBody = [
       `Hello ${data.name},`,
       ``,
-      `Thank you for reaching out to CMSN-HR${data.company ? ` on behalf of ${data.company}` : ''}.`,
+      `Thank you for reaching out to MONO-HR${data.company ? ` on behalf of ${data.company}` : ''}.`,
       `Your request (reference ${recordId}) has been received and our team will follow up via email.`,
     ].join('\n');
 
-    const salesSubject = `[CMSN-HR ${kind.toUpperCase()}] New inquiry from ${stripHeaderInjection(data.company || data.name)}`;
+    const salesSubject = `[MONO-HR ${kind.toUpperCase()}] New inquiry from ${stripHeaderInjection(data.company || data.name)}`;
     const salesBody = [
       `Type: ${kind}${topic ? ` (${topic})` : ''}`,
       `Reference ID: ${recordId}`,

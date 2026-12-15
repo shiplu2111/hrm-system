@@ -160,22 +160,20 @@ export function PaymentsList({ selectedTenantId }: PaymentsListProps) {
           <button
             type="button"
             onClick={() => setSubview('ledger')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-              subview === 'ledger'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${subview === 'ledger'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
           >
             <CreditCard className="h-4 w-4" /> Payments Ledger
           </button>
           <button
             type="button"
             onClick={() => setSubview('dunning')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-              subview === 'dunning'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${subview === 'dunning'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
           >
             <ShieldAlert className="h-4 w-4" /> Tenants in Dunning & Recovery
           </button>
@@ -249,11 +247,10 @@ export function PaymentsList({ selectedTenantId }: PaymentsListProps) {
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                    statusFilter === st
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${statusFilter === st
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
                 >
                   {label}
                 </button>
@@ -348,7 +345,7 @@ export function PaymentsList({ selectedTenantId }: PaymentsListProps) {
                           {p.tenantName}
                         </div>
                         <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                          <span>{p.tenantSubdomain}.cmsnbd.com</span>
+                          <span>{p.tenantSubdomain}.monobd.io</span>
                           {p.invoiceNumber && (
                             <>
                               <span>·</span>

@@ -6,14 +6,14 @@ effectiveDate: "2026-11-25"
 LEGAL_APPROVED: false
 reviewedOn: ""
 draftNotice: "DRAFT, pending legal review"
-summary: "Draft customer agreement governing access to the CMSN-HR multi-tenant HR, attendance, and payroll SaaS platform."
+summary: "Draft customer agreement governing access to the MONO-HR multi-tenant HR, attendance, and payroll SaaS platform."
 ---
 
 > **DRAFT, pending legal review** — This document is a structural placeholder prepared for pre-launch review. Qualified legal counsel in each operating jurisdiction must review, adapt, and approve this text (`LEGAL_APPROVED=true` and `reviewedOn`) before production launch.
 
 ## 1. Scope & Acceptance
 
-By activating a trial or paid subscription workspace on CMSN-HR ("Service"), the subscribing organization ("Customer") agrees to the current Terms of Service version recorded during workspace registration.
+By activating a trial or paid subscription workspace on MONO-HR ("Service"), the subscribing organization ("Customer") agrees to the current Terms of Service version recorded during workspace registration.
 
 ## 2. Multi-Tenant Workspace & Accounts
 
@@ -24,7 +24,7 @@ By activating a trial or paid subscription workspace on CMSN-HR ("Service"), the
 ## 3. Customer Data & Payroll Responsibility
 
 - Customer retains all ownership rights to Customer Data entered into its tenant workspace, including employee records, attendance events, leave requests, and payroll inputs.
-- CMSN-HR executes deterministic payroll, tax, and leave calculations according to active statutory templates and any overrides configured by Customer administrators.
+- MONO-HR executes deterministic payroll, tax, and leave calculations according to active statutory templates and any overrides configured by Customer administrators.
 - Customer remains solely responsible for verifying statutory filing obligations, bank disbursements, and jurisdiction-specific labor compliance prior to finalizing payroll runs.
 
 ## 4. Subscriptions, Trials & Changes
@@ -35,8 +35,8 @@ By activating a trial or paid subscription workspace on CMSN-HR ("Service"), the
 ## 5. Acceptable Use & Security
 
 - Customers may not attempt to bypass tenant isolation controls, rate limits, authentication checks, or access infrastructure belonging to another organization.
-- CMSN-HR maintains encryption in transit, field-level encryption for sensitive tokens and identifiers, immutable audit logs for financial actions, and scheduled backups.
+- MONO-HR maintains encryption in transit, field-level encryption for sensitive tokens and identifiers, immutable audit logs for financial actions, and scheduled backups.
 
 ## 6. Contact & Legal Notices
 
-Notice inquiries regarding these draft terms may be sent through the CMSN-HR public contact channels prior to commercial launch.
+Notice inquiries regarding these draft terms may be sent through the MONO-HR public contact channels prior to commercial launch.

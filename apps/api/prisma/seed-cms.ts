@@ -65,7 +65,7 @@ export async function seedPlatformCms(client: PrismaClient): Promise<void> {
           versionNumber: 1,
           locale: 'en',
           title: def.titleEn,
-          seoTitle: `${def.titleEn} | CMSN-HR`,
+          seoTitle: `${def.titleEn} | MONO-HR`,
           seoDescription: `${def.titleEn} — Multi-tenant HR, Attendance & Payroll SaaS Platform.`,
           canonicalPath: def.canonicalPath,
           noIndex: def.slug === 'customers',
@@ -95,7 +95,7 @@ export async function seedPlatformCms(client: PrismaClient): Promise<void> {
           versionNumber: 1,
           locale: 'bn',
           title: def.titleBn,
-          seoTitle: `${def.titleBn} | CMSN-HR`,
+          seoTitle: `${def.titleBn} | MONO-HR`,
           seoDescription: `${def.titleBn} — মাল্টি-টেন্যান্ট এইচআর, উপস্থিতি ও পেরোল SaaS প্ল্যাটফর্ম।`,
           canonicalPath: def.canonicalPath === '/' ? '/bn' : `/bn${def.canonicalPath}`,
           noIndex: false,
@@ -260,7 +260,7 @@ export async function seedPlatformCms(client: PrismaClient): Promise<void> {
     {
       key: 'seo.defaults',
       description: 'Default website SEO template and social attribution',
-      valueJson: { titleTemplate: '%s | CMSN-HR', defaultRobotsIndex: false },
+      valueJson: { titleTemplate: '%s | MONO-HR', defaultRobotsIndex: false },
     },
   ];
   for (const s of defaultSettings) {

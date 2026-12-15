@@ -93,7 +93,7 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
     input.ogImageUrl?.trim() ||
     buildOgImageUrl({
       title: input.title,
-      eyebrow: input.eyebrow || 'CMSN-HR SaaS Platform',
+      eyebrow: input.eyebrow || 'MONO-HR SaaS Platform',
     });
 
   const allowIndex = isIndexableProduction() && !input.noIndex;
@@ -130,7 +130,7 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
         (l) => LOCALE_OG_TAGS[l],
       ),
       url: canonical,
-      siteName: 'CMSN-HR',
+      siteName: 'MONO-HR',
       title: input.title,
       description: input.description,
       ...(input.publishedTime ? { publishedTime: input.publishedTime } : {}),
@@ -158,10 +158,10 @@ export function buildOrganizationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'CMSN-HR',
-    legalName: 'CMSN-HR SaaS Platform',
+    name: 'Mono HRM',
+    legalName: 'Mono HRM SaaS Platform',
     url: base,
-    logo: `${base}/icon.svg`,
+    logo: `${base}/images/brand-logo.png`,
     description:
       'Multi-tenant, country-configurable HR, payroll, and offline-first attendance SaaS platform engineered for financial accuracy.',
     contactPoint: [
@@ -184,7 +184,7 @@ export function buildSoftwareApplicationJsonLd(description: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'CMSN-HR',
+    name: 'MONO-HR',
     url: base,
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, iOS, Android',
@@ -197,7 +197,7 @@ export function buildSoftwareApplicationJsonLd(description: string) {
     },
     publisher: {
       '@type': 'Organization',
-      name: 'CMSN-HR',
+      name: 'MONO-HR',
       url: base,
     },
   };

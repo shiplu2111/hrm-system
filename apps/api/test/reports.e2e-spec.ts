@@ -23,7 +23,7 @@ describe('Reports (MODULES.md §38)', () => {
 
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@cmsnbd.com', password: 'password', tenantSubdomain: 'demo' })
+      .send({ email: 'admin@monobd.io', password: 'password', tenantSubdomain: 'demo' })
       .expect(201);
     adminToken = login.body.data.accessToken as string;
 

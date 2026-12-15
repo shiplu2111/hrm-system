@@ -13,21 +13,21 @@ describe('PlatformSupportTicketsService', () => {
 
   const agentActor: PlatformActorContext = {
     id: 'staff-agent-uuid-1',
-    email: 'support.agent@cmsnbd.com',
+    email: 'support.agent@monobd.io',
     roleName: 'Support Agent',
     permissions: [{ module: 'support', action: 'manage' }],
   };
 
   const ownerActor: PlatformActorContext = {
     id: 'owner-uuid-2',
-    email: 'platform.owner@cmsnbd.com',
+    email: 'platform.owner@monobd.io',
     roleName: 'Platform Owner',
     permissions: [{ module: 'platform', action: 'manage' }],
   };
 
   const unauthorizedActor: PlatformActorContext = {
     id: 'unauth-uuid-3',
-    email: 'auditor@cmsnbd.com',
+    email: 'auditor@monobd.io',
     roleName: 'Read-Only Auditor',
     permissions: [{ module: 'audit', action: 'view' }],
   };
@@ -56,8 +56,8 @@ describe('PlatformSupportTicketsService', () => {
         },
         platformUser: {
           findMany: jest.fn().mockResolvedValue([
-            { id: 'staff-agent-uuid-1', email: 'support.agent@cmsnbd.com', firstName: 'Support', lastName: 'Agent' },
-            { id: 'owner-uuid-2', email: 'platform.owner@cmsnbd.com', firstName: 'Platform', lastName: 'Owner' },
+            { id: 'staff-agent-uuid-1', email: 'support.agent@monobd.io', firstName: 'Support', lastName: 'Agent' },
+            { id: 'owner-uuid-2', email: 'platform.owner@monobd.io', firstName: 'Platform', lastName: 'Owner' },
           ]),
           findFirst: jest.fn().mockResolvedValue({ id: 'staff-agent-uuid-1' }),
         },

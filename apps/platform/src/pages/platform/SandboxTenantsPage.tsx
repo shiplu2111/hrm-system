@@ -286,7 +286,7 @@ export function SandboxTenantsPage() {
         template: formData.template,
         durationDays: formData.durationDays,
         demoLeadName: formData.demoLeadName.trim() || 'Solutions Architecture',
-        demoLeadEmail: formData.demoLeadEmail.trim() || 'sales-demo@cmsnbd.com',
+        demoLeadEmail: formData.demoLeadEmail.trim() || 'sales-demo@monobd.io',
         reason: formData.reason.trim(),
       });
       setSandboxes((prev) => [created, ...prev]);
@@ -385,11 +385,10 @@ export function SandboxTenantsPage() {
       {/* Action feedback toast */}
       {actionFeedback && (
         <div
-          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2.5 animate-fade-in shadow-sm ${
-            actionFeedback.tone === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-              : 'bg-rose-500/15 border-rose-500/30 text-rose-800 dark:text-rose-300'
-          }`}
+          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2.5 animate-fade-in shadow-sm ${actionFeedback.tone === 'success'
+            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+            : 'bg-rose-500/15 border-rose-500/30 text-rose-800 dark:text-rose-300'
+            }`}
         >
           {actionFeedback.tone === 'success' ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
@@ -626,12 +625,12 @@ export function SandboxTenantsPage() {
 
                         <div className="flex items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex-wrap">
                           <a
-                            href={`https://${sandbox.subdomain}.cmsnbd.com`}
+                            href={`https://${sandbox.subdomain}.monobd.io`}
                             target="_blank"
                             rel="noreferrer"
                             className="font-mono text-purple-600 dark:text-purple-400 hover:underline inline-flex items-center gap-1"
                           >
-                            https://{sandbox.subdomain}.cmsnbd.com
+                            https://{sandbox.subdomain}.monobd.io
                             <ExternalLink className="h-3 w-3" />
                           </a>
                           <span>·</span>
@@ -694,13 +693,13 @@ export function SandboxTenantsPage() {
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <code className="font-mono text-slate-700 dark:text-slate-300 text-[11px]">
-                          admin@{sandbox.subdomain}.cmsnbd.com
+                          admin@{sandbox.subdomain}.monobd.io
                         </code>
                         <button
                           type="button"
                           onClick={() =>
                             copyToClipboard(
-                              `admin@${sandbox.subdomain}.cmsnbd.com`,
+                              `admin@${sandbox.subdomain}.monobd.io`,
                               `email-${sandbox.id}`,
                             )
                           }
@@ -797,11 +796,10 @@ export function SandboxTenantsPage() {
               ].map((s) => (
                 <div key={s.num} className="space-y-1">
                   <div
-                    className={`h-1.5 rounded-full transition-all ${
-                      createStep >= s.num
-                        ? 'bg-gradient-to-r from-purple-600 to-indigo-600'
-                        : 'bg-slate-200 dark:bg-slate-800'
-                    }`}
+                    className={`h-1.5 rounded-full transition-all ${createStep >= s.num
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600'
+                      : 'bg-slate-200 dark:bg-slate-800'
+                      }`}
                   />
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {s.label}
@@ -847,11 +845,11 @@ export function SandboxTenantsPage() {
                         className="w-full h-11 px-3.5 rounded-l-xl border border-r-0 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono focus:outline-none focus:border-purple-500"
                       />
                       <span className="h-11 px-3 rounded-r-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center">
-                        .cmsnbd.com
+                        .monobd.io
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      Full URL: <span className="font-mono text-purple-600 dark:text-purple-400">https://{formData.subdomain || 'subdomain'}.cmsnbd.com</span>
+                      Full URL: <span className="font-mono text-purple-600 dark:text-purple-400">https://{formData.subdomain || 'subdomain'}.monobd.io</span>
                     </p>
                   </div>
 
@@ -872,11 +870,10 @@ export function SandboxTenantsPage() {
                       {SAMPLE_COUNTRIES.map((c) => (
                         <label
                           key={c.code}
-                          className={`p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
-                            formData.countryCode === c.code
-                              ? 'border-purple-500 bg-purple-500/10 text-purple-900 dark:text-purple-200 font-bold'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
+                          className={`p-3.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${formData.countryCode === c.code
+                            ? 'border-purple-500 bg-purple-500/10 text-purple-900 dark:text-purple-200 font-bold'
+                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <Globe className="h-4 w-4 text-purple-500" />
@@ -917,11 +914,10 @@ export function SandboxTenantsPage() {
                         <div
                           key={tmplKey}
                           onClick={() => setFormData((prev) => ({ ...prev, template: tmplKey }))}
-                          className={`p-4 rounded-2xl border cursor-pointer transition ${
-                            isSelected
-                              ? 'border-purple-500 bg-purple-500/10 shadow-sm'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
+                          className={`p-4 rounded-2xl border cursor-pointer transition ${isSelected
+                            ? 'border-purple-500 bg-purple-500/10 shadow-sm'
+                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1">
@@ -948,11 +944,10 @@ export function SandboxTenantsPage() {
                               </div>
                             </div>
                             <div
-                              className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${
-                                isSelected
-                                  ? 'border-purple-500 bg-purple-500 text-white'
-                                  : 'border-slate-400'
-                              }`}
+                              className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 ${isSelected
+                                ? 'border-purple-500 bg-purple-500 text-white'
+                                : 'border-slate-400'
+                                }`}
                             >
                               {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                             </div>
@@ -988,7 +983,7 @@ export function SandboxTenantsPage() {
                       </label>
                       <input
                         type="email"
-                        placeholder="maya.lin@cmsnbd.com"
+                        placeholder="maya.lin@monobd.io"
                         value={formData.demoLeadEmail}
                         onChange={(e) =>
                           setFormData((prev) => ({ ...prev, demoLeadEmail: e.target.value }))
@@ -1012,11 +1007,10 @@ export function SandboxTenantsPage() {
                           key={item.days}
                           type="button"
                           onClick={() => setFormData((prev) => ({ ...prev, durationDays: item.days }))}
-                          className={`h-9 px-3 rounded-xl border text-xs font-bold transition ${
-                            formData.durationDays === item.days
-                              ? 'border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'
-                          }`}
+                          className={`h-9 px-3 rounded-xl border text-xs font-bold transition ${formData.durationDays === item.days
+                            ? 'border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300'
+                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'
+                            }`}
                         >
                           {item.label}
                         </button>
@@ -1045,7 +1039,7 @@ export function SandboxTenantsPage() {
                       <span className="text-emerald-500 font-mono font-bold">$0 MRR (Non-Billable)</span>
                     </div>
                     <div className="text-slate-500 text-[11px]">
-                      Template: {TEMPLATE_META[formData.template].name} · Country: {formData.countryCode} · Subdomain: {formData.subdomain}.cmsnbd.com
+                      Template: {TEMPLATE_META[formData.template].name} · Country: {formData.countryCode} · Subdomain: {formData.subdomain}.monobd.io
                     </div>
                   </div>
                 </div>
@@ -1125,7 +1119,7 @@ export function SandboxTenantsPage() {
             <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 text-xs text-purple-900 dark:text-purple-200 space-y-1">
               <div className="font-bold">Target Workspace: {activeSandbox.name}</div>
               <div className="font-mono text-[11px] text-purple-700 dark:text-purple-300">
-                https://{activeSandbox.subdomain}.cmsnbd.com
+                https://{activeSandbox.subdomain}.monobd.io
               </div>
             </div>
 
@@ -1198,7 +1192,7 @@ export function SandboxTenantsPage() {
             <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-900 dark:text-rose-200 space-y-1">
               <div className="font-bold">Target Workspace: {activeSandbox.name}</div>
               <div className="font-mono text-[11px] text-rose-700 dark:text-rose-300">
-                {activeSandbox.subdomain}.cmsnbd.com
+                {activeSandbox.subdomain}.monobd.io
               </div>
             </div>
 

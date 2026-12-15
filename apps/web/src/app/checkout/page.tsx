@@ -8,7 +8,7 @@ import { getPlan, isBillingCycle, isCurrency } from '@/lib/plans';
 
 export const metadata: Metadata = {
   title: 'Checkout',
-  description: 'Order your CMSN-HR plan.',
+  description: 'Order your MONO-HR plan.',
   robots: { index: false },
 };
 

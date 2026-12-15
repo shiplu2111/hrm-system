@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 export class LoginDto {
-  @ApiProperty({ example: 'admin@cmsnbd.com' })
+  @ApiProperty({ example: 'admin@monobd.io' })
   @IsEmail()
   email!: string;
 
@@ -73,7 +73,7 @@ export class AuthUserDto {
   @ApiProperty()
   id!: string;
 
-  @ApiProperty({ example: 'admin@cmsnbd.com' })
+  @ApiProperty({ example: 'admin@monobd.io' })
   email!: string;
 
   @ApiProperty({ nullable: true })
@@ -162,7 +162,7 @@ export class TenantMembershipDto {
 }
 
 export class ForgotPasswordDto {
-  @ApiProperty({ example: 'admin@cmsnbd.com' })
+  @ApiProperty({ example: 'admin@monobd.io' })
   @IsEmail()
   email!: string;
 
@@ -193,7 +193,7 @@ export class ResetPasswordDto {
   @IsString()
   token?: string;
 
-  @ApiPropertyOptional({ example: 'admin@cmsnbd.com' })
+  @ApiPropertyOptional({ example: 'admin@monobd.io' })
   @IsOptional()
   @IsEmail()
   email?: string;

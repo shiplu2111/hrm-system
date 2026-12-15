@@ -9,8 +9,8 @@ export interface CookieConsentState {
   updatedAt: string | null;
 }
 
-export const CONSENT_STORAGE_KEY = 'cmsn_cookie_consent_v1';
-export const CONSENT_COOKIE_NAME = 'cmsn_cookie_consent';
+export const CONSENT_STORAGE_KEY = 'MONO_cookie_consent_v1';
+export const CONSENT_COOKIE_NAME = 'MONO_cookie_consent';
 export const CURRENT_COOKIE_POLICY_VERSION = '2026-11';
 
 export const DEFAULT_COOKIE_CONSENT: CookieConsentState = {

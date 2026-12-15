@@ -22,11 +22,11 @@ function assertEqual<T>(actual: T, expected: T, message?: string) {
 console.log('--- Running RichTextEditor Utility Tests ---');
 
 // 1. Link URL validation
-assertEqual(validateCmsLinkInput('https://cmsnbd.com/pricing').valid, true);
+assertEqual(validateCmsLinkInput('https://monobd.io/pricing').valid, true);
 assertEqual(validateCmsLinkInput('http://example.com').valid, true);
 assertEqual(validateCmsLinkInput('/features#payroll').valid, true);
 assertEqual(validateCmsLinkInput('#faq').valid, true);
-assertEqual(validateCmsLinkInput('mailto:sales@cmsnbd.com').valid, true);
+assertEqual(validateCmsLinkInput('mailto:sales@monobd.io').valid, true);
 
 assertEqual(validateCmsLinkInput('').valid, false);
 assertEqual(validateCmsLinkInput('javascript:alert(1)').valid, false);
@@ -45,7 +45,7 @@ const wordHtml = `
     <span style="mso-spacerun:yes">&nbsp;&nbsp;</span>Formatted <b style="mso-bidi-font-weight:normal">bold</b>,
     <u style="text-decoration:underline">underlined</u>, and
     <a href="javascript:alert(1)" style="color:blue">bad link</a> or
-    <a href="https://cmsnbd.com/docs" target="_blank" style="color:green">docs</a>.
+    <a href="https://monobd.io/docs" target="_blank" style="color:green">docs</a>.
   </p>
   <p class="MsoListParagraph" style="margin-left:36pt"><span>·&nbsp;&nbsp;</span>First bullet</p>
   <p class="MsoListParagraph" style="margin-left:36pt"><span>·&nbsp;&nbsp;</span>Second bullet</p>
@@ -67,7 +67,7 @@ assert(cleanedWord.includes('<b>bold</b>'), 'Must preserve bold');
 assert(cleanedWord.includes('<u>underlined</u>'), 'Must preserve underline');
 assert(cleanedWord.includes('<ul><li>First bullet</li><li>Second bullet</li></ul>'), 'Must normalize Word list paragraphs');
 assert(
-  cleanedWord.includes('<a href="https://cmsnbd.com/docs" rel="noopener noreferrer" target="_blank">docs</a>'),
+  cleanedWord.includes('<a href="https://monobd.io/docs" rel="noopener noreferrer" target="_blank">docs</a>'),
   'Must force rel=noopener noreferrer on safe links',
 );
 assert(

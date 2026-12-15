@@ -44,7 +44,7 @@ const TENANT_BRANDS: TenantBrand[] = [
   { id: 'techflow', name: 'TechFlow Labs', subdomain: 'techflow', initials: 'TF', logoClass: 'from-emerald-600 to-teal-400', accentLabel: 'Emerald' },
   { id: 'globex', name: 'Globex Industries', subdomain: 'globex', initials: 'GI', logoClass: 'from-amber-600 to-orange-500', accentLabel: 'Amber' },
 ];
-const PLATFORM = 'CMSN-HR';
+const PLATFORM = 'MONO-HR';
 const DEMO_EMAIL = 'sarah.chen@acme.com';
 
 /* ─────────────────────────────────────────────
@@ -64,11 +64,10 @@ function AuthShell({
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className={`min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-8 ${
-      platformAdmin
-        ? 'bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900'
-        : 'bg-gradient-to-br from-slate-100 via-blue-50/40 to-indigo-100/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30'
-    }`}>
+    <div className={`min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-8 ${platformAdmin
+      ? 'bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900'
+      : 'bg-gradient-to-br from-slate-100 via-blue-50/40 to-indigo-100/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30'
+      }`}>
       {/* Subtle brand grid pattern */}
       <div
         className="absolute inset-0 pointer-events-none opacity-30 dark:opacity-10"
@@ -114,11 +113,10 @@ function AuthShell({
         </div>
 
         {/* Card body */}
-        <div className={`backdrop-blur-xl rounded-3xl border shadow-2xl overflow-hidden ${
-          platformAdmin
-            ? 'bg-slate-950/90 border-indigo-400/20 shadow-black/50'
-            : 'bg-white/80 dark:bg-slate-900/80 border-white/60 dark:border-slate-700/60 shadow-slate-900/10 dark:shadow-black/40'
-        }`}>
+        <div className={`backdrop-blur-xl rounded-3xl border shadow-2xl overflow-hidden ${platformAdmin
+          ? 'bg-slate-950/90 border-indigo-400/20 shadow-black/50'
+          : 'bg-white/80 dark:bg-slate-900/80 border-white/60 dark:border-slate-700/60 shadow-slate-900/10 dark:shadow-black/40'
+          }`}>
           {children}
         </div>
 
@@ -298,11 +296,10 @@ function LoginView({
               key={brand.id}
               type="button"
               onClick={() => onTenantChange(brand)}
-              className={`rounded-xl border p-2 text-left transition-all ${
-                tenant.id === brand.id
-                  ? 'border-accent-500 ring-2 ring-accent-500/15 bg-accent-50/70 dark:bg-accent-950/30'
-                  : 'border-[rgb(var(--border-base))] hover:border-[rgb(var(--border-strong))]'
-              }`}
+              className={`rounded-xl border p-2 text-left transition-all ${tenant.id === brand.id
+                ? 'border-accent-500 ring-2 ring-accent-500/15 bg-accent-50/70 dark:bg-accent-950/30'
+                : 'border-[rgb(var(--border-base))] hover:border-[rgb(var(--border-strong))]'
+                }`}
             >
               <div className={`h-7 w-7 rounded-lg bg-gradient-to-tr ${brand.logoClass} text-white flex items-center justify-center text-[9px] font-extrabold mb-1.5`}>
                 {brand.initials}
@@ -321,7 +318,7 @@ function LoginView({
         </div>
         <div className="text-xs text-secondary">
           Signing in to <span className="font-bold text-primary">{tenant.name}</span>
-          <span className="text-muted ml-1 font-mono">({tenant.subdomain}.cmsnbd.com)</span>
+          <span className="text-muted ml-1 font-mono">({tenant.subdomain}.monobd.io)</span>
         </div>
       </div>
 
@@ -1339,7 +1336,7 @@ function PlatformLoginView({
         </button>
       </div>
       <h2 className="text-2xl font-extrabold text-white">Secure console access</h2>
-      <p className="text-sm text-slate-400 mt-1 mb-6">Restricted to authorized CMSN-HR platform operators.</p>
+      <p className="text-sm text-slate-400 mt-1 mb-6">Restricted to authorized MONO-HR platform operators.</p>
 
       <div className="flex items-start gap-2.5 p-3 rounded-xl bg-orange-500/10 border border-orange-400/20 text-orange-200 text-xs mb-5">
         <Shield className="h-4 w-4 shrink-0 mt-0.5" />
@@ -1354,7 +1351,7 @@ function PlatformLoginView({
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="admin@cmsnbd.com"
+            placeholder="admin@monobd.io"
             className="w-full h-11 px-4 rounded-xl border border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
@@ -1387,18 +1384,18 @@ export function AuthPage({ initialView = 'login', onSuccess }: AuthPageProps) {
   // Map each view to its content component
   const renderView = () => {
     switch (view) {
-      case 'login':           return <LoginView onNavigate={navigate} tenant={tenant} onTenantChange={setTenant} />;
-      case 'login-mobile':    return <LoginMobileView onNavigate={navigate} />;
-      case 'two-factor':      return <TwoFactorView onNavigate={navigate} />;
+      case 'login': return <LoginView onNavigate={navigate} tenant={tenant} onTenantChange={setTenant} />;
+      case 'login-mobile': return <LoginMobileView onNavigate={navigate} />;
+      case 'two-factor': return <TwoFactorView onNavigate={navigate} />;
       case 'forgot-password': return <ForgotPasswordView onNavigate={navigate} />;
-      case 'reset-password':  return <ResetPasswordView onNavigate={navigate} />;
-      case 'pin-setup':       return <PinSetupView onNavigate={navigate} />;
-      case 'pin-login':       return <PinLoginView onNavigate={navigate} />;
-      case 'lock-screen':     return <LockScreenView onNavigate={navigate} />;
+      case 'reset-password': return <ResetPasswordView onNavigate={navigate} />;
+      case 'pin-setup': return <PinSetupView onNavigate={navigate} />;
+      case 'pin-login': return <PinLoginView onNavigate={navigate} />;
+      case 'lock-screen': return <LockScreenView onNavigate={navigate} />;
       case 'account-disabled': return <AccountDisabledView onNavigate={navigate} />;
-      case 'account-locked':  return <AccountLockedView onNavigate={navigate} />;
+      case 'account-locked': return <AccountLockedView onNavigate={navigate} />;
       case 'choose-workspace': return <ChooseWorkspaceView tenant={tenant} onSuccess={onSuccess} />;
-      case 'platform-login':  return <PlatformLoginView onNavigate={navigate} onSuccess={onSuccess} />;
+      case 'platform-login': return <PlatformLoginView onNavigate={navigate} onSuccess={onSuccess} />;
     }
   };
 
@@ -1432,7 +1429,7 @@ export function AuthPage({ initialView = 'login', onSuccess }: AuthPageProps) {
               className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${view === v
                 ? 'bg-accent-600 text-white shadow-sm'
                 : 'bg-[rgb(var(--bg-muted))] text-secondary hover:text-primary'
-              }`}
+                }`}
             >
               {label}
             </button>

@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { createTranslator, DEFAULT_LOCALE, getDictionary } from '../i18n';
 
-export const alt = 'CMSN-HR — Global HR, Multi-Country Payroll & Attendance Platform';
+export const alt = 'MONO-HR — Global HR, Multi-Country Payroll & Attendance Platform';
 export const size = {
   width: 1200,
   height: 630,
@@ -106,7 +106,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>Deterministic Payroll • Offline Attendance • Country Rules</span>
-          <span style={{ color: '#60a5fa', fontWeight: 600 }}>cmsn-hr.com</span>
+          <span style={{ color: '#60a5fa', fontWeight: 600 }}>MONO-hr.com</span>
         </div>
       </div>
     ),

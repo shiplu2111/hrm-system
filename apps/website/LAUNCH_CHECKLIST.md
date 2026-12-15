@@ -1,4 +1,4 @@
-# CMSN-HR Public Website — Pre-Launch & Go-Live Checklist
+# MONO-HR Public Website — Pre-Launch & Go-Live Checklist
 
 **Target Environment**: Production (`NEXT_PUBLIC_APP_ENV=production`, `SITE_IS_STAGING=false`)
 **Staging Verification Baseline**: Verified pre-launch on `2026-11-26` (all 24 Playwright E2E desktop/phone × EN/BN journeys passing, Content Truth Audit complete, security/SEO/perf budgets green).

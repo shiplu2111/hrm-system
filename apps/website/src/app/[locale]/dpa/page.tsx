@@ -70,7 +70,7 @@ export default async function DpaPage({
       <div className="flex flex-wrap items-center gap-3 shrink-0">
         <a
           href={pdfHref}
-          download={dpaMeta?.filename || 'CMSN-HR-DPA-2026-11.pdf'}
+          download={dpaMeta?.filename || 'MONO-HR-DPA-2026-11.pdf'}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="dpa-pdf-download-btn"

@@ -38,11 +38,11 @@ interface TenantIsolation {
 }
 
 const tenants: TenantIsolation[] = [
-  { id: 'tn_acme_8f21', name: 'Acme Corporation', initials: 'AC', schema: 'tenant_acme_prod', bucket: 'cmsn-tenant-acme-us-east-1', region: 'US East · N. Virginia', kmsKey: 'kms/tenant/acme/7ad2', securityGroup: 'sg-acme-01f8c2', backupStatus: 'Healthy', backupTime: 'Today, 04:12 UTC', restorePoint: 'Aug 25, 2026 · 04:12 UTC' },
-  { id: 'tn_techflow_49aa', name: 'TechFlow Labs', initials: 'TL', schema: 'tenant_techflow_prod', bucket: 'cmsn-tenant-techflow-ap-se-1', region: 'AP Southeast · Singapore', kmsKey: 'kms/tenant/techflow/38cc', securityGroup: 'sg-tech-490ab1', backupStatus: 'Healthy', backupTime: 'Today, 03:48 UTC', restorePoint: 'Aug 25, 2026 · 03:48 UTC' },
-  { id: 'tn_globex_019d', name: 'Globex Industries', initials: 'GI', schema: 'tenant_globex_prod', bucket: 'cmsn-tenant-globex-eu-central-1', region: 'EU Central · Frankfurt', kmsKey: 'kms/tenant/globex/b711', securityGroup: 'sg-glob-992be0', backupStatus: 'Delayed', backupTime: 'Yesterday, 22:06 UTC', restorePoint: 'Aug 24, 2026 · 22:06 UTC' },
-  { id: 'tn_northstar_72c1', name: 'Northstar Retail', initials: 'NR', schema: 'tenant_northstar_prod', bucket: 'cmsn-tenant-northstar-eu-west-2', region: 'EU West · London', kmsKey: 'kms/tenant/northstar/e310', securityGroup: 'sg-north-82c941', backupStatus: 'Running', backupTime: 'In progress · 82%', restorePoint: 'Aug 24, 2026 · 04:02 UTC' },
-  { id: 'tn_vertex_18d4', name: 'Vertex Health', initials: 'VH', schema: 'tenant_vertex_trial', bucket: 'cmsn-tenant-vertex-ap-se-2', region: 'AP Southeast · Sydney', kmsKey: 'kms/tenant/vertex/c501', securityGroup: 'sg-vertex-166fa8', backupStatus: 'Healthy', backupTime: 'Today, 04:30 UTC', restorePoint: 'Aug 25, 2026 · 04:30 UTC' },
+  { id: 'tn_acme_8f21', name: 'Acme Corporation', initials: 'AC', schema: 'tenant_acme_prod', bucket: 'MONO-tenant-acme-us-east-1', region: 'US East · N. Virginia', kmsKey: 'kms/tenant/acme/7ad2', securityGroup: 'sg-acme-01f8c2', backupStatus: 'Healthy', backupTime: 'Today, 04:12 UTC', restorePoint: 'Aug 25, 2026 · 04:12 UTC' },
+  { id: 'tn_techflow_49aa', name: 'TechFlow Labs', initials: 'TL', schema: 'tenant_techflow_prod', bucket: 'MONO-tenant-techflow-ap-se-1', region: 'AP Southeast · Singapore', kmsKey: 'kms/tenant/techflow/38cc', securityGroup: 'sg-tech-490ab1', backupStatus: 'Healthy', backupTime: 'Today, 03:48 UTC', restorePoint: 'Aug 25, 2026 · 03:48 UTC' },
+  { id: 'tn_globex_019d', name: 'Globex Industries', initials: 'GI', schema: 'tenant_globex_prod', bucket: 'MONO-tenant-globex-eu-central-1', region: 'EU Central · Frankfurt', kmsKey: 'kms/tenant/globex/b711', securityGroup: 'sg-glob-992be0', backupStatus: 'Delayed', backupTime: 'Yesterday, 22:06 UTC', restorePoint: 'Aug 24, 2026 · 22:06 UTC' },
+  { id: 'tn_northstar_72c1', name: 'Northstar Retail', initials: 'NR', schema: 'tenant_northstar_prod', bucket: 'MONO-tenant-northstar-eu-west-2', region: 'EU West · London', kmsKey: 'kms/tenant/northstar/e310', securityGroup: 'sg-north-82c941', backupStatus: 'Running', backupTime: 'In progress · 82%', restorePoint: 'Aug 24, 2026 · 04:02 UTC' },
+  { id: 'tn_vertex_18d4', name: 'Vertex Health', initials: 'VH', schema: 'tenant_vertex_trial', bucket: 'MONO-tenant-vertex-ap-se-2', region: 'AP Southeast · Sydney', kmsKey: 'kms/tenant/vertex/c501', securityGroup: 'sg-vertex-166fa8', backupStatus: 'Healthy', backupTime: 'Today, 04:30 UTC', restorePoint: 'Aug 25, 2026 · 04:30 UTC' },
 ];
 
 const moduleDefaults = [
@@ -146,7 +146,7 @@ export function TenantIsolationPage() {
                 </span>
               </div>
               <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span>Infrastructure & isolation metrics filtered to {selectedTenant.subdomain}.cmsnbd.com</span>
+                <span>Infrastructure & isolation metrics filtered to {selectedTenant.subdomain}.monobd.io</span>
                 <span>·</span>
                 <span className="text-amber-300 font-medium">Business payroll/employee data strictly isolated</span>
               </div>

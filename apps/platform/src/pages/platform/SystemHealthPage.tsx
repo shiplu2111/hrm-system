@@ -162,8 +162,8 @@ function Sparkline({
     status === 'healthy' || status === 'Operational' || status === 'connected'
       ? '#10b981'
       : status === 'degraded' || status === 'Degraded' || status === 'congested'
-      ? '#f59e0b'
-      : '#f43f5e';
+        ? '#f59e0b'
+        : '#f43f5e';
 
   return (
     <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-7 w-full overflow-visible">
@@ -454,17 +454,17 @@ export function SystemHealthPage() {
   const overallBanner =
     activeIncidents.length > 0
       ? {
-          status: 'incident',
-          title: `${activeIncidents.length} Platform Incident${activeIncidents.length > 1 ? 's' : ''} in Progress`,
-          subtext: activeIncidents.map((i) => i.title).join(' · '),
-        }
+        status: 'incident',
+        title: `${activeIncidents.length} Platform Incident${activeIncidents.length > 1 ? 's' : ''} in Progress`,
+        subtext: activeIncidents.map((i) => i.title).join(' · '),
+      }
       : liveHealth?.status === 'degraded'
-      ? {
+        ? {
           status: 'degraded',
           title: 'System Partially Degraded',
           subtext: 'Some service queues or notification providers are experiencing elevated response latencies.',
         }
-      : {
+        : {
           status: 'operational',
           title: 'All Systems Fully Operational',
           subtext: 'API gateway, databases, caching, queues, storage, and notification channels operating normally.',
@@ -568,11 +568,10 @@ export function SystemHealthPage() {
         <button
           type="button"
           onClick={() => setActiveTab('health')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'health'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 ${activeTab === 'health'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <Activity className="h-4 w-4" />
           <span>System Health & Live Telemetry</span>
@@ -589,11 +588,10 @@ export function SystemHealthPage() {
             setActiveTab('usage');
             loadUsageData();
           }}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 ${
-            activeTab === 'usage'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 ${activeTab === 'usage'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <BarChart3 className="h-4 w-4" />
           <span>Tenant Usage Metering (usage_daily)</span>
@@ -804,9 +802,8 @@ export function SystemHealthPage() {
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-950/50 rounded-lg p-2">
                           <div className="text-[10px] uppercase tracking-wider text-slate-400">Failed Jobs</div>
-                          <div className={`text-base font-extrabold font-mono mt-0.5 ${
-                            (liveHealth?.queues.totalFailedJobs ?? 0) > 0 ? 'text-rose-500' : 'text-slate-800 dark:text-slate-200'
-                          }`}>
+                          <div className={`text-base font-extrabold font-mono mt-0.5 ${(liveHealth?.queues.totalFailedJobs ?? 0) > 0 ? 'text-rose-500' : 'text-slate-800 dark:text-slate-200'
+                            }`}>
                             {liveHealth?.queues.totalFailedJobs ?? 0}
                           </div>
                         </div>
@@ -950,22 +947,20 @@ export function SystemHealthPage() {
                   <button
                     type="button"
                     onClick={() => setTrendView('latency')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      trendView === 'latency'
-                        ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${trendView === 'latency'
+                      ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                      }`}
                   >
                     Latency Percentiles (Avg / P95 / P99)
                   </button>
                   <button
                     type="button"
                     onClick={() => setTrendView('errors')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                      trendView === 'errors'
-                        ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${trendView === 'errors'
+                      ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                      }`}
                   >
                     5xx / 4xx Error Rate Trends
                   </button>
@@ -978,11 +973,10 @@ export function SystemHealthPage() {
                       key={r}
                       type="button"
                       onClick={() => setTrendRange(r)}
-                      className={`px-2.5 py-1 rounded-lg font-medium transition ${
-                        trendRange === r
-                          ? 'bg-indigo-600 text-white font-bold'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg font-medium transition ${trendRange === r
+                        ? 'bg-indigo-600 text-white font-bold'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                        }`}
                     >
                       {r}
                     </button>
@@ -1273,11 +1267,10 @@ export function SystemHealthPage() {
                     <div
                       key={incident.id}
                       data-testid={`platform-incident-card-${incident.incidentNumber}`}
-                      className={`border rounded-xl p-4 transition-all ${
-                        incident.status !== 'resolved'
-                          ? 'border-rose-300 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/20'
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900/60'
-                      }`}
+                      className={`border rounded-xl p-4 transition-all ${incident.status !== 'resolved'
+                        ? 'border-rose-300 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/20'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900/60'
+                        }`}
                     >
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div className="space-y-1">
@@ -1302,11 +1295,10 @@ export function SystemHealthPage() {
                               {incident.subsystem}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                incident.isPublic !== false
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                  : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                              }`}
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${incident.isPublic !== false
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                }`}
                             >
                               {incident.isPublic !== false ? 'Public on /status' : 'Internal Only'}
                             </span>
@@ -1498,7 +1490,7 @@ export function SystemHealthPage() {
                       <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
                         <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                           <div>{r.tenantName}</div>
-                          <div className="text-[11px] text-slate-400 font-mono">{r.tenantSubdomain}.cmsnbd.com</div>
+                          <div className="text-[11px] text-slate-400 font-mono">{r.tenantSubdomain}.monobd.io</div>
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-500">{r.date}</td>
                         <td className="px-4 py-3 font-mono font-bold text-slate-800 dark:text-slate-200">{r.activeEmployees}</td>

@@ -2,9 +2,9 @@ export const leadsEn = {
   demo: {
     metaTitle: 'Book a Demo',
     metaDescription:
-      'Request a tailored product walkthrough of CMSN-HR payroll rules, offline attendance capture, leave policies, and security controls.',
+      'Request a tailored product walkthrough of MONO-HR payroll rules, offline attendance capture, leave policies, and security controls.',
     eyebrow: 'Guided Walkthrough',
-    title: 'See how CMSN-HR handles your payroll and workforce rules',
+    title: 'See how MONO-HR handles your payroll and workforce rules',
     subtitle:
       'Tell us about your team size, operating country, and priorities so our team can tailor a focused walkthrough.',
     highlights: [
@@ -48,7 +48,7 @@ export const leadsEn = {
       captchaPlaceholder: 'Enter the answer',
       captchaLoading: 'Loading verification check...',
       captchaLoadError: 'Unable to load verification check. Retry below.',
-      privacyConsentPrefix: 'I agree that CMSN-HR may process these details to respond to my inquiry per the',
+      privacyConsentPrefix: 'I agree that MONO-HR may process these details to respond to my inquiry per the',
       privacyLinkLabel: 'Privacy Policy',
       marketingConsentLabel:
         'Include page referral / UTM campaign attribution with this request (optional)',
@@ -72,7 +72,7 @@ export const leadsEn = {
     },
     thankYou: {
       metaTitle: 'Demo Request Received',
-      metaDescription: 'Thank you for requesting a CMSN-HR product walkthrough.',
+      metaDescription: 'Thank you for requesting a MONO-HR product walkthrough.',
       badge: 'Request Received',
       title: 'Thank you for requesting a demo',
       bodyWithCompany:
@@ -92,7 +92,7 @@ export const leadsEn = {
   contact: {
     metaTitle: 'Contact Us & Sales',
     metaDescription:
-      'Get in touch with the CMSN-HR sales, partnership, or general inquiries team—or find fast self-serve and in-app support for existing customers.',
+      'Get in touch with the MONO-HR sales, partnership, or general inquiries team—or find fast self-serve and in-app support for existing customers.',
     eyebrow: 'Get in Touch',
     title: 'How can we help your team?',
     subtitle:
@@ -147,7 +147,7 @@ export const leadsEn = {
         'Share your team size, primary operating country, and rollout goals for a tailored commercial conversation.',
       partnershipHeading: 'Partnership & Integration Inquiry',
       partnershipSubtitle:
-        'Tell us about your organization and how you would like to partner or integrate with CMSN-HR.',
+        'Tell us about your organization and how you would like to partner or integrate with MONO-HR.',
       otherHeading: 'General Inquiry',
       otherSubtitle:
         'Send a note regarding careers, procurement, press, or any topic not covered above.',
@@ -194,7 +194,7 @@ export const leadsEn = {
       captchaLoading: 'Loading verification check...',
       captchaLoadError: 'Unable to load verification check. Retry below.',
       privacyConsentPrefix:
-        'I agree that CMSN-HR may process these details to respond to my inquiry per the',
+        'I agree that MONO-HR may process these details to respond to my inquiry per the',
       privacyLinkLabel: 'Privacy Policy',
       marketingConsentLabel:
         'Include page referral / UTM campaign attribution with this request (optional)',
@@ -220,7 +220,7 @@ export const leadsEn = {
     confirmation: {
       badge: 'Message Received',
       salesTitle: 'Your sales inquiry is with our team',
-      defaultTitle: 'Thank you for contacting CMSN-HR',
+      defaultTitle: 'Thank you for contacting MONO-HR',
       body: 'We sent a confirmation email with your reference details and routed your inquiry to the appropriate team.',
       bookDemoCta: 'Prefer a guided walkthrough? Book a Demo',
       anotherInquiryCta: 'Send another inquiry',

@@ -10,28 +10,28 @@ describe('PlatformQueuesService', () => {
 
   const ownerActor: ActorContext = {
     id: 'owner-uuid-1',
-    email: 'platform.owner@cmsnbd.com',
+    email: 'platform.owner@monobd.io',
     roleName: 'Platform Owner',
     permissions: [{ module: 'platform', action: 'manage' }],
   };
 
   const adminActor: ActorContext = {
     id: 'admin-uuid-2',
-    email: 'platform.admin@cmsnbd.com',
+    email: 'platform.admin@monobd.io',
     roleName: 'Platform Admin',
     permissions: [{ module: 'platform', action: 'manage' }],
   };
 
   const billingActor: ActorContext = {
     id: 'billing-uuid-3',
-    email: 'billing@cmsnbd.com',
+    email: 'billing@monobd.io',
     roleName: 'Billing Admin',
     permissions: [{ module: 'billing', action: 'manage' }],
   };
 
   const supportActor: ActorContext = {
     id: 'support-uuid-4',
-    email: 'support@cmsnbd.com',
+    email: 'support@monobd.io',
     roleName: 'Support Agent',
     permissions: [{ module: 'support', action: 'view' }],
   };
@@ -72,7 +72,7 @@ describe('PlatformQueuesService', () => {
       expect(() =>
         service.assertPlatformAdminAccess({
           id: 'custom-staff',
-          email: 'custom@cmsnbd.com',
+          email: 'custom@monobd.io',
           roleName: 'Custom SRE',
           permissions: [{ module: 'platform', action: 'manage' }],
         }),

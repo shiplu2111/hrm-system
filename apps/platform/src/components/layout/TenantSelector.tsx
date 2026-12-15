@@ -107,18 +107,16 @@ export function TenantSelector() {
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`h-9 px-3 rounded-xl border flex items-center gap-2.5 text-xs font-medium transition-all select-none ${
-            selectedTenant
-              ? 'bg-amber-950/40 border-amber-500/50 text-amber-200 hover:border-amber-400 shadow-sm shadow-amber-950/30'
-              : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
-          }`}
+          className={`h-9 px-3 rounded-xl border flex items-center gap-2.5 text-xs font-medium transition-all select-none ${selectedTenant
+            ? 'bg-amber-950/40 border-amber-500/50 text-amber-200 hover:border-amber-400 shadow-sm shadow-amber-950/30'
+            : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+            }`}
           title="Filter platform views by tenant context"
         >
           <div className="flex items-center gap-2">
             <Building2
-              className={`h-3.5 w-3.5 shrink-0 ${
-                selectedTenant ? 'text-amber-400' : 'text-slate-400'
-              }`}
+              className={`h-3.5 w-3.5 shrink-0 ${selectedTenant ? 'text-amber-400' : 'text-slate-400'
+                }`}
             />
             <span className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
               Tenant:
@@ -147,9 +145,8 @@ export function TenantSelector() {
           )}
 
           <ChevronDown
-            className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
+            className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+              }`}
           />
         </button>
 
@@ -224,11 +221,10 @@ export function TenantSelector() {
                 setSelectedTenant(null);
                 setIsOpen(false);
               }}
-              className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${
-                !selectedTenant
-                  ? 'bg-amber-500/15 border border-amber-500/30 text-amber-200'
-                  : 'hover:bg-slate-800/60 text-slate-300'
-              }`}
+              className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${!selectedTenant
+                ? 'bg-amber-500/15 border border-amber-500/30 text-amber-200'
+                : 'hover:bg-slate-800/60 text-slate-300'
+                }`}
             >
               <div className="flex items-center gap-2.5">
                 <div className="h-7 w-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400">
@@ -262,11 +258,10 @@ export function TenantSelector() {
                       setSelectedTenant(t);
                       setIsOpen(false);
                     }}
-                    className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${
-                      isSelected
-                        ? 'bg-amber-500/15 border border-amber-500/30 text-white'
-                        : 'hover:bg-slate-800/60 text-slate-200'
-                    }`}
+                    className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${isSelected
+                      ? 'bg-amber-500/15 border border-amber-500/30 text-white'
+                      : 'hover:bg-slate-800/60 text-slate-200'
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="h-7 w-7 rounded-lg bg-slate-800 text-amber-400 font-bold flex items-center justify-center text-[10px] shrink-0">
@@ -289,7 +284,7 @@ export function TenantSelector() {
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono">{t.subdomain}.cmsnbd.com</span>
+                          <span className="font-mono">{t.subdomain}.monobd.io</span>
                           <span>·</span>
                           <span
                             className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] border ${statusPillClass(

@@ -85,19 +85,19 @@ describe('RuleVersionsService', () => {
               id: 'compliance-admin-id',
               firstName: 'Compliance',
               lastName: 'Admin',
-              email: 'compliance.admin@cmsnbd.com',
+              email: 'compliance.admin@monobd.io',
             },
             {
               id: 'platform-owner-id',
               firstName: 'Platform',
               lastName: 'Owner',
-              email: 'platform.owner@cmsnbd.com',
+              email: 'platform.owner@monobd.io',
             },
             {
               id: 'platform-admin-id',
               firstName: 'Platform',
               lastName: 'Admin',
-              email: 'platform.admin@cmsnbd.com',
+              email: 'platform.admin@monobd.io',
             },
           ]),
         },
@@ -1785,21 +1785,21 @@ describe('RuleVersionsService', () => {
   describe('Publish Approval Workflow & Backdated Confirmation (RULES.md §3)', () => {
     const complianceAdminActor = {
       id: 'compliance-admin-id',
-      email: 'compliance.admin@cmsnbd.com',
+      email: 'compliance.admin@monobd.io',
       roleName: 'Compliance Admin',
       permissions: ['compliance:rules'],
     };
 
     const platformOwnerActor = {
       id: 'platform-owner-id',
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       roleName: 'Platform Owner',
       permissions: ['platform:rules:approve'],
     };
 
     const platformAdminActor = {
       id: 'platform-admin-id',
-      email: 'platform.admin@cmsnbd.com',
+      email: 'platform.admin@monobd.io',
       roleName: 'Platform Admin',
       permissions: ['platform:rules:approve'],
     };
@@ -1905,7 +1905,7 @@ describe('RuleVersionsService', () => {
       it('should reject approval when actor role is not Platform Owner or Platform Admin', async () => {
         const auditorActor = {
           id: 'auditor-user-id',
-          email: 'auditor@cmsnbd.com',
+          email: 'auditor@monobd.io',
           roleName: 'Compliance Admin', // Not Platform Owner or Platform Admin
           permissions: ['compliance:rules'],
         };

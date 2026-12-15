@@ -279,7 +279,7 @@ export class PlatformStaffService implements OnModuleInit {
         OR: [
           { id: DEMO_PLATFORM_OWNER.id },
           { email: ownerEmail },
-          { email: 'platform.owner@cmsnbd.com' },
+          { email: 'platform.owner@monobd.io' },
           { roleId: ownerRole.id },
         ],
       },
@@ -302,7 +302,7 @@ export class PlatformStaffService implements OnModuleInit {
           totpEnabled: true,
         },
       });
-    } else if (existingOwner.email === 'platform.owner@cmsnbd.com') {
+    } else if (existingOwner.email === 'platform.owner@monobd.io') {
       const targetEmailTaken = await this.prisma.unscoped.platformUser.findUnique({
         where: { email: ownerEmail },
       });
@@ -325,9 +325,9 @@ export class PlatformStaffService implements OnModuleInit {
     });
     if (complianceRole) {
       await this.prisma.unscoped.platformUser.upsert({
-        where: { email: 'compliance.admin@cmsnbd.com' },
+        where: { email: 'compliance.admin@monobd.io' },
         create: {
-          email: 'compliance.admin@cmsnbd.com',
+          email: 'compliance.admin@monobd.io',
           passwordHash,
           firstName: 'Compliance',
           lastName: 'Admin',
@@ -346,9 +346,9 @@ export class PlatformStaffService implements OnModuleInit {
     });
     if (adminRole) {
       await this.prisma.unscoped.platformUser.upsert({
-        where: { email: 'platform.admin@cmsnbd.com' },
+        where: { email: 'platform.admin@monobd.io' },
         create: {
-          email: 'platform.admin@cmsnbd.com',
+          email: 'platform.admin@monobd.io',
           passwordHash,
           firstName: 'Platform',
           lastName: 'Admin',
@@ -367,9 +367,9 @@ export class PlatformStaffService implements OnModuleInit {
     });
     if (salesRole) {
       await this.prisma.unscoped.platformUser.upsert({
-        where: { email: 'sales.rep@cmsnbd.com' },
+        where: { email: 'sales.rep@monobd.io' },
         create: {
-          email: 'sales.rep@cmsnbd.com',
+          email: 'sales.rep@monobd.io',
           passwordHash,
           firstName: 'Sales',
           lastName: 'Rep',

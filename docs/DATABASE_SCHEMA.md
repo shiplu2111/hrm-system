@@ -210,7 +210,7 @@ users
   -- rotation: each refresh revokes the previous token in the family
 ```
 
-**Local seed reference:** tenant subdomain `demo`, company **Demo Corp Pty Ltd**, country **Australia (AUS)**. Login emails: `admin@cmsnbd.com`, `hr@cmsnbd.com`, `payroll@cmsnbd.com`, `manager@cmsnbd.com`, `employee@cmsnbd.com` — see ENV_SETUP.md §5.
+**Local seed reference:** tenant subdomain `demo`, company **Demo Corp Pty Ltd**, country **Australia (AUS)**. Login emails: `admin@monobd.io`, `hr@monobd.io`, `payroll@monobd.io`, `manager@monobd.io`, `employee@monobd.io` — see ENV_SETUP.md §5.
 
 ## 10. Conventions
 

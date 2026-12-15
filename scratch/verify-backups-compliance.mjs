@@ -25,8 +25,8 @@ async function main() {
 
   // Step 1: Login as Platform Owner & Obtain Token
   console.log('=== STEP 1: Platform Owner Login & MFA Authentication ===');
-  const ownerToken = await loginUser('platform.owner@cmsnbd.com');
-  console.log(`✓ Logged in as Platform Owner (platform.owner@cmsnbd.com)`);
+  const ownerToken = await loginUser('platform.owner@monobd.io');
+  console.log(`✓ Logged in as Platform Owner (platform.owner@monobd.io)`);
 
   const ownerAuthHeaders = {
     'Content-Type': 'application/json',
@@ -146,8 +146,8 @@ async function main() {
 
   // Step 8: Second Staff Approves & Executes Tenant Restore
   console.log('\n=== STEP 8: Second Staff Approves & Executes Tenant-Level Restore ===');
-  const adminToken = await loginUser('platform.admin@cmsnbd.com');
-  console.log(`✓ Logged in as Second Staff (platform.admin@cmsnbd.com)`);
+  const adminToken = await loginUser('platform.admin@monobd.io');
+  console.log(`✓ Logged in as Second Staff (platform.admin@monobd.io)`);
   const adminAuthHeaders = {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${adminToken}`,

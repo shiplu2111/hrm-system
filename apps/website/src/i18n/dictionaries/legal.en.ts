@@ -45,7 +45,7 @@ export const legalEn = {
     subscribeDescription:
       'Receive advance email notifications whenever we add or replace an authorized third-party subprocessor.',
     subscribeConsentPrefix:
-      'I agree to receive CMSN-HR subprocessor update notices by email and acknowledge the',
+      'I agree to receive MONO-HR subprocessor update notices by email and acknowledge the',
     unavailableFallback:
       'Subprocessor registry telemetry could not be loaded right now. Please try again shortly.',
   },
@@ -59,7 +59,7 @@ export const legalEn = {
     customize: 'Cookie settings',
     modalTitle: 'Cookie Preferences',
     modalSubtitle:
-      'Choose which optional cookie categories may run on CMSN-HR. You can update or withdraw consent at any time.',
+      'Choose which optional cookie categories may run on MONO-HR. You can update or withdraw consent at any time.',
     savePreferences: 'Save preferences',
     closeModal: 'Close preferences',
     alwaysActive: 'Always active',

@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': request.headers.get('user-agent') || 'CMSN-HR-Website/1.0',
+          'User-Agent': request.headers.get('user-agent') || 'MONO-HR-Website/1.0',
         },
         body: JSON.stringify({
           name: parsed.data.event,

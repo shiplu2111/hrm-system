@@ -15,7 +15,7 @@ export const CMS_RESERVED_SLUGS = [
 ] as const;
 
 export const CMS_SYSTEM_PAGE_DEFS = [
-  { slug: 'home', titleEn: 'CMSN-HR — Multi-Tenant HR, Payroll & Attendance Platform', titleBn: 'CMSN-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম', canonicalPath: '/', bnTranslated: true },
+  { slug: 'home', titleEn: 'MONO-HR — Multi-Tenant HR, Payroll & Attendance Platform', titleBn: 'MONO-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম', canonicalPath: '/', bnTranslated: true },
   { slug: 'features', titleEn: 'Product Features Overview — HR, Attendance & Payroll', titleBn: 'প্রোডাক্ট ফিচারসমূহ — এইচআর, উপস্থিতি ও পেরোল', canonicalPath: '/features', bnTranslated: true },
   { slug: 'features-payroll', titleEn: 'Payroll & Statutory Tax', titleBn: 'পেরোল ও বিধিবদ্ধ কর', canonicalPath: '/features/payroll', bnTranslated: true },
   { slug: 'features-attendance', titleEn: 'Attendance & Roster', titleBn: 'উপস্থিতি ও শিফট রোস্টার', canonicalPath: '/features/attendance', bnTranslated: true },
@@ -34,8 +34,8 @@ export const CMS_SYSTEM_PAGE_DEFS = [
   { slug: 'pricing', titleEn: 'Pricing Plans & Seat Estimator', titleBn: 'মূল্য তালিকা ও কর্মীসংখ্যা হিসাব', canonicalPath: '/pricing', bnTranslated: true },
   { slug: 'security', titleEn: 'Security, Privacy & Tenant Isolation', titleBn: 'নিরাপত্তা, গোপনীয়তা ও টেন্যান্ট সুরক্ষা', canonicalPath: '/security', bnTranslated: true },
   { slug: 'integrations', titleEn: 'Platform Integrations & API Directory', titleBn: 'ইন্টিগ্রেশন ও API ডিরেক্টরি', canonicalPath: '/integrations', bnTranslated: true },
-  { slug: 'about', titleEn: 'About CMSN-HR', titleBn: 'CMSN-HR সম্পর্কে', canonicalPath: '/about', bnTranslated: true },
-  { slug: 'careers', titleEn: 'Careers at CMSN-HR', titleBn: 'CMSN-HR-এ ক্যারিয়ার', canonicalPath: '/careers', bnTranslated: true },
+  { slug: 'about', titleEn: 'About MONO-HR', titleBn: 'MONO-HR সম্পর্কে', canonicalPath: '/about', bnTranslated: true },
+  { slug: 'careers', titleEn: 'Careers at MONO-HR', titleBn: 'MONO-HR-এ ক্যারিয়ার', canonicalPath: '/careers', bnTranslated: true },
   { slug: 'changelog', titleEn: 'Product Updates & Changelog', titleBn: 'প্রোডাক্ট আপডেট ও চেঞ্জলগ', canonicalPath: '/changelog', bnTranslated: true },
   { slug: 'status', titleEn: 'Platform System Status', titleBn: 'সিস্টেম স্ট্যাটাস', canonicalPath: '/status', bnTranslated: true },
   { slug: 'help', titleEn: 'Help Center', titleBn: 'সহায়তা কেন্দ্র', canonicalPath: '/help', bnTranslated: true },

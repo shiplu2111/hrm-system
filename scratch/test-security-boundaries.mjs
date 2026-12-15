@@ -50,11 +50,11 @@ async function run() {
 
   // 0. Setup: Obtain authentic tokens
   console.log('--- Phase 0: Authenticating Test Personas ---');
-  
+
   // Tenant Login (Payroll Admin)
   const tenantLoginRes = await request('/api/v1/auth/login', {
     method: 'POST',
-    body: { email: 'payroll@cmsnbd.com', password: 'password' },
+    body: { email: 'payroll@monobd.io', password: 'password' },
   });
   if (![200, 201].includes(tenantLoginRes.status) || !tenantLoginRes.data?.data?.accessToken) {
     throw new Error(`Failed to log in as tenant user: ${JSON.stringify(tenantLoginRes.data)}`);
@@ -66,7 +66,7 @@ async function run() {
   // Platform Login (Support Agent)
   const platformLoginRes = await request('/api/v1/platform/auth/login', {
     method: 'POST',
-    body: { email: 'support.agent@cmsnbd.com', password: 'password', totpCode: '123456' },
+    body: { email: 'support.agent@monobd.io', password: 'password', totpCode: '123456' },
   });
   if (![200, 201].includes(platformLoginRes.status) || !platformLoginRes.data?.data?.accessToken) {
     throw new Error(`Failed to log in as platform staff: ${JSON.stringify(platformLoginRes.data)}`);

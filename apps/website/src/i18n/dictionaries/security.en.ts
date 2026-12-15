@@ -1,11 +1,11 @@
 export const securityEn = {
   metaTitle: 'How It Works & Security and Trust',
   metaDescription:
-    'Learn how CMSN-HR enforces multi-tenant isolation, AES-256-GCM secret encryption, RBAC, append-only audit logs, tested backups, data anonymization, 2FA, and owner-approved support access.',
+    'Learn how MONO-HR enforces multi-tenant isolation, AES-256-GCM secret encryption, RBAC, append-only audit logs, tested backups, data anonymization, 2FA, and owner-approved support access.',
   eyebrow: 'Security, Architecture & Trust',
   title: 'How It Works & Security Controls',
   subtitle:
-    'A factual overview of how CMSN-HR isolates tenant workspaces, secures sensitive payroll data, and enforces owner consent for platform support—describing only controls implemented in the platform.',
+    'A factual overview of how MONO-HR isolates tenant workspaces, secures sensitive payroll data, and enforces owner consent for platform support—describing only controls implemented in the platform.',
   lastReviewedLabel: 'Last reviewed:',
   lastReviewedDate: 'November 25, 2026',
   privacyLinkLabel: 'Read our Privacy Policy',
@@ -153,12 +153,12 @@ export const securityEn = {
   privacyCallout: {
     title: 'Data Governance & Privacy Policy',
     description:
-      'Review how CMSN-HR handles personal data processing, retention periods, and statutory exceptions in our Privacy Policy.',
+      'Review how MONO-HR handles personal data processing, retention periods, and statutory exceptions in our Privacy Policy.',
     cta: 'View Privacy Policy',
   },
   cta: {
     eyebrow: 'Built for Operational Trust',
-    title: 'Inspect CMSN-HR security and workspace governance firsthand.',
+    title: 'Inspect MONO-HR security and workspace governance firsthand.',
     description:
       'Start a 14-day isolated trial workspace or book a walkthrough with our team to review RBAC, audit logs, and support-access controls.',
     primaryLabel: 'Start free trial',

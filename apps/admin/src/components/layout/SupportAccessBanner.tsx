@@ -73,7 +73,7 @@ export function SupportAccessBanner() {
   if (!session) return null;
 
   const displayTenantName =
-    session.tenantName || current?.tenantName || (tenantKey ? `${tenantKey}.cmsnbd.com` : 'Workspace');
+    session.tenantName || current?.tenantName || (tenantKey ? `${tenantKey}.monobd.io` : 'Workspace');
 
   const handleEndSession = () => {
     setIsEnding(true);
@@ -120,11 +120,10 @@ export function SupportAccessBanner() {
             <span>Engineer:</span>
             <strong className="text-amber-300 font-semibold">{session.staffName}</strong>
             <span
-              className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-tight ${
-                session.accessMode === 'read_write'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              }`}
+              className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-tight ${session.accessMode === 'read_write'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                }`}
             >
               {session.accessMode === 'read_write' ? 'Read-Write' : 'Read-Only'}
             </span>
@@ -136,13 +135,12 @@ export function SupportAccessBanner() {
           {/* Live Countdown Timer */}
           {timeLeft.formatted && (
             <div
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono font-bold text-xs tracking-tight border ${
-                timeLeft.isExpired
-                  ? 'bg-rose-950 text-rose-300 border-rose-700 animate-pulse'
-                  : timeLeft.isUrgent
-                    ? 'bg-amber-950/80 text-amber-300 border-amber-700'
-                    : 'bg-slate-900 text-slate-200 border-slate-800'
-              }`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono font-bold text-xs tracking-tight border ${timeLeft.isExpired
+                ? 'bg-rose-950 text-rose-300 border-rose-700 animate-pulse'
+                : timeLeft.isUrgent
+                  ? 'bg-amber-950/80 text-amber-300 border-amber-700'
+                  : 'bg-slate-900 text-slate-200 border-slate-800'
+                }`}
             >
               <Clock className={`h-3.5 w-3.5 ${timeLeft.isUrgent ? 'text-amber-400' : 'text-slate-400'}`} />
               <span>{timeLeft.formatted}</span>

@@ -42,7 +42,7 @@ import { CountryDetailView } from '@/components/countries/CountryDetailView';
 
 function PlatformLoginPanel({ onSuccess }: { onSuccess: () => void }) {
   const isProd = isProductionMode();
-  const [email, setEmail] = useState(isProd ? '' : 'super@cmsnbd.com');
+  const [email, setEmail] = useState(isProd ? '' : 'super@monobd.io');
   const [password, setPassword] = useState(isProd ? '' : 'password');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

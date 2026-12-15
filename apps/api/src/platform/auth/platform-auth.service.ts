@@ -387,11 +387,11 @@ export class PlatformAuthService {
       },
     );
 
-    const subject = 'Your CMSN-HR Platform Super Admin 2FA Code';
+    const subject = 'Your MONO-HR Platform Super Admin 2FA Code';
     const text = [
       `Hello ${user.firstName || 'Platform Operator'},`,
       '',
-      'You requested a backup 2FA verification code to sign in to the CMSN-HR Platform Console.',
+      'You requested a backup 2FA verification code to sign in to the MONO-HR Platform Console.',
       '',
       `Your 6-digit verification code: ${otp}`,
       '',
@@ -403,7 +403,7 @@ export class PlatformAuthService {
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff;">
         <h2 style="margin: 0 0 8px 0; color: #0f172a; font-size: 18px;">Platform Super Admin Verification Code</h2>
         <p style="color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 18px 0;">
-          Hi ${escapeHtml(user.firstName || 'Platform Operator')}, enter the 6-digit code below to complete your sign in to <strong>CMSN-HR Platform Console</strong>.
+          Hi ${escapeHtml(user.firstName || 'Platform Operator')}, enter the 6-digit code below to complete your sign in to <strong>MONO-HR Platform Console</strong>.
         </p>
         <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 18px;">
           <div style="font-size: 28px; font-weight: 800; letter-spacing: 0.3em; color: #0f172a; font-family: monospace;">${otp}</div>

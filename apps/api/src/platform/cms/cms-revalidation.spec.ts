@@ -105,7 +105,7 @@ describe('CmsRevalidationService', () => {
     const service = new PlatformCmsService(mockPrisma, mockAudit, undefined, mockRevalidate);
     const publisher = {
       id: 'user-1',
-      email: 'publisher@cmsnbd.com',
+      email: 'publisher@monobd.io',
       roleName: 'Content Publisher',
       timezone: 'UTC',
     } as any;

@@ -113,7 +113,7 @@ export function SupportAccessRequestDialog({
                 <strong className="text-slate-900 dark:text-slate-200">
                   {tenant.name}
                 </strong>{' '}
-                ({tenant.subdomain}.cmsnbd.com)
+                ({tenant.subdomain}.monobd.io)
               </p>
             </div>
           </div>
@@ -187,11 +187,10 @@ export function SupportAccessRequestDialog({
                   key={opt.val}
                   type="button"
                   onClick={() => setDuration(opt.val)}
-                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition flex flex-col items-center justify-center gap-0.5 ${
-                    duration === opt.val
-                      ? 'bg-amber-500 border-amber-500 text-slate-950 shadow-sm'
-                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500'
-                  }`}
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition flex flex-col items-center justify-center gap-0.5 ${duration === opt.val
+                    ? 'bg-amber-500 border-amber-500 text-slate-950 shadow-sm'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500'
+                    }`}
                 >
                   <span>{opt.label}</span>
                   {opt.isRec && (
@@ -218,11 +217,10 @@ export function SupportAccessRequestDialog({
               <button
                 type="button"
                 onClick={() => setMode('read_only')}
-                className={`p-3 rounded-xl text-left border transition ${
-                  mode === 'read_only'
-                    ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/10 text-slate-900 dark:text-slate-100 ring-1 ring-amber-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
+                className={`p-3 rounded-xl text-left border transition ${mode === 'read_only'
+                  ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/10 text-slate-900 dark:text-slate-100 ring-1 ring-amber-500'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -242,11 +240,10 @@ export function SupportAccessRequestDialog({
               <button
                 type="button"
                 onClick={() => setMode('read_write')}
-                className={`p-3 rounded-xl text-left border transition ${
-                  mode === 'read_write'
-                    ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/10 text-slate-900 dark:text-slate-100 ring-1 ring-amber-500'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
+                className={`p-3 rounded-xl text-left border transition ${mode === 'read_write'
+                  ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/10 text-slate-900 dark:text-slate-100 ring-1 ring-amber-500'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -275,11 +272,10 @@ export function SupportAccessRequestDialog({
                 Justification & Scope (Mandatory)
               </label>
               <span
-                className={`text-[11px] ${
-                  isValid
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-slate-400'
-                }`}
+                className={`text-[11px] ${isValid
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-400'
+                  }`}
               >
                 {charCount} / 10 min chars
               </span>

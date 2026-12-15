@@ -14,7 +14,7 @@ import {
 } from 'class-validator';
 
 export class CreatePlatformUserDto {
-  @ApiProperty({ example: 'staff@cmsnbd.com' })
+  @ApiProperty({ example: 'staff@monobd.io' })
   @IsEmail({}, { message: 'Valid email required' })
   @IsNotEmpty()
   email!: string;
@@ -41,7 +41,7 @@ export class CreatePlatformUserDto {
 }
 
 export class InvitePlatformUserDto {
-  @ApiProperty({ example: 'sarah.connor@cmsnbd.com' })
+  @ApiProperty({ example: 'sarah.connor@monobd.io' })
   @IsEmail({}, { message: 'Valid email required' })
   @IsNotEmpty()
   email!: string;

@@ -235,7 +235,7 @@ describe('HealthTelemetryService', () => {
             resolvedAt: new Date(),
             durationMinutes: 12,
             updates: [],
-            createdBy: 'system.monitor@cmsnbd.com',
+            createdBy: 'system.monitor@monobd.io',
             createdAt: new Date(),
             updatedAt: new Date(),
           },
@@ -294,11 +294,11 @@ describe('HealthTelemetryService', () => {
               timestamp: new Date().toISOString(),
               status: 'resolved',
               message: 'BullMQ webhook-delivery recovered in us-east-1.',
-              author: 'internal.staff@cmsnbd.com',
+              author: 'internal.staff@monobd.io',
             },
           ],
           metadata: { isPublic: true },
-          createdBy: 'internal.staff@cmsnbd.com',
+          createdBy: 'internal.staff@monobd.io',
         },
         {
           id: 'inc-signup-private',
@@ -346,7 +346,7 @@ describe('HealthTelemetryService', () => {
       expect(serialized).not.toContain('10.0.0.12');
       expect(serialized).not.toContain('ECONNREFUSED');
       expect(serialized).not.toContain('SECRET_ROOT_CAUSE_STACK_TRACE');
-      expect(serialized).not.toContain('internal.staff@cmsnbd.com');
+      expect(serialized).not.toContain('internal.staff@monobd.io');
       expect(serialized).not.toContain('BullMQ');
       expect(serialized).not.toContain('us-east-1');
     });

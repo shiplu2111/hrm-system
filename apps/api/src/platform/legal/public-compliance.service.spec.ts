@@ -38,8 +38,8 @@ describe('PublicComplianceService (DPA PDF & Subprocessors)', () => {
   it('generates and stores the DPA PDF via FileStorage driver and serves the persisted bytes', async () => {
     const meta = await service.getDpaMetadata();
 
-    expect(meta.filename).toBe('CMSN-HR-DPA-2026-11.pdf');
-    expect(meta.storageKey).toBe('platform/legal/cmsn-hr-dpa-2026-11.pdf');
+    expect(meta.filename).toBe('MONO-HR-DPA-2026-11.pdf');
+    expect(meta.storageKey).toBe('platform/legal/MONO-hr-dpa-2026-11.pdf');
     expect(meta.byteSize).toBeGreaterThan(500);
     expect(mockStorage.uploadPlatformAsset).toHaveBeenCalledTimes(1);
 

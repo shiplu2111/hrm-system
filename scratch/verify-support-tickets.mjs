@@ -39,7 +39,7 @@ async function login(email, password, totpCode = '123456') {
 
 async function run() {
   console.log('--- 1. Authenticating as Platform Owner ---');
-  const token = await login('platform.owner@cmsnbd.com', 'password', '123456');
+  const token = await login('platform.owner@monobd.io', 'password', '123456');
   console.log('Authenticated! Token obtained.');
 
   const authHeaders = { Authorization: `Bearer ${token}` };

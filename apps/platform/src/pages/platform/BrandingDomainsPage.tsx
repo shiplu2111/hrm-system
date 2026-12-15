@@ -85,10 +85,10 @@ export function BrandingDomainsPage() {
         const list: PlatformTenantSummary[] = Array.isArray(res)
           ? res
           : Array.isArray(res?.items)
-          ? res.items
-          : Array.isArray(res?.data)
-          ? res.data
-          : [];
+            ? res.items
+            : Array.isArray(res?.data)
+              ? res.data
+              : [];
         setTenants(list);
         if (selectedTenant && list.some((t) => t.id === selectedTenant.id)) {
           setActiveTenantId(selectedTenant.id);
@@ -119,7 +119,7 @@ export function BrandingDomainsPage() {
         setBackgroundColor(data.backgroundColor || '#0F172A');
         setAppTitle(data.appTitle || `${data.tenantName} Workforce Portal`);
         setEmailSenderName(data.emailSenderName || `${data.tenantName} People Ops`);
-        setEmailSenderAddress(data.emailSenderAddress || `hr@${data.subdomain}.cmsnbd.com`);
+        setEmailSenderAddress(data.emailSenderAddress || `hr@${data.subdomain}.monobd.io`);
         setCustomDomainInput(data.customDomain || '');
       })
       .catch((err) => {
@@ -215,7 +215,7 @@ export function BrandingDomainsPage() {
       setDisableReason('');
       setStatusMessage({
         type: 'success',
-        text: `Custom domain disabled. Traffic routing has reverted to ${updated.subdomain}.cmsnbd.com`,
+        text: `Custom domain disabled. Traffic routing has reverted to ${updated.subdomain}.monobd.io`,
       });
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err.message || 'Failed to disable custom domain' });
@@ -323,7 +323,7 @@ export function BrandingDomainsPage() {
               >
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.name} ({t.plan} · {t.subdomain}.cmsnbd.com)
+                    {t.name} ({t.plan} · {t.subdomain}.monobd.io)
                   </option>
                 ))}
               </select>
@@ -335,11 +335,10 @@ export function BrandingDomainsPage() {
       {/* Status Alert Toast */}
       {statusMessage && (
         <div
-          className={`flex items-start gap-3 p-4 rounded-xl border text-sm transition animate-fade-in ${
-            statusMessage.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-300'
-          }`}
+          className={`flex items-start gap-3 p-4 rounded-xl border text-sm transition animate-fade-in ${statusMessage.type === 'success'
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+            : 'bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-300'
+            }`}
         >
           {statusMessage.type === 'success' ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
@@ -372,7 +371,7 @@ export function BrandingDomainsPage() {
                 {branding.tenantName}
               </div>
               <div className="text-xs font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">
-                {branding.subdomain}.cmsnbd.com
+                {branding.subdomain}.monobd.io
               </div>
             </div>
 
@@ -940,7 +939,7 @@ export function BrandingDomainsPage() {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Traffic requesting <code className="text-rose-600 dark:text-rose-400 font-mono font-bold">{branding.customDomain}</code> will be rejected or redirected to standard subdomain <code className="font-mono">{branding.subdomain}.cmsnbd.com</code>.
+              Traffic requesting <code className="text-rose-600 dark:text-rose-400 font-mono font-bold">{branding.customDomain}</code> will be rejected or redirected to standard subdomain <code className="font-mono">{branding.subdomain}.monobd.io</code>.
             </p>
 
             <div className="space-y-1.5">

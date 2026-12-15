@@ -26,7 +26,7 @@ export function ProductPreview() {
           <span className="h-3 w-3 rounded-full bg-amber-300" />
           <span className="h-3 w-3 rounded-full bg-emerald-300" />
           <span className="ml-3 rounded-md bg-white px-3 py-1 text-xs text-slate-400 ring-1 ring-slate-200">
-            app.cmsnbd.com/dashboard
+            app.monobd.io/dashboard
           </span>
         </div>
 
@@ -35,9 +35,8 @@ export function ProductPreview() {
             {['Dashboard', 'Employees', 'Attendance', 'Leave', 'Roster', 'Payroll', 'Reports'].map((item, i) => (
               <div
                 key={item}
-                className={`mb-1 rounded-md px-3 py-2 text-xs font-medium ${
-                  i === 0 ? 'bg-brand-50 text-brand-700' : 'text-slate-500'
-                }`}
+                className={`mb-1 rounded-md px-3 py-2 text-xs font-medium ${i === 0 ? 'bg-brand-50 text-brand-700' : 'text-slate-500'
+                  }`}
               >
                 {item}
               </div>

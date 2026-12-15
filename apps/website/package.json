@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "description": "CMSN-HR public marketing website — SEO-optimized, server-rendered with Next.js, TypeScript and Tailwind",
+  "description": "MONO-HR public marketing website — SEO-optimized, server-rendered with Next.js, TypeScript and Tailwind",
   "scripts": {
     "dev": "next dev -p 5180",
     "build": "next build",

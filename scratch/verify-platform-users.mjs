@@ -23,7 +23,7 @@ async function main() {
   const ownerLoginRes = await request('/platform/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),
@@ -38,7 +38,7 @@ async function main() {
   const adminLoginRes = await request('/platform/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'platform.admin@cmsnbd.com',
+      email: 'platform.admin@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),
@@ -67,7 +67,7 @@ async function main() {
     method: 'POST',
     headers: { Authorization: `Bearer ${adminToken}` },
     body: JSON.stringify({
-      email: 'illegal.owner@cmsnbd.com',
+      email: 'illegal.owner@monobd.io',
       firstName: 'Illegal',
       lastName: 'Owner',
       roleId: ownerRole.id,
@@ -77,7 +77,7 @@ async function main() {
   console.log('✓ Correctly rejected with 403 Forbidden: Only Platform Owner can assign Platform Owner role.');
 
   // 5. Invite a new staff user (Support Agent) by email
-  const testStaffEmail = `agent.verify.${Date.now()}@cmsnbd.com`;
+  const testStaffEmail = `agent.verify.${Date.now()}@monobd.io`;
   console.log(`\n5. Inviting new staff member (${testStaffEmail}) as Support Agent...`);
   const inviteRes = await request('/platform/staff/users/invite', {
     method: 'POST',

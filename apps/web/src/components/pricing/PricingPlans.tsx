@@ -17,7 +17,7 @@ import {
   type Plan,
 } from '@/lib/plans';
 
-const CURRENCY_STORAGE_KEY = 'cmsn_pricing_currency';
+const CURRENCY_STORAGE_KEY = 'MONO_pricing_currency';
 
 function Segmented<T extends string>({
   label,
@@ -41,16 +41,14 @@ function Segmented<T extends string>({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition ${active ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             {option.label}
             {option.badge && (
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                  active ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700'
-                }`}
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700'
+                  }`}
               >
                 {option.badge}
               </span>
@@ -74,9 +72,8 @@ function PlanCard({ plan, cycle, currency }: { plan: Plan; cycle: BillingCycle; 
 
   return (
     <div
-      className={`relative flex flex-col rounded-2xl border bg-white p-7 ${
-        plan.featured ? 'border-brand-600 shadow-elevated ring-1 ring-brand-600' : 'border-slate-200 shadow-card'
-      }`}
+      className={`relative flex flex-col rounded-2xl border bg-white p-7 ${plan.featured ? 'border-brand-600 shadow-elevated ring-1 ring-brand-600' : 'border-slate-200 shadow-card'
+        }`}
     >
       {plan.featured && (
         <span className="absolute -top-3 left-7 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">

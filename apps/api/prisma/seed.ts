@@ -232,9 +232,9 @@ const EFFECTIVE_FROM = new Date('2024-07-01');
 const SEED_YEAR = 2025;
 const DEMO_PASSWORD = 'password';
 const BCRYPT_ROUNDS = 12;
-const SEED_EMAIL_DOMAIN = 'cmsnbd.com';
+const SEED_EMAIL_DOMAIN = 'monobd.io';
 
-/** Login emails by role — e.g. admin@cmsnbd.com, employee@cmsnbd.com */
+/** Login emails by role — e.g. admin@monobd.io, employee@monobd.io */
 const ROLE_SEED_EMAIL: Record<string, string> = {
   'Company Owner': `admin@${SEED_EMAIL_DOMAIN}`,
   'HR Admin': `hr@${SEED_EMAIL_DOMAIN}`,
@@ -4464,7 +4464,7 @@ async function seedPlatformStaff(client: PrismaClient) {
     .toLowerCase();
 
   await client.platformUser.updateMany({
-    where: { email: 'platform.owner@cmsnbd.com' },
+    where: { email: { in: ['platform.owner@cmsnbd.com', 'platform.owner@monobd.io'] } },
     data: { email: ownerEmail },
   });
 

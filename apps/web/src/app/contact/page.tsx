@@ -7,7 +7,7 @@ import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Contact',
-  description: 'Talk to the CMSN-HR team — sales, demos, support and partnerships.',
+  description: 'Talk to the MONO-HR team — sales, demos, support and partnerships.',
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

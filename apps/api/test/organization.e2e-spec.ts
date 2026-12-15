@@ -20,7 +20,7 @@ describe('Organization & Employees (MODULES.md §03–04)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -30,7 +30,7 @@ describe('Organization & Employees (MODULES.md §03–04)', () => {
     const employeeLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

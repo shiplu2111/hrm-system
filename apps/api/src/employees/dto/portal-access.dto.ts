@@ -12,7 +12,7 @@ const normalizeEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 export class CreatePortalAccessDto {
-  @ApiProperty({ example: 'rahim@cmsnbd.com' })
+  @ApiProperty({ example: 'rahim@monobd.io' })
   @Transform(normalizeEmail)
   @IsEmail()
   @MaxLength(254)
@@ -24,7 +24,7 @@ export class CreatePortalAccessDto {
 }
 
 export class UpdatePortalAccessDto {
-  @ApiPropertyOptional({ example: 'rahim@cmsnbd.com' })
+  @ApiPropertyOptional({ example: 'rahim@monobd.io' })
   @IsOptional()
   @Transform(normalizeEmail)
   @IsEmail()

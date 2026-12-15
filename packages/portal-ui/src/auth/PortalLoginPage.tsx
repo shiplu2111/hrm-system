@@ -24,7 +24,7 @@ import {
   isProductionMode,
 } from '../lib/portal-env';
 import { Button } from '../components/ui/Button';
-import { Input, Label } from '../components/ui/Form';
+import { Input, Label, PasswordInput } from '../components/ui/Form';
 import {
   evaluatePasswordRules,
   type PasswordRuleKey,
@@ -67,7 +67,7 @@ const PORTAL_META: Record<
     subtitle: 'HR operations and employee self-service',
     icon: Building2,
     tenantRequired: true,
-    defaultEmail: 'admin@cmsnbd.com',
+    defaultEmail: 'admin@monobd.io',
     defaultTenant: 'demo',
   },
   employee: {
@@ -75,7 +75,7 @@ const PORTAL_META: Record<
     subtitle: 'Self-service dashboard for employees',
     icon: UserRound,
     tenantRequired: true,
-    defaultEmail: 'employee@cmsnbd.com',
+    defaultEmail: 'employee@monobd.io',
     defaultTenant: 'demo',
   },
   platform: {
@@ -84,7 +84,7 @@ const PORTAL_META: Record<
     icon: Shield,
     dark: true,
     tenantRequired: false,
-    defaultEmail: 'super@cmsnbd.com',
+    defaultEmail: 'super@monobd.io',
     defaultTenant: '',
   },
 };
@@ -115,7 +115,6 @@ export function PortalLoginPage({
 }) {
   const isProd = isProductionMode();
   const meta = PORTAL_META[portal];
-  const Icon = meta.icon;
   const { theme, toggleTheme } = useTheme();
 
   const [initialResetToken] = useState(() =>
@@ -234,12 +233,12 @@ export function PortalLoginPage({
         ...(view === 'reset-token'
           ? { token: initialResetToken }
           : {
-              email: email.trim(),
-              code: resetCode.trim(),
-              ...(meta.tenantRequired && resolvedTenant
-                ? { tenantSubdomain: resolvedTenant }
-                : {}),
-            }),
+            email: email.trim(),
+            code: resetCode.trim(),
+            ...(meta.tenantRequired && resolvedTenant
+              ? { tenantSubdomain: resolvedTenant }
+              : {}),
+          }),
       });
       returnToLogin(res.message);
     } catch (err) {
@@ -256,39 +255,34 @@ export function PortalLoginPage({
 
   return (
     <div
-      className={`min-h-screen flex items-center justify-center px-4 py-10 ${
-        meta.dark
-          ? 'bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900'
-          : 'bg-gradient-to-br from-slate-100 via-blue-50/40 to-indigo-100/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30'
-      }`}
+      className={`min-h-screen flex items-center justify-center px-4 py-10 ${meta.dark
+        ? 'bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900'
+        : 'bg-gradient-to-br from-slate-100 via-blue-50/40 to-indigo-100/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30'
+        }`}
     >
       <button
         type="button"
         onClick={toggleTheme}
-        className={`absolute top-5 right-5 p-2 rounded-lg ${
-          meta.dark
-            ? 'text-slate-400 hover:text-white hover:bg-white/10'
-            : 'text-secondary hover:text-primary hover:bg-white/60 dark:hover:bg-slate-800/60'
-        }`}
+        className={`absolute top-5 right-5 p-2 rounded-lg ${meta.dark
+          ? 'text-slate-400 hover:text-white hover:bg-white/10'
+          : 'text-secondary hover:text-primary hover:bg-white/60 dark:hover:bg-slate-800/60'
+          }`}
       >
         {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
       </button>
 
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div
-            className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white mb-4 ${
-              meta.dark
-                ? 'bg-gradient-to-tr from-indigo-600 to-violet-500'
-                : 'bg-gradient-to-tr from-blue-600 to-cyan-500'
-            }`}
-          >
-            <Icon className="h-6 w-6" />
+          <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-4 py-2 shadow-sm border border-slate-200/70 mb-4">
+            <img
+              src="/brand-logo.png"
+              alt="Mono HRM"
+              className="h-10 w-auto object-contain"
+            />
           </div>
           <h1
-            className={`text-2xl font-bold ${
-              meta.dark ? 'text-white' : 'text-primary'
-            }`}
+            className={`text-2xl font-bold ${meta.dark ? 'text-white' : 'text-primary'
+              }`}
           >
             {view === 'forgot'
               ? 'Forgot Password'
@@ -310,11 +304,10 @@ export function PortalLoginPage({
         {view === 'login' && (
           <form
             onSubmit={(e) => void handleSubmit(e)}
-            className={`rounded-3xl border p-6 space-y-4 shadow-xl ${
-              meta.dark
-                ? 'bg-slate-950/90 border-indigo-400/20'
-                : 'bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700'
-            }`}
+            className={`rounded-3xl border p-6 space-y-4 shadow-xl ${meta.dark
+              ? 'bg-slate-950/90 border-indigo-400/20'
+              : 'bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700'
+              }`}
           >
             {infoMessage && (
               <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-xs text-emerald-700 dark:text-emerald-300">
@@ -363,8 +356,7 @@ export function PortalLoginPage({
                   </button>
                 )}
               </div>
-              <Input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
@@ -406,11 +398,10 @@ export function PortalLoginPage({
                       }
                       setError(null);
                     }}
-                    className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                      meta.dark
-                        ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
-                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
-                    }`}
+                    className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${meta.dark
+                      ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
+                      : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
+                      }`}
                   >
                     ⚡ {portal === 'platform' ? 'Super Admin' : 'Admin'}
                   </button>
@@ -419,18 +410,17 @@ export function PortalLoginPage({
                     <button
                       type="button"
                       onClick={() => {
-                        setEmail('employee@cmsnbd.com');
+                        setEmail('employee@monobd.io');
                         setPassword('password');
                         if (meta.tenantRequired && !tenant) {
                           setTenant('demo');
                         }
                         setError(null);
                       }}
-                      className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                        meta.dark
-                          ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
-                          : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
-                      }`}
+                      className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${meta.dark
+                        ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-primary hover:bg-slate-100 dark:hover:bg-slate-700/80'
+                        }`}
                     >
                       ⚡ Employee
                     </button>
@@ -578,8 +568,9 @@ export function PortalLoginPage({
 
             <div>
               <Label>New Password</Label>
-              <Input
-                type={showResetPasswords ? 'text' : 'password'}
+              <PasswordInput
+                visible={showResetPasswords}
+                onToggleVisible={() => setShowResetPasswords((prev) => !prev)}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 autoComplete="new-password"
@@ -589,8 +580,9 @@ export function PortalLoginPage({
 
             <div>
               <Label>Confirm New Password</Label>
-              <Input
-                type={showResetPasswords ? 'text' : 'password'}
+              <PasswordInput
+                visible={showResetPasswords}
+                onToggleVisible={() => setShowResetPasswords((prev) => !prev)}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
@@ -614,16 +606,14 @@ export function PortalLoginPage({
                 return (
                   <div
                     key={rule.key}
-                    className={`flex items-center gap-2 text-xs ${
-                      ok
-                        ? 'text-emerald-600 dark:text-emerald-400 font-medium'
-                        : 'text-slate-500 dark:text-slate-400'
-                    }`}
+                    className={`flex items-center gap-2 text-xs ${ok
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : 'text-slate-500 dark:text-slate-400'
+                      }`}
                   >
                     <Check
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        ok ? 'opacity-100' : 'opacity-30'
-                      }`}
+                      className={`h-3.5 w-3.5 shrink-0 ${ok ? 'opacity-100' : 'opacity-30'
+                        }`}
                     />
                     <span>{rule.label}</span>
                   </div>

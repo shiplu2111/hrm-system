@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const title = (searchParams.get('title') || 'CMSN-HR — Multi-Tenant HR, Payroll & Attendance')
+  const title = (searchParams.get('title') || 'MONO-HR — Multi-Tenant HR, Payroll & Attendance')
     .slice(0, 96);
   const eyebrow = (searchParams.get('eyebrow') || 'Country-Configurable SaaS Platform').slice(
     0,
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
               HR
             </div>
             <span style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.02em' }}>
-              CMSN-HR
+              MONO-HR
             </span>
           </div>
 

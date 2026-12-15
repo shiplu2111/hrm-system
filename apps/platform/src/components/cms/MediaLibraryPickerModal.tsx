@@ -188,7 +188,16 @@ export function MediaLibraryPickerModal({
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadFile) {
-      setError('Choose a PNG, JPEG, WebP, or GIF image file to upload.');
+      setError('Choose a PNG, JPEG, WebP, GIF, or SVG image file to upload.');
+      return;
+    }
+    const maxBytes = uploadFile.type === 'image/svg+xml' ? 1 * 1024 * 1024 : 5 * 1024 * 1024;
+    if (uploadFile.size > maxBytes) {
+      setError(
+        `File is ${(uploadFile.size / (1024 * 1024)).toFixed(2)} MB, which exceeds the ${
+          uploadFile.type === 'image/svg+xml' ? '1 MB' : '5 MB'
+        } limit.`,
+      );
       return;
     }
     if (!uploadAltEn.trim() && !uploadAltBn.trim()) {
@@ -407,9 +416,19 @@ export function MediaLibraryPickerModal({
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                  onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const nextFile = e.target.files?.[0] ?? null;
+                    setUploadFile(nextFile);
+                    setError(null);
+                  }}
                   className="block w-full text-xs text-[rgb(var(--text-secondary))] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-[rgb(var(--border-base))] file:bg-[rgb(var(--bg-muted))] file:text-xs file:font-medium hover:file:bg-[rgb(var(--bg-hover))]"
                 />
+                {uploadFile && (
+                  <p className="mt-1 text-[11px] text-[rgb(var(--text-muted))]">
+                    Selected: <span className="font-medium text-[rgb(var(--text-primary))]">{uploadFile.name}</span> (
+                    {(uploadFile.size / 1024).toFixed(0)} KB)
+                  </p>
+                )}
               </div>
 
               <div>

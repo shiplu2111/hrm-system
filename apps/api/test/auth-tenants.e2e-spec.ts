@@ -14,7 +14,7 @@ describe('Multi-tenant auth (AUTH_FLOW.md §5)', () => {
   let demoRefresh: string;
   let altTenantId: string;
   const altSubdomain = 'acme-alt';
-  const sharedEmail = 'admin@cmsnbd.com';
+  const sharedEmail = 'admin@monobd.io';
 
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({

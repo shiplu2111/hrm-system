@@ -11,7 +11,6 @@ import {
   Mail,
   Moon,
   QrCode,
-  Shield,
   ShieldAlert,
   Smartphone,
   Sun,
@@ -184,12 +183,13 @@ export function PlatformLoginPage({
       {/* Header bar */}
       <div className="p-4 sm:p-6 flex items-center justify-between max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-950/50">
-            <Shield className="h-4 w-4 text-white" />
+          <div className="bg-white/95 rounded-xl px-2.5 py-1 shadow-sm flex items-center">
+            <img
+              src="/brand-logo.png"
+              alt="Mono HRM"
+              className="h-7 w-auto object-contain"
+            />
           </div>
-          <span className="font-extrabold text-sm tracking-tight text-white">
-            CMSN-HR Platform
-          </span>
           <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase tracking-wider">
             ROOT CONSOLE
           </span>
@@ -242,16 +242,14 @@ export function PlatformLoginPage({
           {/* Error Banner with Human-Readable Messages */}
           {errorInfo && (
             <div
-              className={`mb-5 p-3.5 rounded-2xl border text-xs flex items-start gap-3 animate-fade-in ${
-                errorInfo.isLockout
-                  ? 'bg-amber-950/50 border-amber-500/50 text-amber-200'
-                  : 'bg-red-950/50 border-red-800/60 text-red-200'
-              }`}
+              className={`mb-5 p-3.5 rounded-2xl border text-xs flex items-start gap-3 animate-fade-in ${errorInfo.isLockout
+                ? 'bg-amber-950/50 border-amber-500/50 text-amber-200'
+                : 'bg-red-950/50 border-red-800/60 text-red-200'
+                }`}
             >
               <AlertTriangle
-                className={`h-4 w-4 shrink-0 mt-0.5 ${
-                  errorInfo.isLockout ? 'text-amber-400' : 'text-red-400'
-                }`}
+                className={`h-4 w-4 shrink-0 mt-0.5 ${errorInfo.isLockout ? 'text-amber-400' : 'text-red-400'
+                  }`}
               />
               <div className="space-y-0.5">
                 <div className="font-bold text-white">{errorInfo.title}</div>
@@ -525,11 +523,11 @@ export function PlatformLoginPage({
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {[
                   { label: 'Platform Owner', email: 'shiplujs2111@gmail.com' },
-                  { label: 'Billing Admin', email: 'billing.admin@cmsnbd.com' },
-                  { label: 'Support Agent', email: 'support.agent@cmsnbd.com' },
-                  { label: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com' },
-                  { label: 'Sales', email: 'sales.rep@cmsnbd.com' },
-                  { label: 'Read-Only Auditor', email: 'auditor@cmsnbd.com' },
+                  { label: 'Billing Admin', email: 'billing.admin@monobd.io' },
+                  { label: 'Support Agent', email: 'support.agent@monobd.io' },
+                  { label: 'Compliance Admin', email: 'compliance.admin@monobd.io' },
+                  { label: 'Sales', email: 'sales.rep@monobd.io' },
+                  { label: 'Read-Only Auditor', email: 'auditor@monobd.io' },
                 ].map((r) => (
                   <button
                     key={r.email}
@@ -540,11 +538,10 @@ export function PlatformLoginPage({
                       setTotpCode('');
                       setErrorInfo(null);
                     }}
-                    className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all ${
-                      email === r.email
-                        ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                    }`}
+                    className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all ${email === r.email
+                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                      }`}
                   >
                     {r.label}
                   </button>
@@ -558,7 +555,7 @@ export function PlatformLoginPage({
 
       {/* Footer */}
       <div className="p-4 text-center text-[11px] text-slate-500">
-        CMSN-HR Platform Staff Infrastructure · Confidential & Proprietary
+        MONO-HR Platform Staff Infrastructure · Confidential & Proprietary
       </div>
     </div>
   );

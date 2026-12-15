@@ -10,7 +10,7 @@ const MOCK_USER: AuthenticatedUser = {
   tenantId: 'tenant-1',
   roleId: 'role-1',
   roleName: 'Payroll Admin',
-  email: 'payroll@cmsnbd.com',
+  email: 'payroll@monobd.io',
   employeeId: null,
   permissions: [],
 };

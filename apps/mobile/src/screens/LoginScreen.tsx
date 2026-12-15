@@ -26,7 +26,7 @@ interface LoginScreenProps {
 
 export function LoginScreen({ onLoggedIn }: LoginScreenProps) {
   const { t } = useAppTranslation();
-  const [email, setEmail] = useState('employee@cmsnbd.com');
+  const [email, setEmail] = useState('employee@monobd.io');
   const [password, setPassword] = useState('password');
   const [tenant, setTenant] = useState('demo');
   const [loading, setLoading] = useState(false);

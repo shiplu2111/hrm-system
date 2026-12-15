@@ -70,7 +70,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'sandbox-apex-demo',
     name: 'Apex Cloud Innovations (Demo)',
-    domain: 'apex-cloud-demo.cmsnbd.com',
+    domain: 'apex-cloud-demo.monobd.io',
     plan: 'Enterprise',
     employees: 48,
     status: 'Active',
@@ -85,12 +85,12 @@ export const initialTenants: Tenant[] = [
     country: 'United States',
     countryCode: 'USA',
     admin: 'Sophia Hayes',
-    email: 'admin@apex-cloud-demo.cmsnbd.com',
+    email: 'admin@apex-cloud-demo.monobd.io',
   },
   {
     id: 'sandbox-metromart-demo',
     name: 'MetroMart Retail Group (Demo)',
-    domain: 'metromart-demo.cmsnbd.com',
+    domain: 'metromart-demo.monobd.io',
     plan: 'Enterprise',
     employees: 120,
     status: 'Active',
@@ -105,12 +105,12 @@ export const initialTenants: Tenant[] = [
     country: 'United Kingdom',
     countryCode: 'GBR',
     admin: 'Liam Carter',
-    email: 'admin@metromart-demo.cmsnbd.com',
+    email: 'admin@metromart-demo.monobd.io',
   },
   {
     id: 'acme',
     name: 'Acme Corporation',
-    domain: 'acme.cmsnbd.com',
+    domain: 'acme.monobd.io',
     plan: 'Enterprise',
     employees: 1248,
     status: 'Active',
@@ -128,7 +128,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'techflow',
     name: 'TechFlow Labs',
-    domain: 'techflow.cmsnbd.com',
+    domain: 'techflow.monobd.io',
     plan: 'Business',
     employees: 684,
     status: 'Active',
@@ -146,7 +146,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'globex',
     name: 'Globex Industries',
-    domain: 'globex.cmsnbd.com',
+    domain: 'globex.monobd.io',
     plan: 'Enterprise',
     employees: 2106,
     status: 'Suspended',
@@ -165,7 +165,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'northstar',
     name: 'Northstar Retail',
-    domain: 'northstar.cmsnbd.com',
+    domain: 'northstar.monobd.io',
     plan: 'Business',
     employees: 932,
     status: 'Active',
@@ -183,7 +183,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'vertex',
     name: 'Vertex Health',
-    domain: 'vertex.cmsnbd.com',
+    domain: 'vertex.monobd.io',
     plan: 'Starter',
     employees: 184,
     status: 'Trial',
@@ -201,7 +201,7 @@ export const initialTenants: Tenant[] = [
   {
     id: 'orbit',
     name: 'Orbit Logistics',
-    domain: 'orbit.cmsnbd.com',
+    domain: 'orbit.monobd.io',
     plan: 'Business',
     employees: 516,
     status: 'Cancelled',
@@ -415,7 +415,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
           const mapped: Tenant = {
             id: ct.id,
             name: ct.name,
-            domain: `${ct.subdomain}.cmsnbd.com`,
+            domain: `${ct.subdomain}.monobd.io`,
             plan: 'Enterprise',
             employees: 0,
             status: 'Active',
@@ -462,7 +462,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
       const mapped: Tenant[] = contextTenants.map((ct) => ({
         id: ct.id,
         name: ct.name,
-        domain: `${ct.subdomain}.cmsnbd.com`,
+        domain: `${ct.subdomain}.monobd.io`,
         plan: (ct.plan === 'Free' ? 'Starter' : ct.plan) as Tenant['plan'],
         employees: ct.employeeCount ?? 0,
         status: ct.status,
@@ -710,7 +710,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
           const newEntry: Tenant = {
             id: result.tenantId,
             name: result.name,
-            domain: `${result.subdomain}.cmsnbd.com`,
+            domain: `${result.subdomain}.monobd.io`,
             plan: 'Business',
             employees: 1,
             status: result.status,
@@ -814,7 +814,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
                 </Pill>
               </div>
               <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span className="font-mono">{contextSelectedTenant.subdomain}.cmsnbd.com</span>
+                <span className="font-mono">{contextSelectedTenant.subdomain}.monobd.io</span>
                 <span>·</span>
                 <span>Platform views scoped to this organization</span>
                 <span>·</span>

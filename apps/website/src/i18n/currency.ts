@@ -1,7 +1,7 @@
 import type { PublicCurrencyView } from '../api/types';
 import { DEFAULT_LOCALE, LOCALE_INTL_TAGS, type WebsiteLocale } from './types';
 
-export const CURRENCY_STORAGE_KEY = 'cmsn_currency';
+export const CURRENCY_STORAGE_KEY = 'MONO_currency';
 
 const TIMEZONE_TO_COUNTRY: Record<string, string> = {
   'Australia/Sydney': 'AU',

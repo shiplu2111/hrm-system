@@ -15,7 +15,7 @@ const adminActor: AuthenticatedUser = {
   roleId: '10000000-0000-4000-8000-000000000031',
   roleName: 'HR Admin',
   employeeId: '10000000-0000-4000-8000-000000000040',
-  email: 'hr@cmsnbd.com',
+  email: 'hr@monobd.io',
   permissions: [],
   authMethod: 'jwt',
 };
@@ -59,7 +59,7 @@ function setup() {
             removalReason: 'Inappropriate language',
             removedByUser: {
               id: ADMIN_USER_ID,
-              email: 'hr@cmsnbd.com',
+              email: 'hr@monobd.io',
               employee: { firstName: 'HR', lastName: 'Admin' },
             },
           }),

@@ -93,7 +93,7 @@ function escapeCsvField(val: unknown): string {
 export class PlatformAuditService implements OnModuleInit {
   private readonly logger = new Logger(PlatformAuditService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   private get db() {
     return (this.prisma as any).unscoped || this.prisma;
@@ -488,14 +488,14 @@ export class PlatformAuditService implements OnModuleInit {
         where: { name: 'Read-Only Auditor' },
       });
       let auditorUser = await this.db.platformUser.findFirst({
-        where: { email: 'auditor@cmsnbd.com' },
+        where: { email: 'auditor@monobd.io' },
       });
 
       if (!auditorUser && auditorRole) {
         const passwordHash = await bcrypt.hash('password', 10);
         auditorUser = await this.db.platformUser.create({
           data: {
-            email: 'auditor@cmsnbd.com',
+            email: 'auditor@monobd.io',
             firstName: 'Sarah',
             lastName: 'Chen',
             passwordHash,
@@ -516,7 +516,7 @@ export class PlatformAuditService implements OnModuleInit {
         },
       });
       const adminUser = await this.db.platformUser.findFirst({
-        where: { email: 'platform.admin@cmsnbd.com' },
+        where: { email: 'platform.admin@monobd.io' },
       });
       const acmeTenant = await this.db.tenant.findFirst({
         where: { subdomain: 'acme' },
@@ -745,7 +745,7 @@ export class PlatformAuditService implements OnModuleInit {
           recordId: auditorUser?.id || 'auditor-user-id',
           reason: 'Invited independent compliance auditor to conduct annual ISO 27001 log verification.',
           oldValue: null,
-          newValue: { email: 'auditor@cmsnbd.com', role: 'Read-Only Auditor', invitedBy: 'Platform Owner' },
+          newValue: { email: 'auditor@monobd.io', role: 'Read-Only Auditor', invitedBy: 'Platform Owner' },
           ipAddress: '192.168.1.100',
           userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
           createdAt: new Date(now - 1.5 * 86400000),

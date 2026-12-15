@@ -1,8 +1,8 @@
 export const blogEn = {
   metaTitle: 'Blog',
   metaDescription:
-    'Product engineering notes, payroll compliance guides, and workforce operations insights from the CMSN-HR team.',
-  eyebrow: 'CMSN-HR Journal',
+    'Product engineering notes, payroll compliance guides, and workforce operations insights from the MONO-HR team.',
+  eyebrow: 'MONO-HR Journal',
   title: 'Product, Payroll & Compliance Insights',
   subtitle:
     'Deep dives on deterministic payroll architecture, country-configurable employment rules, and offline-first workforce tools.',
@@ -38,7 +38,7 @@ export const blogEn = {
     emailLabel: 'Work email address',
     emailPlaceholder: 'you@company.com',
     consentPrefix:
-      'I agree to receive CMSN-HR blog updates by email and acknowledge the',
+      'I agree to receive MONO-HR blog updates by email and acknowledge the',
     privacyLinkLabel: 'Privacy Policy',
     honeypotLabel: 'Website (leave blank)',
     submitLabel: 'Subscribe',

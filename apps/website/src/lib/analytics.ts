@@ -84,7 +84,7 @@ const BLOCKED_PII_KEYS = new Set<string>([
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const LONG_SECRET_PATTERN = /\b[a-f0-9]{32,}\b/i;
 
-const DEDUP_STORAGE_PREFIX = 'cmsn_analytics_dedup_v1:';
+const DEDUP_STORAGE_PREFIX = 'MONO_analytics_dedup_v1:';
 const inMemoryDedup = new Set<string>();
 
 declare global {
@@ -279,10 +279,10 @@ export function trackAnalyticsEvent(
 
   const utmProps = effectiveConsent.marketing
     ? {
-        ...(attribution.utmSource ? { utm_source: attribution.utmSource } : {}),
-        ...(attribution.utmMedium ? { utm_medium: attribution.utmMedium } : {}),
-        ...(attribution.utmCampaign ? { utm_campaign: attribution.utmCampaign } : {}),
-      }
+      ...(attribution.utmSource ? { utm_source: attribution.utmSource } : {}),
+      ...(attribution.utmMedium ? { utm_medium: attribution.utmMedium } : {}),
+      ...(attribution.utmCampaign ? { utm_campaign: attribution.utmCampaign } : {}),
+    }
     : {};
 
   const payload = sanitizeAnalyticsEventPayload({

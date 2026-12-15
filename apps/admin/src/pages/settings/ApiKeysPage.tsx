@@ -135,7 +135,7 @@ export function ApiKeysPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-primary">API Keys</h1>
           <p className="mt-0.5 text-sm text-secondary">
-            Let other systems call the CMSN-HR API on your company&apos;s behalf. Each key only reaches the areas you
+            Let other systems call the MONO-HR API on your company&apos;s behalf. Each key only reaches the areas you
             choose, and you can revoke it at any time.
           </p>
         </div>
@@ -542,11 +542,10 @@ function GenerateKeyModal({
                         aria-checked={current === level}
                         disabled={!allowed[level]}
                         onClick={() => setAccess((prev) => ({ ...prev, [area.key]: level }))}
-                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                          current === level
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${current === level
                             ? 'bg-accent-600 text-white'
                             : 'text-secondary hover:bg-[rgb(var(--bg-hover))] hover:text-primary'
-                        }`}
+                          }`}
                       >
                         {level === 'none' ? 'None' : AREA_ACCESS_LABELS[level]}
                       </button>

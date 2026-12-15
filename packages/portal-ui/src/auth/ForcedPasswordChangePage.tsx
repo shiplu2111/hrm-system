@@ -3,7 +3,7 @@ import { Check, KeyRound, Loader2, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { ApiError } from '../lib/portal-auth';
 import { Button } from '../components/ui/Button';
-import { Input, Label } from '../components/ui/Form';
+import { Label, PasswordInput } from '../components/ui/Form';
 
 export type PasswordRuleKey =
   | 'length'
@@ -109,7 +109,6 @@ export function ForcedPasswordChangePage({
   const rules = evaluatePasswordRules(current, next, confirm);
   const allPass = RULE_ORDER.every((key) => rules[key]);
   const canSubmit = current.length > 0 && allPass && !saving;
-  const inputType = reveal ? 'text' : 'password';
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -157,9 +156,10 @@ export function ForcedPasswordChangePage({
 
           <div>
             <Label htmlFor="fpc-current">{copy.currentPassword}</Label>
-            <Input
+            <PasswordInput
               id="fpc-current"
-              type={inputType}
+              visible={reveal}
+              onToggleVisible={() => setReveal((prev) => !prev)}
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
               autoComplete="current-password"
@@ -173,9 +173,10 @@ export function ForcedPasswordChangePage({
 
           <div>
             <Label htmlFor="fpc-new">{copy.newPassword}</Label>
-            <Input
+            <PasswordInput
               id="fpc-new"
-              type={inputType}
+              visible={reveal}
+              onToggleVisible={() => setReveal((prev) => !prev)}
               value={next}
               onChange={(e) => setNext(e.target.value)}
               autoComplete="new-password"
@@ -187,9 +188,10 @@ export function ForcedPasswordChangePage({
 
           <div>
             <Label htmlFor="fpc-confirm">{copy.confirmPassword}</Label>
-            <Input
+            <PasswordInput
               id="fpc-confirm"
-              type={inputType}
+              visible={reveal}
+              onToggleVisible={() => setReveal((prev) => !prev)}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"

@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   LogOut,
   Settings,
-  Shield,
   ShieldAlert,
   Target,
   X,
@@ -119,10 +118,13 @@ export function PlatformSidebar({
         {/* Mobile Header in drawer */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800/80 lg:hidden">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center">
-              <Shield className="h-4 w-4 text-white" />
+            <div className="bg-white/95 rounded-lg px-2 py-1 flex items-center">
+              <img
+                src="/brand-logo.png"
+                alt="Mono HRM"
+                className="h-6 w-auto object-contain"
+              />
             </div>
-            <span className="font-bold text-sm text-white">CMSN Platform</span>
           </div>
           <button
             type="button"

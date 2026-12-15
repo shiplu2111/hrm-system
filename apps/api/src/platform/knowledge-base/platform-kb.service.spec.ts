@@ -8,7 +8,7 @@ describe('PlatformKbService', () => {
 
   const adminActor: PlatformActorContext = {
     id: 'user-admin-1',
-    email: 'platform.admin@cmsnbd.com',
+    email: 'platform.admin@monobd.io',
     roleName: 'Platform Admin',
   };
 

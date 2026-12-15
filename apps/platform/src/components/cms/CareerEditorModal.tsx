@@ -263,7 +263,7 @@ export function CareerEditorModal({
                 type="url"
                 value={applyUrl}
                 onChange={(e) => setApplyUrl(e.target.value)}
-                placeholder="https://jobs.cmsnbd.com/apply/..."
+                placeholder="https://jobs.monobd.io/apply/..."
                 className="w-full h-9 px-3 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-base))] text-xs"
               />
             </div>
@@ -274,7 +274,7 @@ export function CareerEditorModal({
                 type="email"
                 value={applyEmail}
                 onChange={(e) => setApplyEmail(e.target.value)}
-                placeholder="careers@cmsnbd.com"
+                placeholder="careers@monobd.io"
                 className="w-full h-9 px-3 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-base))] text-xs"
               />
             </div>
@@ -318,11 +318,10 @@ export function CareerEditorModal({
               <button
                 type="button"
                 onClick={() => setActiveLocale('en')}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
-                  activeLocale === 'en'
-                    ? 'bg-primary-600 text-white'
-                    : 'hover:bg-[rgb(var(--bg-hover))] text-[rgb(var(--text-secondary))]'
-                }`}
+                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${activeLocale === 'en'
+                  ? 'bg-primary-600 text-white'
+                  : 'hover:bg-[rgb(var(--bg-hover))] text-[rgb(var(--text-secondary))]'
+                  }`}
               >
                 <Languages className="h-3.5 w-3.5" />
                 English (EN)
@@ -330,11 +329,10 @@ export function CareerEditorModal({
               <button
                 type="button"
                 onClick={() => setActiveLocale('bn')}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
-                  activeLocale === 'bn'
-                    ? 'bg-primary-600 text-white'
-                    : 'hover:bg-[rgb(var(--bg-hover))] text-[rgb(var(--text-secondary))]'
-                }`}
+                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${activeLocale === 'bn'
+                  ? 'bg-primary-600 text-white'
+                  : 'hover:bg-[rgb(var(--bg-hover))] text-[rgb(var(--text-secondary))]'
+                  }`}
               >
                 <Languages className="h-3.5 w-3.5" />
                 বাংলা (BN)

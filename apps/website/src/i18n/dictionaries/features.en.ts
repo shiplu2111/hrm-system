@@ -59,7 +59,7 @@ export const featuresEn = {
     exploreFeatureCta: 'Explore feature details',
     previewRoadmapCta: 'View planned scope',
     cta: {
-      eyebrow: 'See CMSN-HR in Action',
+      eyebrow: 'See MONO-HR in Action',
       title: 'Explore how core modules connect from clock-in to locked payroll.',
       description:
         'Start a 14-day trial workspace or schedule a walkthrough tailored to your country and workforce.',
@@ -72,7 +72,7 @@ export const featuresEn = {
     breadcrumbFeatures: 'Features',
     whoItIsForEyebrow: 'Who It Is For',
     relatedHeading: 'Related Features',
-    relatedSubtitle: 'Explore connected modules across the CMSN-HR platform.',
+    relatedSubtitle: 'Explore connected modules across the MONO-HR platform.',
     imageSlotPendingPrefix: 'UI Screenshot Slot',
     comingSoonBannerTitle: 'Roadmap Module — Not Yet Live',
     liveStatusPill: 'Live · Phase 1',
@@ -422,7 +422,7 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Streamlined Time Off',
         title: 'Automate leave accruals and holiday rules across every branch.',
-        description: 'Try CMSN-HR free for 14 days or talk with our team about your country calendar setup.',
+        description: 'Try MONO-HR free for 14 days or talk with our team about your country calendar setup.',
         primaryLabel: 'Start free trial',
         secondaryLabel: 'Book a demo',
       },

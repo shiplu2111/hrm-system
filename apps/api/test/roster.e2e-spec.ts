@@ -21,7 +21,7 @@ describe('Roster, Shifts & Holiday Calendar (MODULES.md §12, §14)', () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

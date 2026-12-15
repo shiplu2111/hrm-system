@@ -63,7 +63,7 @@ export class DunningService {
     private readonly platformAudit: PlatformAuditService,
     private readonly mailService: MailService,
     private readonly smtpSettingsService: SmtpSettingsService,
-  ) {}
+  ) { }
 
   /**
    * Handle an initial or recurring payment failure on an invoice.
@@ -264,7 +264,7 @@ export class DunningService {
         },
       });
 
-      const recipientEmail = companyAdmin?.email ?? invoice.tenant.demoLeadEmail ?? 'billing@cmsnbd.com';
+      const recipientEmail = companyAdmin?.email ?? invoice.tenant.demoLeadEmail ?? 'billing@monobd.io';
       const formattedAmount = `${invoice.currency} ${Number(invoice.total).toFixed(2)}`;
       const nextAction = 'Please navigate to Settings > Subscriptions & Billing to update your payment method.';
 

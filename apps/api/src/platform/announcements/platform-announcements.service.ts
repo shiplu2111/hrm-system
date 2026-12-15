@@ -49,7 +49,7 @@ export class PlatformAnnouncementsService {
     private readonly auditService: PlatformAuditService,
     @Optional()
     private readonly notificationDeliveryService?: NotificationDeliveryService,
-  ) {}
+  ) { }
 
   // ==========================================================================
   // Platform Super Admin CRUD
@@ -932,23 +932,22 @@ export class PlatformAnnouncementsService {
         const tenant = tenants.find((t) => t.id === u.tenantId);
         const companyId = tenant?.companies?.[0]?.id || u.tenantId;
 
-        const subject = `[CMSN-HR Platform ${announcement.severity.toUpperCase()}] ${announcement.title}`;
+        const subject = `[MONO-HR Platform ${announcement.severity.toUpperCase()}] ${announcement.title}`;
         const escapedTitle = escapeHtml(announcement.title);
         const escapedBody = escapeHtml(announcement.body).replace(/\n/g, '<br/>');
 
         const html = `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
             <div style="border-bottom: 2px solid #6366f1; padding-bottom: 12px; margin-bottom: 20px;">
-              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: ${
-                announcement.severity === 'critical' ? '#e11d48' : announcement.severity === 'warning' ? '#d97706' : '#2563eb'
-              };">${announcement.severity.toUpperCase()} NOTICE</span>
+              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: ${announcement.severity === 'critical' ? '#e11d48' : announcement.severity === 'warning' ? '#d97706' : '#2563eb'
+          };">${announcement.severity.toUpperCase()} NOTICE</span>
               <h2 style="margin: 6px 0 0 0; color: #0f172a; font-size: 20px;">${escapedTitle}</h2>
             </div>
             <div style="color: #334155; font-size: 14px; line-height: 1.6; margin-bottom: 24px;">
               ${escapedBody}
             </div>
             <div style="padding-top: 16px; border-top: 1px solid #f1f5f9; color: #94a3b8; font-size: 11px;">
-              This is a platform-wide operational announcement from CMSN-HR Platform Administration.
+              This is a platform-wide operational announcement from MONO-HR Platform Administration.
             </div>
           </div>
         `;

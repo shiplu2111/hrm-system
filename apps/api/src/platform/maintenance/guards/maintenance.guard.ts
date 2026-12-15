@@ -14,7 +14,7 @@ export class MaintenanceGuard implements CanActivate {
   constructor(
     private readonly maintenanceService: MaintenanceService,
     @Optional() private readonly jwtService?: JwtService,
-  ) {}
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
@@ -97,7 +97,7 @@ export class MaintenanceGuard implements CanActivate {
         code: 'MAINTENANCE_MODE',
         message:
           config.customMessage ||
-          'CMSN-HR is undergoing scheduled maintenance. Offline actions will remain safely queued on your device and will sync automatically once maintenance concludes.',
+          'MONO-HR is undergoing scheduled maintenance. Offline actions will remain safely queued on your device and will sync automatically once maintenance concludes.',
         scheduledEnd: config.scheduledEnd,
         offlineQueueRetained: true,
       });
@@ -108,7 +108,7 @@ export class MaintenanceGuard implements CanActivate {
       code: 'MAINTENANCE_MODE',
       message:
         config.customMessage ||
-        'CMSN-HR is currently undergoing scheduled maintenance. Normal service will resume shortly.',
+        'MONO-HR is currently undergoing scheduled maintenance. Normal service will resume shortly.',
       scheduledStart: config.scheduledStart,
       scheduledEnd: config.scheduledEnd,
     });

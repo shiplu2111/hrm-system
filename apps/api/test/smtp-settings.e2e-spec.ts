@@ -40,7 +40,7 @@ describe('Company SMTP settings (NOTIFICATION_LOGIC.md §11)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -50,7 +50,7 @@ describe('Company SMTP settings (NOTIFICATION_LOGIC.md §11)', () => {
     const employeeLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -191,14 +191,14 @@ describe('Company SMTP settings (NOTIFICATION_LOGIC.md §11)', () => {
     const response = await request(app.getHttpServer())
       .post(`/api/v1/organization/companies/${companyId}/settings/smtp/test`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ toEmail: 'admin@cmsnbd.com' })
+      .send({ toEmail: 'admin@monobd.io' })
       .expect(200);
 
     expect(response.body.data).toEqual({
       sent: true,
-      toEmail: 'admin@cmsnbd.com',
+      toEmail: 'admin@monobd.io',
     });
     expect(sendTestEmail).toHaveBeenCalledTimes(1);
-    expect(sendTestEmail.mock.calls[0][1]).toBe('admin@cmsnbd.com');
+    expect(sendTestEmail.mock.calls[0][1]).toBe('admin@monobd.io');
   });
 });

@@ -10,7 +10,7 @@ import { fetchCmsPreviewByToken } from '@/lib/cms-pages';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Draft Preview | CMSN-HR',
+  title: 'Draft Preview | MONO-HR',
   robots: {
     index: false,
     follow: false,

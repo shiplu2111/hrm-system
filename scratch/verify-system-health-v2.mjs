@@ -29,7 +29,7 @@ async function login() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' }
   }, {
-    email: 'platform.owner@cmsnbd.com',
+    email: 'platform.owner@monobd.io',
     password: 'password',
     totpCode: '123456'
   });

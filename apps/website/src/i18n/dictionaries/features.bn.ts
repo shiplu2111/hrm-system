@@ -5,7 +5,7 @@ export const featuresBn: DeepPartial<typeof featuresEn> = {
   overview: {
     metaTitle: 'প্রোডাক্ট ফিচারসমূহ — এইচআর, উপস্থিতি ও পেরোল',
     metaDescription:
-      'CMSN-HR-এর লাইভ ফেজ-১ এইচআর, পেরোল, উপস্থিতি, ছুটি, কর্মচারী স্ব-সেবা ও রিপোর্টিং মডিউল এবং আসন্ন ফেজ-২ সুবিধাসমূহ দেখুন।',
+      'MONO-HR-এর লাইভ ফেজ-১ এইচআর, পেরোল, উপস্থিতি, ছুটি, কর্মচারী স্ব-সেবা ও রিপোর্টিং মডিউল এবং আসন্ন ফেজ-২ সুবিধাসমূহ দেখুন।',
     eyebrow: 'মডিউলার এইচআর ও পেরোল প্ল্যাটফর্ম',
     title: 'দেশভিত্তিক কমপ্লায়েন্স ও আর্থিক নিয়ন্ত্রণের ওপর নির্মিত প্রতিটি মডিউল',
     subtitle:
@@ -19,7 +19,7 @@ export const featuresBn: DeepPartial<typeof featuresEn> = {
     exploreFeatureCta: 'বিস্তারিত দেখুন',
     previewRoadmapCta: 'পরিকল্পিত পরিধি দেখুন',
     cta: {
-      eyebrow: 'CMSN-HR সরাসরি দেখুন',
+      eyebrow: 'MONO-HR সরাসরি দেখুন',
       title: 'ক্লক-ইন থেকে লক করা পেরোল পর্যন্ত প্রতিটি মডিউলের সমন্বয় দেখুন।',
       description: '১৪ দিনের ফ্রি ট্রায়াল শুরু করুন অথবা আপনার প্রতিষ্ঠানের জন্য একটি ডেমো বুক করুন।',
       primaryLabel: 'ফ্রি ট্রায়াল শুরু করুন',
@@ -31,7 +31,7 @@ export const featuresBn: DeepPartial<typeof featuresEn> = {
     breadcrumbFeatures: 'ফিচারসমূহ',
     whoItIsForEyebrow: 'কাদের জন্য প্রযোজ্য',
     relatedHeading: 'সংশ্লিষ্ট অন্যান্য ফিচার',
-    relatedSubtitle: 'CMSN-HR প্ল্যাটফর্মের অন্যান্য সংযুক্ত মডিউল দেখুন।',
+    relatedSubtitle: 'MONO-HR প্ল্যাটফর্মের অন্যান্য সংযুক্ত মডিউল দেখুন।',
     imageSlotPendingPrefix: 'UI স্ক্রিনশট স্থান',
     comingSoonBannerTitle: 'রোডম্যাপ মডিউল — এখনো চালু হয়নি',
     liveStatusPill: 'চালু · ফেজ ১',

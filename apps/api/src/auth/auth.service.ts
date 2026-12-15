@@ -994,7 +994,7 @@ export class AuthService {
           username: String(r.username ?? '').trim(),
           password: this.fieldEncryption.decrypt(passwordEnc),
           fromAddress,
-          fromName: String(r.fromName ?? '').trim() || 'CMSN-HR',
+          fromName: String(r.fromName ?? '').trim() || 'MONO-HR',
           useTls: Boolean(r.useTls ?? true),
         };
       }

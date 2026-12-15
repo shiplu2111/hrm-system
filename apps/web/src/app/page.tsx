@@ -49,7 +49,7 @@ const steps = [
 const testimonials = [
   {
     quote:
-      'Payroll for 900 workers used to take our team four days of spreadsheets. With CMSN-HR it is calculated, reviewed and approved in an afternoon.',
+      'Payroll for 900 workers used to take our team four days of spreadsheets. With MONO-HR it is calculated, reviewed and approved in an afternoon.',
     name: 'Farhana Akter',
     role: 'Head of HR, textile manufacturer',
   },
@@ -89,7 +89,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">
-              CMSN-HR runs your employee records, time tracking, leave, rosters and payroll on one cloud platform, with a
+              MONO-HR runs your employee records, time tracking, leave, rosters and payroll on one cloud platform, with a
               self-service app your people will actually use.
             </p>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">

@@ -32,7 +32,7 @@ async function run() {
 
   // 1. Authenticate as Platform Owner
   console.log('1. Authenticating as Platform Owner...');
-  const ownerAuth = await login('platform.owner@cmsnbd.com', 'password', '123456');
+  const ownerAuth = await login('platform.owner@monobd.io', 'password', '123456');
   const token = ownerAuth.accessToken;
   console.log('✓ Platform Owner authenticated.');
 

@@ -2,7 +2,7 @@ export const integrationsEn = {
   meta: {
     title: 'Integrations Directory',
     description:
-      'Explore live accounting, payment, notification, attendance sync, and developer API integrations supported by CMSN-HR, plus upcoming roadmap connectors marked Coming soon.',
+      'Explore live accounting, payment, notification, attendance sync, and developer API integrations supported by MONO-HR, plus upcoming roadmap connectors marked Coming soon.',
   },
   hero: {
     eyebrow: 'Connected Ecosystem',

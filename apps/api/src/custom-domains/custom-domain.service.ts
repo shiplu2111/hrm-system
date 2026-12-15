@@ -20,10 +20,10 @@ import type { CreateCustomDomainDto } from './dto/custom-domain.dto';
 
 const RESERVED_DOMAINS = new Set([
   'localhost',
-  'cmsnbd.com',
-  'api.cmsnbd.com',
-  'app.cmsnbd.com',
-  'platform.cmsnbd.com',
+  'monobd.io',
+  'api.monobd.io',
+  'app.monobd.io',
+  'platform.monobd.io',
   'hrmplatform.com',
 ]);
 
@@ -36,7 +36,7 @@ export class CustomDomainService {
     private readonly auditService: AuditService,
     private readonly dnsService: DnsVerificationService,
     private readonly tlsProvider: AutomaticTlsProvider,
-  ) {}
+  ) { }
 
   /**
    * Registers a new custom domain for the tenant and returns DNS records to create.
@@ -50,7 +50,7 @@ export class CustomDomainService {
     const normalizedDomain = dto.domain.trim().toLowerCase();
 
     // Check reserved domains
-    if (RESERVED_DOMAINS.has(normalizedDomain) || normalizedDomain.endsWith('.cmsnbd.com')) {
+    if (RESERVED_DOMAINS.has(normalizedDomain) || normalizedDomain.endsWith('.monobd.io')) {
       throw new BadRequestException({
         code: 'DOMAIN_RESERVED',
         message: `Domain '${normalizedDomain}' is a reserved platform domain and cannot be used as a custom domain.`,

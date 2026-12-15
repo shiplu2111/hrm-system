@@ -53,16 +53,16 @@ export function ShellMainContent({
           action={
             current !== homePage && canView(homePage)
               ? {
-                  label: homeActionLabel,
-                  onClick: () => navigate(homePage),
-                }
+                label: homeActionLabel,
+                onClick: () => navigate(homePage),
+              }
               : undefined
           }
         />
       )}
       <footer className="px-6 py-4 text-center text-[10px] text-muted border-t border-base">
         {footerLabel} · Powered by{' '}
-        <span className="font-semibold text-accent-600">CMSN-HR</span>
+        <span className="font-semibold text-accent-600">MONO-HR</span>
       </footer>
     </main>
   );

@@ -23,7 +23,7 @@ async function run() {
   const ownerLoginRes = await request('/platform/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),
@@ -37,7 +37,7 @@ async function run() {
   const adminLoginRes = await request('/platform/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'platform.admin@cmsnbd.com',
+      email: 'platform.admin@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),

@@ -158,7 +158,7 @@ describe('PlatformPaymentsService', () => {
             amount: new Prisma.Decimal(50.0),
             currency: 'USD',
             reason: 'Partial customer refund request',
-            refundedBy: 'admin@cmsnbd.com',
+            refundedBy: 'admin@monobd.io',
             status: 'succeeded',
             providerRefundId: 're_123',
             createdAt: new Date('2026-11-19'),
@@ -194,7 +194,7 @@ describe('PlatformPaymentsService', () => {
           refunds: [],
         });
 
-      const actor = { id: 'admin-1', email: 'owner@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'owner@monobd.io' };
       const res = await service.retryPayment('pay-failed', actor);
 
       expect(res.success).toBe(true);
@@ -243,7 +243,7 @@ describe('PlatformPaymentsService', () => {
           refunds: [],
         });
 
-      const actor = { id: 'admin-1', email: 'owner@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'owner@monobd.io' };
       const res = await service.retryPayment('pay-failed', actor, {
         simulateFailure: true,
         failureReason: 'Insufficient funds on card',
@@ -265,7 +265,7 @@ describe('PlatformPaymentsService', () => {
 
     it('should throw BadRequestException if retrying an already succeeded payment', async () => {
       mockUnscoped.payment.findUnique.mockResolvedValue(mockPayment);
-      const actor = { id: 'admin-1', email: 'owner@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'owner@monobd.io' };
 
       await expect(service.retryPayment('pay-1', actor)).rejects.toThrow(
         BadRequestException,
@@ -289,7 +289,7 @@ describe('PlatformPaymentsService', () => {
               amount: new Prisma.Decimal(150.0),
               currency: 'USD',
               reason: 'Customer requested full refund',
-              refundedBy: 'admin@cmsnbd.com',
+              refundedBy: 'admin@monobd.io',
               status: 'succeeded',
               providerRefundId: 're_123',
               createdAt: new Date(),
@@ -297,7 +297,7 @@ describe('PlatformPaymentsService', () => {
           ],
         });
 
-      const actor = { id: 'admin-1', email: 'billing@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'billing@monobd.io' };
       const res = await service.refundPayment('pay-1', actor, {
         refundType: RefundTypeEnum.full,
         reason: 'Customer requested full refund',
@@ -337,7 +337,7 @@ describe('PlatformPaymentsService', () => {
           refunds: [],
         });
 
-      const actor = { id: 'admin-1', email: 'billing@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'billing@monobd.io' };
       await service.refundPayment('pay-1', actor, {
         refundType: RefundTypeEnum.partial,
         amount: 60.0,
@@ -355,7 +355,7 @@ describe('PlatformPaymentsService', () => {
 
     it('should reject refund if reason is missing or shorter than 5 chars', async () => {
       mockUnscoped.payment.findUnique.mockResolvedValue(mockPayment);
-      const actor = { id: 'admin-1', email: 'billing@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'billing@monobd.io' };
 
       await expect(
         service.refundPayment('pay-1', actor, {
@@ -370,7 +370,7 @@ describe('PlatformPaymentsService', () => {
         ...mockPayment,
         amountRefunded: new Prisma.Decimal(100.0), // 50 available
       });
-      const actor = { id: 'admin-1', email: 'billing@cmsnbd.com' };
+      const actor = { id: 'admin-1', email: 'billing@monobd.io' };
 
       await expect(
         service.refundPayment('pay-1', actor, {

@@ -59,9 +59,9 @@ async function main() {
   console.log('='.repeat(78));
 
   // 1. Authenticate users
-  const admin = await login('admin@cmsnbd.com');
-  const manager = await login('manager@cmsnbd.com');
-  const employee = await login('employee@cmsnbd.com');
+  const admin = await login('admin@monobd.io');
+  const manager = await login('manager@monobd.io');
+  const employee = await login('employee@monobd.io');
 
   const COMPANY_ID = '10000000-0000-4000-8000-000000000010';
   const SELF_EMP_ID = employee.user.employeeId;     // EMP-005 Jordan Lee (10000000-0000-4000-8000-000000000044)

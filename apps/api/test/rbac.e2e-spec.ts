@@ -19,7 +19,7 @@ describe('RBAC (ROLES_PERMISSIONS.md)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -29,7 +29,7 @@ describe('RBAC (ROLES_PERMISSIONS.md)', () => {
     const employeeLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -39,7 +39,7 @@ describe('RBAC (ROLES_PERMISSIONS.md)', () => {
     const hrLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'hr@cmsnbd.com',
+        email: 'hr@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

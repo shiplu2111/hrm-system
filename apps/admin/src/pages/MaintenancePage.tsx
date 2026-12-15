@@ -57,7 +57,7 @@ export function MaintenancePage({
 
         {/* Heading */}
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
-          CMSN-HR is Temporarily Offline
+          MONO-HR is Temporarily Offline
         </h1>
 
         {/* Description / Custom Message */}

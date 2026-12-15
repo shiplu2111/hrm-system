@@ -184,11 +184,10 @@ export function InvoicesList() {
                 key={status}
                 type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1 text-xs font-bold rounded-lg border transition ${
-                  statusFilter === status
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                }`}
+                className={`px-3 py-1 text-xs font-bold rounded-lg border transition ${statusFilter === status
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
               >
                 {status === 'all' ? 'All Invoices' : status.replace('_', ' ').toUpperCase()}
               </button>
@@ -327,15 +326,14 @@ export function InvoicesList() {
                         {inv.tenantName}
                       </div>
                       <div className="text-[11px] text-slate-400 font-mono">
-                        {inv.tenantSubdomain}.cmsnbd.com
+                        {inv.tenantSubdomain}.monobd.io
                       </div>
                     </td>
 
                     <td className="px-5 py-3.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                          statusBadges[inv.status] ?? 'border-slate-500 text-slate-400'
-                        }`}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusBadges[inv.status] ?? 'border-slate-500 text-slate-400'
+                          }`}
                       >
                         {inv.status.replace('_', ' ')}
                       </span>

@@ -49,7 +49,7 @@ export const solutionsEn = {
   overview: {
     metaTitle: 'Solutions by Company Size & Workforce Type',
     metaDescription:
-      'Explore how CMSN-HR serves small businesses, growing teams, multi-branch organizations, shift-based operations, and offline field workforces.',
+      'Explore how MONO-HR serves small businesses, growing teams, multi-branch organizations, shift-based operations, and offline field workforces.',
     eyebrow: 'Solutions · Company Size & Industry',
     title: 'One Platform Configured for Your Team Size and Workforce Model',
     subtitle:

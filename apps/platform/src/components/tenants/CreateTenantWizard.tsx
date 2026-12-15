@@ -389,22 +389,20 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
             return (
               <div key={s.num} className="space-y-1.5">
                 <div
-                  className={`h-1.5 rounded-full transition-all ${
-                    isCompleted
-                      ? 'bg-amber-600'
-                      : isCurrent
-                        ? 'bg-amber-500 shadow-sm'
-                        : 'bg-slate-200 dark:bg-slate-800'
-                  }`}
+                  className={`h-1.5 rounded-full transition-all ${isCompleted
+                    ? 'bg-amber-600'
+                    : isCurrent
+                      ? 'bg-amber-500 shadow-sm'
+                      : 'bg-slate-200 dark:bg-slate-800'
+                    }`}
                 />
                 <div
-                  className={`text-[11px] font-bold truncate ${
-                    isCurrent
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : isCompleted
-                        ? 'text-slate-700 dark:text-slate-300'
-                        : 'text-slate-400 dark:text-slate-600'
-                  }`}
+                  className={`text-[11px] font-bold truncate ${isCurrent
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : isCompleted
+                      ? 'text-slate-700 dark:text-slate-300'
+                      : 'text-slate-400 dark:text-slate-600'
+                    }`}
                 >
                   {s.num}. {s.label}
                 </div>
@@ -461,15 +459,14 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     className="flex-1 h-11 px-4 bg-transparent text-sm font-mono focus:outline-none"
                   />
                   <span className="px-4 bg-slate-50 dark:bg-slate-800 text-xs text-secondary flex items-center font-mono border-l border-slate-200 dark:border-slate-700 select-none">
-                    .cmsnbd.com
+                    .monobd.io
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-1.5 text-xs">
                   {subdomain ? (
                     <span
-                      className={`font-medium flex items-center gap-1 ${
-                        isSubdomainValid ? 'text-emerald-500' : 'text-red-500'
-                      }`}
+                      className={`font-medium flex items-center gap-1 ${isSubdomainValid ? 'text-emerald-500' : 'text-red-500'
+                        }`}
                     >
                       {isSubdomainValid ? (
                         <>
@@ -485,7 +482,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     <span className="text-slate-400">Must be unique across the platform</span>
                   )}
                   <span className="font-mono text-[11px] text-slate-400">
-                    https://{subdomain || 'company'}.cmsnbd.com
+                    https://{subdomain || 'company'}.monobd.io
                   </span>
                 </div>
               </div>
@@ -590,22 +587,20 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                 <button
                   type="button"
                   onClick={() => setBillingCycle('monthly')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    billingCycle === 'monthly'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${billingCycle === 'monthly'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
                 >
                   Monthly
                 </button>
                 <button
                   type="button"
                   onClick={() => setBillingCycle('annual')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    billingCycle === 'annual'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${billingCycle === 'annual'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                    }`}
                 >
                   <span>Annual</span>
                   <span className="px-1.5 py-0.2 rounded text-[10px] bg-emerald-500 text-white">
@@ -633,11 +628,10 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     key={tier.id}
                     type="button"
                     onClick={() => setSelectedPlanId(tier.id as any)}
-                    className={`relative p-5 rounded-2xl border text-left transition-all ${
-                      isSelected
-                        ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
-                    }`}
+                    className={`relative p-5 rounded-2xl border text-left transition-all ${isSelected
+                      ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
+                      }`}
                   >
                     {tier.popular && (
                       <span className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white shadow-sm">
@@ -691,11 +685,10 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     key={opt.days}
                     type="button"
                     onClick={() => setTrialDays(opt.days)}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                      trialDays === opt.days
-                        ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                    }`}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${trialDays === opt.days
+                      ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -723,11 +716,10 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
               <button
                 type="button"
                 onClick={() => setStorageDriver('local')}
-                className={`p-5 rounded-2xl border text-left transition-all relative ${
-                  storageDriver === 'local'
-                    ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
-                }`}
+                className={`p-5 rounded-2xl border text-left transition-all relative ${storageDriver === 'local'
+                  ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -772,11 +764,10 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
               <button
                 type="button"
                 onClick={() => setStorageDriver('s3')}
-                className={`p-5 rounded-2xl border text-left transition-all relative ${
-                  storageDriver === 's3'
-                    ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
-                }`}
+                className={`p-5 rounded-2xl border text-left transition-all relative ${storageDriver === 's3'
+                  ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -938,7 +929,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                 <div className="text-[10px] uppercase font-bold text-secondary">Organization & Domain</div>
                 <div className="text-sm font-extrabold text-slate-900 dark:text-white">{companyName}</div>
                 <div className="text-xs font-mono text-amber-600 dark:text-amber-400">
-                  https://{subdomain}.cmsnbd.com
+                  https://{subdomain}.monobd.io
                 </div>
               </div>
 
@@ -1038,7 +1029,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     Provisioning Tenant Workspace...
                   </h3>
                   <p className="text-xs text-secondary mt-1">
-                    Executing BullMQ job: <code className="font-mono text-amber-500">{subdomain}.cmsnbd.com</code>
+                    Executing BullMQ job: <code className="font-mono text-amber-500">{subdomain}.monobd.io</code>
                   </p>
                 </div>
 
@@ -1049,13 +1040,12 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     return (
                       <div
                         key={sText}
-                        className={`flex items-center gap-2.5 transition-all ${
-                          isDone
-                            ? 'text-emerald-600 dark:text-emerald-400 font-medium'
-                            : isCurrent
-                              ? 'text-amber-600 dark:text-amber-400 font-bold'
-                              : 'text-slate-400 dark:text-slate-600'
-                        }`}
+                        className={`flex items-center gap-2.5 transition-all ${isDone
+                          ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                          : isCurrent
+                            ? 'text-amber-600 dark:text-amber-400 font-bold'
+                            : 'text-slate-400 dark:text-slate-600'
+                          }`}
                       >
                         {isDone ? (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -1133,7 +1123,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                           ? `http://localhost:5174/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
                           : host.startsWith('platform.')
                             ? `https://app.${host.slice('platform.'.length)}/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
-                            : `https://${provisionResult.subdomain}.cmsnbd.com`;
+                            : `https://${provisionResult.subdomain}.monobd.io`;
                       return (
                         <a
                           href={workspaceLoginUrl}

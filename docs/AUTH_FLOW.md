@@ -85,7 +85,7 @@ On login, a permission snapshot is embedded in the token for fast checks; the au
 
 ```json
 {
-  "email": "admin@cmsnbd.com",
+  "email": "admin@monobd.io",
   "password": "password",
   "tenantSubdomain": "demo"
 }

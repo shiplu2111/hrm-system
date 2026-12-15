@@ -283,7 +283,7 @@ export const GLOBAL_DEFAULT_NOTIFICATION_TEMPLATES: DefaultNotificationTemplateI
     key: 'company_invitation',
     title: 'Tenant Member Invitation',
     channels: ['email'],
-    subject: 'Welcome to {{companyName}} on CMSN-HR',
+    subject: 'Welcome to {{companyName}} on MONO-HR',
     body: 'You have been invited to join {{companyName}} as {{roleName}}. Click here to activate your account: {{inviteUrl}}',
     variables: ['companyName', 'roleName', 'inviteUrl'],
   },
@@ -379,7 +379,7 @@ export class PlatformDefaultTemplatesService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: PlatformAuditService,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     await this.seedBaselineTemplatesIfEmpty();
@@ -404,37 +404,37 @@ export class PlatformDefaultTemplatesService implements OnModuleInit {
         description: string;
         payload: any;
       }[] = [
-        {
-          category: PlatformTemplateCategory.default_roles,
-          name: 'Global Standard RBAC Roles & Permissions',
-          description: 'Standard 7-tier role definitions (Owner, HR Admin, Payroll Admin, Manager, Employee, Accountant, Recruiter)',
-          payload: GLOBAL_DEFAULT_ROLES,
-        },
-        {
-          category: PlatformTemplateCategory.document_types,
-          name: 'Global Standard Document Types',
-          description: 'Identity verification, banking direct deposit, handbook acknowledgement, and code of conduct',
-          payload: GLOBAL_DEFAULT_DOC_TYPES,
-        },
-        {
-          category: PlatformTemplateCategory.leave_policies,
-          name: 'Global Baseline Leave Policies',
-          description: 'Standard 14 days annual leave, 10 days sick leave, and unpaid leave with multi-step approvals',
-          payload: GLOBAL_DEFAULT_LEAVE_POLICIES,
-        },
-        {
-          category: PlatformTemplateCategory.notification_templates,
-          name: 'Global Core Notification Templates',
-          description: 'Baseline templates for leave requests, payslip publication, member invitations, and onboarding alerts',
-          payload: GLOBAL_DEFAULT_NOTIFICATION_TEMPLATES,
-        },
-        {
-          category: PlatformTemplateCategory.onboarding_checklists,
-          name: 'Global Standard Onboarding Checklist',
-          description: '7-step comprehensive onboarding flow for document collection, policy sign-off, and hardware provisioning',
-          payload: GLOBAL_DEFAULT_ONBOARDING_CHECKLIST,
-        },
-      ];
+          {
+            category: PlatformTemplateCategory.default_roles,
+            name: 'Global Standard RBAC Roles & Permissions',
+            description: 'Standard 7-tier role definitions (Owner, HR Admin, Payroll Admin, Manager, Employee, Accountant, Recruiter)',
+            payload: GLOBAL_DEFAULT_ROLES,
+          },
+          {
+            category: PlatformTemplateCategory.document_types,
+            name: 'Global Standard Document Types',
+            description: 'Identity verification, banking direct deposit, handbook acknowledgement, and code of conduct',
+            payload: GLOBAL_DEFAULT_DOC_TYPES,
+          },
+          {
+            category: PlatformTemplateCategory.leave_policies,
+            name: 'Global Baseline Leave Policies',
+            description: 'Standard 14 days annual leave, 10 days sick leave, and unpaid leave with multi-step approvals',
+            payload: GLOBAL_DEFAULT_LEAVE_POLICIES,
+          },
+          {
+            category: PlatformTemplateCategory.notification_templates,
+            name: 'Global Core Notification Templates',
+            description: 'Baseline templates for leave requests, payslip publication, member invitations, and onboarding alerts',
+            payload: GLOBAL_DEFAULT_NOTIFICATION_TEMPLATES,
+          },
+          {
+            category: PlatformTemplateCategory.onboarding_checklists,
+            name: 'Global Standard Onboarding Checklist',
+            description: '7-step comprehensive onboarding flow for document collection, policy sign-off, and hardware provisioning',
+            payload: GLOBAL_DEFAULT_ONBOARDING_CHECKLIST,
+          },
+        ];
 
       for (const def of globalDefs) {
         await this.prisma.unscoped.platformDefaultTemplate.create({

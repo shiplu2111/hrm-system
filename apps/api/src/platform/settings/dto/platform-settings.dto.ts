@@ -58,7 +58,7 @@ export class UpdatePlatformEmailSettingsDto implements UpdatePlatformEmailSettin
   @IsEmail()
   fromAddress: string;
 
-  @ApiProperty({ description: 'Default sender display name', example: 'CMSN HRM Platform' })
+  @ApiProperty({ description: 'Default sender display name', example: 'MONO HRM Platform' })
   @IsString()
   @IsNotEmpty()
   fromName: string;
@@ -69,7 +69,7 @@ export class SendTestEmailDto implements SendTestEmailInput {
   @IsEmail()
   to: string;
 
-  @ApiPropertyOptional({ description: 'Custom test email subject', example: 'CMSN Platform SMTP Verification' })
+  @ApiPropertyOptional({ description: 'Custom test email subject', example: 'MONO Platform SMTP Verification' })
   @IsOptional()
   @IsString()
   subject?: string;

@@ -220,9 +220,9 @@ export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: '2026-03-01T12:00:00.000Z',
   },
-  'billing.admin@cmsnbd.com': {
+  'billing.admin@monobd.io': {
     id: 'mock-billing-id',
-    email: 'billing.admin@cmsnbd.com',
+    email: 'billing.admin@monobd.io',
     firstName: 'Billing',
     lastName: 'Admin',
     roleName: 'Billing Admin',
@@ -241,9 +241,9 @@ export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: '2026-03-01T12:00:00.000Z',
   },
-  'support.agent@cmsnbd.com': {
+  'support.agent@monobd.io': {
     id: 'mock-support-id',
-    email: 'support.agent@cmsnbd.com',
+    email: 'support.agent@monobd.io',
     firstName: 'Support',
     lastName: 'Agent',
     roleName: 'Support Agent',
@@ -260,9 +260,9 @@ export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: '2026-03-01T12:00:00.000Z',
   },
-  'compliance.admin@cmsnbd.com': {
+  'compliance.admin@monobd.io': {
     id: 'mock-compliance-id',
-    email: 'compliance.admin@cmsnbd.com',
+    email: 'compliance.admin@monobd.io',
     firstName: 'Compliance',
     lastName: 'Admin',
     roleName: 'Compliance Admin',
@@ -284,9 +284,9 @@ export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: '2026-03-01T12:00:00.000Z',
   },
-  'auditor@cmsnbd.com': {
+  'auditor@monobd.io': {
     id: 'mock-auditor-id',
-    email: 'auditor@cmsnbd.com',
+    email: 'auditor@monobd.io',
     firstName: 'Read-Only',
     lastName: 'Auditor',
     roleName: 'Read-Only Auditor',
@@ -305,9 +305,9 @@ export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: '2026-03-01T12:00:00.000Z',
   },
-  'sales.rep@cmsnbd.com': {
+  'sales.rep@monobd.io': {
     id: 'mock-sales-id',
-    email: 'sales.rep@cmsnbd.com',
+    email: 'sales.rep@monobd.io',
     firstName: 'Sales',
     lastName: 'Rep',
     roleName: 'Sales',
@@ -389,7 +389,7 @@ export async function platformLogin(
     const cleanEmail = email.trim().toLowerCase();
     const fallbackUser =
       SEEDED_MOCK_PLATFORM_USERS[cleanEmail] ??
-      (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['platform.owner@cmsnbd.com'] : null);
+      (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['platform.owner@monobd.io'] : null);
 
     if (fallbackUser && password === 'password') {
       const mockResult: PlatformLoginSuccess = {
@@ -735,7 +735,7 @@ export const MOCK_SANDBOX_TENANTS: SandboxTenantSummary[] = [
     country: 'United States',
     countryCode: 'USA',
     demoLeadName: 'Sophia Hayes (Solutions Eng)',
-    demoLeadEmail: 'sophia.h@cmsnbd.com',
+    demoLeadEmail: 'sophia.h@monobd.io',
     sandboxExpiresAt: '2026-12-20T12:00:00.000Z',
     lastResetAt: '2026-11-19T08:30:00.000Z',
     createdAt: '2026-11-01T10:00:00.000Z',
@@ -762,7 +762,7 @@ export const MOCK_SANDBOX_TENANTS: SandboxTenantSummary[] = [
     country: 'United Kingdom',
     countryCode: 'GBR',
     demoLeadName: 'Liam Carter (Enterprise AE)',
-    demoLeadEmail: 'liam.c@cmsnbd.com',
+    demoLeadEmail: 'liam.c@monobd.io',
     sandboxExpiresAt: '2026-12-15T18:00:00.000Z',
     lastResetAt: '2026-11-18T14:15:00.000Z',
     createdAt: '2026-11-05T14:00:00.000Z',
@@ -789,7 +789,7 @@ export const MOCK_SANDBOX_TENANTS: SandboxTenantSummary[] = [
     country: 'Australia',
     countryCode: 'AUS',
     demoLeadName: 'Chloe Bennett (APAC Sales)',
-    demoLeadEmail: 'chloe.b@cmsnbd.com',
+    demoLeadEmail: 'chloe.b@monobd.io',
     sandboxExpiresAt: null,
     lastResetAt: '2026-11-20T04:00:00.000Z',
     createdAt: '2026-10-15T09:00:00.000Z',
@@ -843,10 +843,10 @@ export async function createSandboxTenant(
       dto.template === 'enterprise_healthcare'
         ? 250
         : dto.template === 'retail_hospitality'
-        ? 120
-        : dto.template === 'manufacturing_logistics'
-        ? 180
-        : 48;
+          ? 120
+          : dto.template === 'manufacturing_logistics'
+            ? 180
+            : 48;
     const newSandbox: SandboxTenantSummary = {
       id: `sandbox-${dto.subdomain}`,
       name: dto.name,
@@ -861,7 +861,7 @@ export async function createSandboxTenant(
       country: dto.countryCode || 'United States',
       countryCode: dto.countryCode || 'USA',
       demoLeadName: dto.demoLeadName || 'Solutions Architecture',
-      demoLeadEmail: dto.demoLeadEmail || 'sales-demo@cmsnbd.com',
+      demoLeadEmail: dto.demoLeadEmail || 'sales-demo@monobd.io',
       sandboxExpiresAt: dto.durationDays
         ? new Date(Date.now() + dto.durationDays * 86400000).toISOString()
         : null,

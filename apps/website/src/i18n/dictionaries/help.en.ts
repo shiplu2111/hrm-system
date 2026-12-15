@@ -1,7 +1,7 @@
 export const helpEn = {
   metaTitle: 'Help Center',
   metaDescription:
-    'Browse public guides on onboarding, rule resolution, deterministic payroll, and offline-first attendance capture on CMSN-HR.',
+    'Browse public guides on onboarding, rule resolution, deterministic payroll, and offline-first attendance capture on MONO-HR.',
   eyebrow: 'Public Knowledge Base',
   title: 'How can we help you today?',
   subtitle:

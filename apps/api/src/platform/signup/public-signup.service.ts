@@ -148,7 +148,7 @@ export class PublicSignupService {
     private readonly mailService: MailService,
     private readonly fieldEncryption: FieldEncryptionService,
     @Optional() private readonly publicPlansService?: PublicPlansService,
-  ) {}
+  ) { }
 
   private getWebsiteBaseUrl(): string {
     return (process.env.WEBSITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:5180').replace(/\/$/, '');
@@ -492,9 +492,9 @@ export class PublicSignupService {
     if (existingRegisteredUser) {
       const existingTenant = existingRegisteredUser.tenantId
         ? await this.prisma.unscoped.tenant.findUnique({
-            where: { id: existingRegisteredUser.tenantId },
-            select: { name: true, subdomain: true, deletedAt: true },
-          })
+          where: { id: existingRegisteredUser.tenantId },
+          select: { name: true, subdomain: true, deletedAt: true },
+        })
         : null;
 
       if (!existingTenant || !existingTenant.deletedAt) {
@@ -503,7 +503,7 @@ export class PublicSignupService {
           : `${this.getPortalBaseUrl()}/login`;
         await this.dispatchAlreadyRegisteredEmail(
           normalizedEmail,
-          existingTenant?.name ?? 'your existing CMSN-HR workspace',
+          existingTenant?.name ?? 'your existing MONO-HR workspace',
           loginUrl,
         );
 
@@ -559,21 +559,21 @@ export class PublicSignupService {
     const allowAttribution = marketingConsent || Boolean(dto.attributionConsent);
     const utmData = allowAttribution
       ? {
-          utmSource: dto.utmSource?.trim() || null,
-          utmMedium: dto.utmMedium?.trim() || null,
-          utmCampaign: dto.utmCampaign?.trim() || null,
-          utmTerm: dto.utmTerm?.trim() || null,
-          utmContent: dto.utmContent?.trim() || null,
-          referrer: dto.referrer?.trim() || null,
-        }
+        utmSource: dto.utmSource?.trim() || null,
+        utmMedium: dto.utmMedium?.trim() || null,
+        utmCampaign: dto.utmCampaign?.trim() || null,
+        utmTerm: dto.utmTerm?.trim() || null,
+        utmContent: dto.utmContent?.trim() || null,
+        referrer: dto.referrer?.trim() || null,
+      }
       : {
-          utmSource: null,
-          utmMedium: null,
-          utmCampaign: null,
-          utmTerm: null,
-          utmContent: null,
-          referrer: null,
-        };
+        utmSource: null,
+        utmMedium: null,
+        utmCampaign: null,
+        utmTerm: null,
+        utmContent: null,
+        referrer: null,
+      };
 
     // 4. Refresh existing pending signup (company + email / work email) OR create new pending record
     if (dbRecentAttempts) {
@@ -719,9 +719,9 @@ export class PublicSignupService {
     if (existingRegisteredUser) {
       const existingTenant = existingRegisteredUser.tenantId
         ? await this.prisma.unscoped.tenant.findUnique({
-            where: { id: existingRegisteredUser.tenantId },
-            select: { name: true, subdomain: true, deletedAt: true },
-          })
+          where: { id: existingRegisteredUser.tenantId },
+          select: { name: true, subdomain: true, deletedAt: true },
+        })
         : null;
 
       if (!existingTenant || !existingTenant.deletedAt) {
@@ -730,7 +730,7 @@ export class PublicSignupService {
           : `${this.getPortalBaseUrl()}/login`;
         await this.dispatchAlreadyRegisteredEmail(
           normalizedEmail,
-          existingTenant?.name ?? 'your existing CMSN-HR workspace',
+          existingTenant?.name ?? 'your existing MONO-HR workspace',
           loginUrl,
         );
 
@@ -1184,7 +1184,7 @@ export class PublicSignupService {
           reason: `Purged ${expired.count} unverified public signups past 24-hour expiration`,
           newValue: { cleanedCount: expired.count },
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     return { cleanedCount: expired.count };
@@ -1234,7 +1234,7 @@ export class PublicSignupService {
   ): Promise<void> {
     const verifyUrl = `${this.getWebsiteBaseUrl()}/signup/verify?token=${encodeURIComponent(rawToken)}`;
     const safeSubjectCompany = stripHeaderInjection(companyName);
-    const subject = `Verify your email to launch ${safeSubjectCompany} on CMSN-HR`;
+    const subject = `Verify your email to launch ${safeSubjectCompany} on MONO-HR`;
     const text = [
       `Hello,`,
       ``,
@@ -1260,19 +1260,19 @@ export class PublicSignupService {
     existingTenantName: string,
     loginUrl: string,
   ): Promise<void> {
-    const subject = `Your CMSN-HR workspace sign-in details`;
+    const subject = `Your MONO-HR workspace sign-in details`;
     const safeTenantText = stripHeaderInjection(existingTenantName);
     const text = [
       `Hello,`,
       ``,
-      `Someone recently requested a new CMSN-HR signup using this email address, which is already associated with "${safeTenantText}".`,
+      `Someone recently requested a new MONO-HR signup using this email address, which is already associated with "${safeTenantText}".`,
       ``,
       `You can log in to your existing workspace here:`,
       loginUrl,
     ].join('\n');
 
     const html = `<p>Hello,</p>
-<p>Someone recently requested a new CMSN-HR signup using this email address, which is already linked to <strong>${escapeHtml(existingTenantName)}</strong>.</p>
+<p>Someone recently requested a new MONO-HR signup using this email address, which is already linked to <strong>${escapeHtml(existingTenantName)}</strong>.</p>
 <p>Sign in to your existing workspace here: <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a></p>`;
 
     await this.trySendPlatformEmail(to, subject, text, html);

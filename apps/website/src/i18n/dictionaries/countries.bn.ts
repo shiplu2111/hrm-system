@@ -5,7 +5,7 @@ export const countriesBn: DeepPartial<typeof countriesEn> = {
   index: {
     metaTitle: 'দেশভিত্তিক সমাধান — বহু-দেশীয় পেরোল ও কমপ্লায়েন্স',
     metaDescription:
-      'CMSN-HR-এ সমর্থিত সক্রিয় দেশসমূহ, স্থানীয় মুদ্রা, বেতন চক্র এবং কনফিগারযোগ্য বিধিবদ্ধ নিয়মাবলি দেখুন।',
+      'MONO-HR-এ সমর্থিত সক্রিয় দেশসমূহ, স্থানীয় মুদ্রা, বেতন চক্র এবং কনফিগারযোগ্য বিধিবদ্ধ নিয়মাবলি দেখুন।',
     eyebrow: 'গ্লোবাল কান্ট্রি ফ্রেমওয়ার্ক · মডিউল §০২',
     title: 'দেশভিত্তিক পেরোল, উপস্থিতি এবং বিধিবদ্ধ কমপ্লায়েন্স',
     subtitle:
@@ -29,7 +29,7 @@ export const countriesBn: DeepPartial<typeof countriesEn> = {
     breadcrumbCountries: 'দেশভিত্তিক',
     metaTitleTemplate: '{{country}} পেরোল, উপস্থিতি ও এইচআর কমপ্লায়েন্স',
     metaDescriptionTemplate:
-      '{{country}} ({{currency}})-এর জন্য CMSN-HR সহায়তা: বেতন চক্র, আয়কর, {{socialSecurity}}, ছুটি ও সরকারি ছুটির ক্যালেন্ডার।',
+      '{{country}} ({{currency}})-এর জন্য MONO-HR সহায়তা: বেতন চক্র, আয়কর, {{socialSecurity}}, ছুটি ও সরকারি ছুটির ক্যালেন্ডার।',
     activeBadge: 'সক্রিয় দেশ',
     eyebrow: 'দেশভিত্তিক কমপ্লায়েন্স সমাধান · {{isoCode}}',
     headlineTemplate: '{{country}}-এর জন্য পেরোল, উপস্থিতি ও এইচআর কমপ্লায়েন্স',
@@ -61,7 +61,7 @@ export const countriesBn: DeepPartial<typeof countriesEn> = {
     },
     otherCountries: {
       heading: 'অন্যান্য সক্রিয় দেশ দেখুন',
-      subtitle: 'CMSN-HR-এ সমর্থিত অন্যান্য দেশীয় কাঠামোর মধ্যে পরিবর্তন করুন।',
+      subtitle: 'MONO-HR-এ সমর্থিত অন্যান্য দেশীয় কাঠামোর মধ্যে পরিবর্তন করুন।',
     },
     cta: {
       eyebrowTemplate: '{{country}} পেরোল ও এইচআর চালু করুন',

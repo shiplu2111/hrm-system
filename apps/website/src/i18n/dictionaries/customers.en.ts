@@ -1,11 +1,11 @@
 export const customersEn = {
   index: {
-    metaTitle: 'Customers & Case Studies | CMSN-HR',
+    metaTitle: 'Customers & Case Studies | MONO-HR',
     metaDescription:
-      'Verified customer stories and implementation case studies from organizations running HR, attendance, and payroll on CMSN-HR.',
+      'Verified customer stories and implementation case studies from organizations running HR, attendance, and payroll on MONO-HR.',
     eyebrow: 'Customers & Case Studies',
     hiddenBadge: 'Unlisted (Phase 2) · noindex until an approved case study is published',
-    title: 'How organizations run payroll and attendance on CMSN-HR.',
+    title: 'How organizations run payroll and attendance on MONO-HR.',
     subtitle:
       'Real customer implementation stories and approved operational outcomes will be published here once participating teams sign off for public release.',
     empty: {
@@ -33,7 +33,7 @@ export const customersEn = {
     quoteHeading: 'Customer Perspective',
   },
   cta: {
-    heading: 'Ready to evaluate CMSN-HR with your team?',
+    heading: 'Ready to evaluate MONO-HR with your team?',
     body: 'Start a trial workspace or walk through your country rules, shifts, and payroll workflow with our team.',
     primaryCta: 'Start free trial',
     secondaryCta: 'Book a demo',

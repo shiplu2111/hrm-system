@@ -6,12 +6,12 @@ const prisma = new PrismaClient();
 const API_BASE = 'http://localhost:3000/api/v1';
 
 const ROLES = [
-  { name: 'Platform Owner', email: 'platform.owner@cmsnbd.com' },
-  { name: 'Platform Admin', email: 'platform.admin@cmsnbd.com' },
-  { name: 'Billing Admin', email: 'billing.admin@cmsnbd.com' },
-  { name: 'Support Agent', email: 'support.agent@cmsnbd.com' },
-  { name: 'Compliance Admin', email: 'compliance.admin@cmsnbd.com' },
-  { name: 'Read-Only Auditor', email: 'auditor@cmsnbd.com' },
+  { name: 'Platform Owner', email: 'platform.owner@monobd.io' },
+  { name: 'Platform Admin', email: 'platform.admin@monobd.io' },
+  { name: 'Billing Admin', email: 'billing.admin@monobd.io' },
+  { name: 'Support Agent', email: 'support.agent@monobd.io' },
+  { name: 'Compliance Admin', email: 'compliance.admin@monobd.io' },
+  { name: 'Read-Only Auditor', email: 'auditor@monobd.io' },
 ];
 
 // Helper: Frontend permission evaluation

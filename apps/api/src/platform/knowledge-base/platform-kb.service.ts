@@ -43,7 +43,7 @@ function slugify(text: string): string {
 export class PlatformKbService implements OnModuleInit {
   private readonly logger = new Logger(PlatformKbService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   private get db() {
     return (this.prisma as any).unscoped || this.prisma;
@@ -599,13 +599,13 @@ export class PlatformKbService implements OnModuleInit {
         ...(input.body !== undefined ? { body: input.body.trim() } : {}),
         ...(input.status !== undefined
           ? {
-              status: input.status,
-              published: input.status === 'published',
-              publishedAt:
-                input.status === 'published'
-                  ? existing.publishedAt || new Date()
-                  : existing.publishedAt,
-            }
+            status: input.status,
+            published: input.status === 'published',
+            publishedAt:
+              input.status === 'published'
+                ? existing.publishedAt || new Date()
+                : existing.publishedAt,
+          }
           : {}),
         ...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {}),
         ...(input.targetCountries !== undefined
@@ -883,7 +883,7 @@ export class PlatformKbService implements OnModuleInit {
           slug: 'how-rule-resolver-works',
           summary:
             'Understand how Global Defaults, Country Rules, State Rules, Company Policies, and Employee Contracts combine automatically.',
-          body: `## Rule Resolution Chain\n\nCMSN-HR evaluates every leave, overtime, holiday, and payroll policy deterministically from broad defaults down to individual contracts.\n\n![Rule Resolver precedence hierarchy diagram](/images/help/rule-resolver-chain.svg "Five-layer rule resolution chain from Global Default to Employee Contract")\n\n> [!NOTE] Every calculation resolves rules active on the payroll period or attendance date rather than today's system date.\n\n### Step-by-Step Setup Order\n\n1. Verify your company country and state/province during onboarding so statutory rule packs bind automatically.\n2. Review company-level policy overrides under **Settings -> Policies** to customize carryover caps or notice periods.\n3. Adjust employee-specific contract terms only when an individual offer differs from company policy.\n\n> [!TIP] Test any draft policy override in your workspace preview before finalizing a payroll period.`,
+          body: `## Rule Resolution Chain\n\nMONO-HR evaluates every leave, overtime, holiday, and payroll policy deterministically from broad defaults down to individual contracts.\n\n![Rule Resolver precedence hierarchy diagram](/images/help/rule-resolver-chain.svg "Five-layer rule resolution chain from Global Default to Employee Contract")\n\n> [!NOTE] Every calculation resolves rules active on the payroll period or attendance date rather than today's system date.\n\n### Step-by-Step Setup Order\n\n1. Verify your company country and state/province during onboarding so statutory rule packs bind automatically.\n2. Review company-level policy overrides under **Settings -> Policies** to customize carryover caps or notice periods.\n3. Adjust employee-specific contract terms only when an individual offer differs from company policy.\n\n> [!TIP] Test any draft policy override in your workspace preview before finalizing a payroll period.`,
           tags: ['rules', 'onboarding', 'policies', 'countries'],
         },
         {

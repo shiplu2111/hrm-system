@@ -60,7 +60,7 @@ export function PlatformMaintenancePage() {
     scheduledStart: null,
     scheduledEnd: null,
     customMessage:
-      'CMSN-HR is undergoing scheduled maintenance and system optimization.',
+      'MONO-HR is undergoing scheduled maintenance and system optimization.',
     status: 'inactive',
     lastChangedBy: null,
     lastChangedAt: null,
@@ -112,7 +112,7 @@ export function PlatformMaintenancePage() {
       );
       setEditMessage(
         data.maintenance.customMessage ||
-          'CMSN-HR is undergoing scheduled maintenance and system optimization.',
+        'MONO-HR is undergoing scheduled maintenance and system optimization.',
       );
     } catch (err) {
       setError(
@@ -385,14 +385,12 @@ export function PlatformMaintenancePage() {
                   type="button"
                   disabled={!isPlatformManager}
                   onClick={() => openMaintenanceReasonModal(!config.enabled)}
-                  className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    config.enabled ? 'bg-rose-600' : 'bg-slate-300 dark:bg-slate-700'
-                  } ${!isPlatformManager ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${config.enabled ? 'bg-rose-600' : 'bg-slate-300 dark:bg-slate-700'
+                    } ${!isPlatformManager ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      config.enabled ? 'translate-x-7' : 'translate-x-0'
-                    }`}
+                    className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${config.enabled ? 'translate-x-7' : 'translate-x-0'
+                      }`}
                   />
                 </button>
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 w-16">
@@ -517,33 +515,30 @@ export function PlatformMaintenancePage() {
               <button
                 type="button"
                 onClick={() => setPreviewTab('banner')}
-                className={`flex-1 py-1.5 text-center rounded-md transition ${
-                  previewTab === 'banner'
+                className={`flex-1 py-1.5 text-center rounded-md transition ${previewTab === 'banner'
                     ? 'bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 Banner
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewTab('maintenance-page')}
-                className={`flex-1 py-1.5 text-center rounded-md transition ${
-                  previewTab === 'maintenance-page'
+                className={`flex-1 py-1.5 text-center rounded-md transition ${previewTab === 'maintenance-page'
                     ? 'bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 Web Outage
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewTab('mobile')}
-                className={`flex-1 py-1.5 text-center rounded-md transition ${
-                  previewTab === 'mobile'
+                className={`flex-1 py-1.5 text-center rounded-md transition ${previewTab === 'mobile'
                     ? 'bg-white dark:bg-slate-900 shadow-sm text-slate-900 dark:text-white'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                  }`}
               >
                 Mobile Sync
               </button>
@@ -562,7 +557,7 @@ export function PlatformMaintenancePage() {
                         </p>
                         <p className="text-[11px] mt-0.5 text-amber-800 dark:text-amber-300">
                           {editMessage ||
-                            'CMSN-HR will be briefly unavailable for database maintenance.'}
+                            'MONO-HR will be briefly unavailable for database maintenance.'}
                         </p>
                         <div className="flex items-center gap-3 mt-2 text-[10px] text-amber-700 dark:text-amber-400 font-medium">
                           <span>Window: {formatDate(editStart)}</span>
@@ -588,7 +583,7 @@ export function PlatformMaintenancePage() {
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
                     {editMessage ||
-                      'CMSN-HR is undergoing essential maintenance. Normal service will resume shortly.'}
+                      'MONO-HR is undergoing essential maintenance. Normal service will resume shortly.'}
                   </p>
                   <div className="inline-block px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-mono text-slate-700 dark:text-slate-300">
                     Target Return: {formatDate(editEnd)}
@@ -603,16 +598,16 @@ export function PlatformMaintenancePage() {
                     <span className="text-emerald-500 font-semibold">Queue Retained</span>
                   </div>
                   <pre className="p-2 bg-slate-900 text-slate-100 rounded-lg text-[10px] overflow-x-auto leading-relaxed">
-{JSON.stringify(
-  {
-    code: 'MAINTENANCE_MODE',
-    message: editMessage || 'CMSN-HR is undergoing maintenance...',
-    scheduledEnd: editEnd ? new Date(editEnd).toISOString() : null,
-    offlineQueueRetained: true,
-  },
-  null,
-  2,
-)}
+                    {JSON.stringify(
+                      {
+                        code: 'MAINTENANCE_MODE',
+                        message: editMessage || 'MONO-HR is undergoing maintenance...',
+                        scheduledEnd: editEnd ? new Date(editEnd).toISOString() : null,
+                        offlineQueueRetained: true,
+                      },
+                      null,
+                      2,
+                    )}
                   </pre>
                   <p className="text-[10px] text-slate-400 text-center font-sans italic">
                     Per /docs/OFFLINE_SYNC.md: Mobile app pauses sync without dropping records.
@@ -657,11 +652,10 @@ export function PlatformMaintenancePage() {
             return (
               <div
                 key={item.key}
-                className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
-                  isKilled
+                className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${isKilled
                     ? 'bg-rose-500/5 border-rose-500/30 dark:bg-rose-950/20'
                     : 'bg-white dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/60'
-                }`}
+                  }`}
               >
                 <div>
                   {/* Top Bar with Icon & Status */}
@@ -706,14 +700,12 @@ export function PlatformMaintenancePage() {
                       type="button"
                       disabled={!isPlatformManager}
                       onClick={() => openKillSwitchModal(item)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        item.enabled ? 'bg-emerald-600' : 'bg-rose-600'
-                      } ${!isPlatformManager ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${item.enabled ? 'bg-emerald-600' : 'bg-rose-600'
+                        } ${!isPlatformManager ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          item.enabled ? 'translate-x-5' : 'translate-x-0'
-                        }`}
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${item.enabled ? 'translate-x-5' : 'translate-x-0'
+                          }`}
                       />
                     </button>
                   </div>
@@ -748,11 +740,10 @@ export function PlatformMaintenancePage() {
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div
-                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  modalAction?.type === 'killSwitch' && !modalAction.targetState
+                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${modalAction?.type === 'killSwitch' && !modalAction.targetState
                     ? 'bg-rose-500/10 text-rose-500'
                     : 'bg-amber-500/10 text-amber-500'
-                }`}
+                  }`}
               >
                 <AlertTriangle className="h-5 w-5" />
               </div>
@@ -802,11 +793,10 @@ export function PlatformMaintenancePage() {
                 <button
                   type="submit"
                   disabled={modalSubmitting || typedReason.trim().length < 3}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white rounded-xl transition ${
-                    modalAction?.type === 'killSwitch' && !modalAction.targetState
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white rounded-xl transition ${modalAction?.type === 'killSwitch' && !modalAction.targetState
                       ? 'bg-rose-600 hover:bg-rose-700'
                       : 'bg-indigo-600 hover:bg-indigo-700'
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    } disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                   {modalSubmitting ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />

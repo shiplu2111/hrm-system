@@ -272,7 +272,7 @@ export default function nextConfig(phase: string): NextConfig {
     },
     async rewrites() {
       return [
-        { source: '/favicon.ico', destination: '/icon.svg' },
+        { source: '/favicon.ico', destination: '/icon.png' },
       ];
     },
     async redirects() {

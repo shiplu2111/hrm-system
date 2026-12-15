@@ -43,7 +43,7 @@ Master index of all project documentation. Start here.
 - **MOBILE_PERMISSIONS.md** — device permissions and graceful degradation
 
 ## Operations
-- **ENV_SETUP.md** — local dev environment setup (includes demo logins `@cmsnbd.com`)
+- **ENV_SETUP.md** — local dev environment setup (includes demo logins `@monobd.io`)
 - **DEPLOYMENT.md** — CI/CD, environments, rollout
 - **SYSTEM_SETTINGS.md** — tenant/platform settings, backup/restore
 - **TESTING.md** — test strategy and mandatory coverage areas

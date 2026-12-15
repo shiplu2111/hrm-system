@@ -53,11 +53,11 @@ Seed data (see ENV_SETUP.md §5) is the base fixture set for integration/E2E tes
 
 | Role | Login email |
 |---|---|
-| Company Owner | `admin@cmsnbd.com` |
-| HR Admin | `hr@cmsnbd.com` |
-| Payroll Admin | `payroll@cmsnbd.com` |
-| Manager | `manager@cmsnbd.com` |
-| Employee | `employee@cmsnbd.com` |
+| Company Owner | `admin@monobd.io` |
+| HR Admin | `hr@monobd.io` |
+| Payroll Admin | `payroll@monobd.io` |
+| Manager | `manager@monobd.io` |
+| Employee | `employee@monobd.io` |
 
 Always pass `tenantSubdomain: "demo"` (or the tenant UUID) on login in tests.
 

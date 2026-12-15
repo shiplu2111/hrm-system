@@ -7,7 +7,9 @@ const BYPASS_EXACT = new Set([
   '/robots.txt',
   '/sitemap.xml',
   '/opengraph-image',
-  '/icon.svg',
+  '/icon.png',
+  '/apple-icon.png',
+  '/favicon.ico',
   '/blog/rss.xml',
   '/changelog/rss.xml',
 ]);

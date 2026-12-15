@@ -63,11 +63,11 @@ describe('Notification engine (NOTIFICATION_LOGIC.md §1–§6)', () => {
       return res.body.data.accessToken as string;
     }
 
-    adminToken = await login('admin@cmsnbd.com');
-    employeeToken = await login('employee@cmsnbd.com');
-    managerToken = await login('manager@cmsnbd.com');
-    hrToken = await login('hr@cmsnbd.com');
-    payrollToken = await login('payroll@cmsnbd.com');
+    adminToken = await login('admin@monobd.io');
+    employeeToken = await login('employee@monobd.io');
+    managerToken = await login('manager@monobd.io');
+    hrToken = await login('hr@monobd.io');
+    payrollToken = await login('payroll@monobd.io');
 
     const companies = await request(app.getHttpServer())
       .get('/api/v1/organization/companies')
@@ -230,10 +230,10 @@ describe('Notification engine (NOTIFICATION_LOGIC.md §1–§6)', () => {
     expect(record.status).toBe(AttendanceRecordStatus.late);
 
     const employeeUser = await prisma.user.findFirstOrThrow({
-      where: { email: 'employee@cmsnbd.com' },
+      where: { email: 'employee@monobd.io' },
     });
     const managerUser = await prisma.user.findFirstOrThrow({
-      where: { email: 'manager@cmsnbd.com' },
+      where: { email: 'manager@monobd.io' },
     });
 
     const employeeNotifications = await prisma.inAppNotification.findMany({
@@ -288,7 +288,7 @@ describe('Notification engine (NOTIFICATION_LOGIC.md §1–§6)', () => {
       .expect(201);
 
     const employeeUser = await prisma.user.findFirstOrThrow({
-      where: { email: 'employee@cmsnbd.com' },
+      where: { email: 'employee@monobd.io' },
     });
 
     const stored = await prisma.inAppNotification.findFirst({
@@ -310,7 +310,7 @@ describe('Notification engine (NOTIFICATION_LOGIC.md §1–§6)', () => {
       .expect(200);
 
     const employeeUser = await prisma.user.findFirstOrThrow({
-      where: { email: 'employee@cmsnbd.com' },
+      where: { email: 'employee@monobd.io' },
     });
 
     const stored = await prisma.pushDeviceToken.findFirst({

@@ -89,7 +89,7 @@ const AVAILABLE_COUNTRIES = [
 ];
 
 const SAMPLE_TENANTS = [
-  { id: '10000000-0000-4000-8000-000000000001', name: 'CMSN Bangladesh Ltd', plan: 'enterprise', country: 'BD', subdomain: 'cmsn' },
+  { id: '10000000-0000-4000-8000-000000000001', name: 'MONO Bangladesh Ltd', plan: 'enterprise', country: 'BD', subdomain: 'MONO' },
   { id: '10000000-0000-4000-8000-000000000002', name: 'Acme Australia Pty', plan: 'professional', country: 'AU', subdomain: 'acme-au' },
   { id: '10000000-0000-4000-8000-000000000003', name: 'Globex Software US', plan: 'starter', country: 'US', subdomain: 'globex' },
 ];
@@ -376,16 +376,16 @@ export function PlatformAnnouncementsPage() {
         announcementData: activePreviewAnnouncement
           ? undefined
           : {
-              title: formData.title,
-              body: formData.body,
-              severity: formData.severity,
-              audienceType: formData.audienceType,
-              targetPlans: formData.targetPlans,
-              targetCountries: formData.targetCountries,
-              targetTenantIds: tenantIds,
-              rolesOnly: formData.rolesOnly,
-              dismissible: formData.dismissible,
-            },
+            title: formData.title,
+            body: formData.body,
+            severity: formData.severity,
+            audienceType: formData.audienceType,
+            targetPlans: formData.targetPlans,
+            targetCountries: formData.targetCountries,
+            targetTenantIds: tenantIds,
+            rolesOnly: formData.rolesOnly,
+            dismissible: formData.dismissible,
+          },
       });
       setTenantPreviewResult(res);
     } catch (err) {
@@ -779,11 +779,10 @@ export function PlatformAnnouncementsPage() {
               key={tab.key}
               type="button"
               onClick={() => setStatusFilter(tab.key)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-                statusFilter === tab.key
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${statusFilter === tab.key
                   ? 'bg-slate-900 text-white dark:bg-indigo-600 dark:text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -1171,11 +1170,10 @@ export function PlatformAnnouncementsPage() {
                             key={sev.key}
                             type="button"
                             onClick={() => setFormData({ ...formData, severity: sev.key })}
-                            className={`p-3 rounded-xl border text-left transition ${
-                              isSelected
+                            className={`p-3 rounded-xl border text-left transition ${isSelected
                                 ? sev.activeClass
                                 : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-center gap-1.5 font-bold text-xs">
                               <Icon className="h-4 w-4 shrink-0" />
@@ -1211,11 +1209,10 @@ export function PlatformAnnouncementsPage() {
                           key={aud.key}
                           type="button"
                           onClick={() => setFormData({ ...formData, audienceType: aud.key })}
-                          className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition ${
-                            formData.audienceType === aud.key
+                          className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition ${formData.audienceType === aud.key
                               ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
                               : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400'
-                          }`}
+                            }`}
                         >
                           {aud.label}
                         </button>
@@ -1241,11 +1238,10 @@ export function PlatformAnnouncementsPage() {
                                     : [...formData.targetPlans, plan.id];
                                   setFormData({ ...formData, targetPlans: updated });
                                 }}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                  checked
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${checked
                                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                                     : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                                }`}
+                                  }`}
                               >
                                 {plan.label}
                               </button>
@@ -1273,11 +1269,10 @@ export function PlatformAnnouncementsPage() {
                                     : [...formData.targetCountries, ct.code];
                                   setFormData({ ...formData, targetCountries: updated });
                                 }}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
-                                  checked
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${checked
                                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                                     : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                                }`}
+                                  }`}
                               >
                                 {ct.flag} {ct.code} - {ct.name}
                               </button>
@@ -1437,13 +1432,12 @@ export function PlatformAnnouncementsPage() {
 
                       {/* Mock Header Banner */}
                       <div
-                        className={`p-3 text-xs flex items-center justify-between gap-3 ${
-                          formData.severity === 'critical'
+                        className={`p-3 text-xs flex items-center justify-between gap-3 ${formData.severity === 'critical'
                             ? 'bg-rose-600 text-white'
                             : formData.severity === 'warning'
-                            ? 'bg-amber-500 text-amber-950'
-                            : 'bg-blue-600 text-white'
-                        }`}
+                              ? 'bg-amber-500 text-amber-950'
+                              : 'bg-blue-600 text-white'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 overflow-hidden">
                           {formData.severity === 'critical' ? (
@@ -1467,19 +1461,17 @@ export function PlatformAnnouncementsPage() {
                           {formData.dismissible ? (
                             <button
                               type="button"
-                              className={`p-1 rounded hover:bg-black/10 transition ${
-                                formData.severity === 'warning' ? 'text-amber-950' : 'text-white'
-                              }`}
+                              className={`p-1 rounded hover:bg-black/10 transition ${formData.severity === 'warning' ? 'text-amber-950' : 'text-white'
+                                }`}
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           ) : (
                             <span
-                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ${
-                                formData.severity === 'warning'
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ${formData.severity === 'warning'
                                   ? 'bg-amber-600/20 text-amber-950'
                                   : 'bg-black/20 text-white'
-                              }`}
+                                }`}
                             >
                               <Lock className="h-2.5 w-2.5" /> Locked
                             </span>
@@ -1617,9 +1609,8 @@ export function PlatformAnnouncementsPage() {
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('desktop')}
-                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${
-                      previewViewport === 'desktop' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                    }`}
+                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${previewViewport === 'desktop' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
                     title="Desktop 1200px"
                   >
                     <Monitor className="h-3.5 w-3.5" />
@@ -1628,9 +1619,8 @@ export function PlatformAnnouncementsPage() {
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('tablet')}
-                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${
-                      previewViewport === 'tablet' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                    }`}
+                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${previewViewport === 'tablet' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
                     title="Tablet 768px"
                   >
                     <Tablet className="h-3.5 w-3.5" />
@@ -1639,9 +1629,8 @@ export function PlatformAnnouncementsPage() {
                   <button
                     type="button"
                     onClick={() => setPreviewViewport('mobile')}
-                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${
-                      previewViewport === 'mobile' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                    }`}
+                    className={`p-1.5 rounded-md text-xs font-medium transition flex items-center gap-1 ${previewViewport === 'mobile' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
                     title="Mobile 375px"
                   >
                     <Smartphone className="h-3.5 w-3.5" />
@@ -1766,25 +1755,23 @@ export function PlatformAnnouncementsPage() {
             {/* Viewport Frame */}
             <div className="p-6 overflow-y-auto bg-slate-200 dark:bg-slate-950 flex items-center justify-center min-h-[460px]">
               <div
-                className={`bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-800 overflow-hidden transition-all duration-300 ${
-                  previewViewport === 'mobile'
+                className={`bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-800 overflow-hidden transition-all duration-300 ${previewViewport === 'mobile'
                     ? 'w-[375px]'
                     : previewViewport === 'tablet'
-                    ? 'w-[768px]'
-                    : 'w-full max-w-4xl'
-                }`}
+                      ? 'w-[768px]'
+                      : 'w-full max-w-4xl'
+                  }`}
               >
                 {/* 1. Simulated AppShell Header Banner (The Target of Preview) */}
                 {tenantPreviewResult?.matches && tenantPreviewResult.banner && !previewSimulatedDismissed ? (
                   <div
                     role="alert"
-                    className={`px-4 py-2.5 text-xs font-medium z-50 flex items-center justify-between gap-3 ${
-                      tenantPreviewResult.banner.severity === 'critical'
+                    className={`px-4 py-2.5 text-xs font-medium z-50 flex items-center justify-between gap-3 ${tenantPreviewResult.banner.severity === 'critical'
                         ? 'bg-rose-600 text-white border-b border-rose-700'
                         : tenantPreviewResult.banner.severity === 'warning'
-                        ? 'bg-amber-500 text-amber-950 border-b border-amber-600'
-                        : 'bg-blue-600 text-white border-b border-blue-700'
-                    }`}
+                          ? 'bg-amber-500 text-amber-950 border-b border-amber-600'
+                          : 'bg-blue-600 text-white border-b border-blue-700'
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 overflow-hidden flex-1 min-w-0">
                       <div className="shrink-0">
@@ -1805,19 +1792,18 @@ export function PlatformAnnouncementsPage() {
 
                       <div className="truncate flex items-center gap-2 flex-1 min-w-0">
                         <span
-                          className={`font-bold uppercase tracking-wider text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
-                            tenantPreviewResult.banner.severity === 'critical'
+                          className={`font-bold uppercase tracking-wider text-[10px] px-1.5 py-0.5 rounded shrink-0 ${tenantPreviewResult.banner.severity === 'critical'
                               ? 'bg-rose-700/80 text-rose-100'
                               : tenantPreviewResult.banner.severity === 'warning'
-                              ? 'bg-amber-600/30 text-amber-950'
-                              : 'bg-blue-700/80 text-blue-100'
-                          }`}
+                                ? 'bg-amber-600/30 text-amber-950'
+                                : 'bg-blue-700/80 text-blue-100'
+                            }`}
                         >
                           {tenantPreviewResult.banner.severity === 'critical'
                             ? 'Critical Alert'
                             : tenantPreviewResult.banner.severity === 'warning'
-                            ? 'Notice'
-                            : 'Announcement'}
+                              ? 'Notice'
+                              : 'Announcement'}
                         </span>
 
                         <span className="font-bold shrink-0">{tenantPreviewResult.banner.title}</span>
@@ -1832,22 +1818,20 @@ export function PlatformAnnouncementsPage() {
                         <button
                           type="button"
                           onClick={() => setPreviewSimulatedDismissed(true)}
-                          className={`p-1 rounded-md transition ${
-                            tenantPreviewResult.banner.severity === 'warning'
+                          className={`p-1 rounded-md transition ${tenantPreviewResult.banner.severity === 'warning'
                               ? 'hover:bg-amber-600/30 text-amber-950'
                               : 'hover:bg-white/20 text-white'
-                          }`}
+                            }`}
                           title="Click to simulate tenant admin dismissal"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       ) : (
                         <span
-                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded ${
-                            tenantPreviewResult.banner.severity === 'warning'
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded ${tenantPreviewResult.banner.severity === 'warning'
                               ? 'bg-amber-600/20 text-amber-950'
                               : 'bg-black/25 text-white'
-                          }`}
+                            }`}
                           title="Pinned announcement cannot be dismissed"
                         >
                           <Lock className="h-3 w-3" />
@@ -2186,11 +2170,10 @@ export function PlatformAnnouncementsPage() {
                       key={aud.key}
                       type="button"
                       onClick={() => setPushForm({ ...pushForm, audienceType: aud.key })}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                        pushForm.audienceType === aud.key
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${pushForm.audienceType === aud.key
                           ? 'bg-indigo-600 text-white border-indigo-600'
                           : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                      }`}
+                        }`}
                     >
                       {aud.label}
                     </button>
@@ -2213,11 +2196,10 @@ export function PlatformAnnouncementsPage() {
                                 : [...pushForm.targetPlans, plan.id],
                             })
                           }
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
-                            active
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${active
                               ? 'bg-indigo-500/15 border-indigo-500 text-indigo-700 dark:text-indigo-300'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500'
-                          }`}
+                            }`}
                         >
                           {plan.label}
                         </button>
@@ -2242,11 +2224,10 @@ export function PlatformAnnouncementsPage() {
                                 : [...pushForm.targetCountries, country.code],
                             })
                           }
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
-                            active
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${active
                               ? 'bg-indigo-500/15 border-indigo-500 text-indigo-700 dark:text-indigo-300'
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500'
-                          }`}
+                            }`}
                         >
                           {country.flag} {country.name}
                         </button>

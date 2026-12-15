@@ -43,14 +43,14 @@ describe('PublicLeadsService', () => {
               secure: false,
               username: 'mailer',
               passwordEnc: 'secret',
-              fromAddress: 'no-reply@cmsn-hr.example',
-              fromName: 'CMSN-HR',
+              fromAddress: 'no-reply@MONO-hr.example',
+              fromName: 'MONO-HR',
             },
           }),
           findMany: jest.fn().mockResolvedValue([
             {
               key: 'sales_inbox',
-              value: { address: 'configured-sales@cmsn-hr.example' },
+              value: { address: 'configured-sales@MONO-hr.example' },
             },
           ]),
         },
@@ -153,7 +153,7 @@ describe('PublicLeadsService', () => {
     );
     expect(mockMail.sendMail).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ to: 'configured-sales@cmsn-hr.example' }),
+      expect.objectContaining({ to: 'configured-sales@MONO-hr.example' }),
     );
   });
 

@@ -22,10 +22,10 @@ import { solutionsBn } from './solutions.bn';
 export const bn: DeepPartial<WebsiteDictionary> = {
   brand: {
     monogram: 'HR',
-    namePrefix: 'CMSN',
+    namePrefix: 'MONO',
     nameSuffix: '-HR',
-    fullName: 'CMSN-HR',
-    platformName: 'CMSN-HR SaaS প্ল্যাটফর্ম',
+    fullName: 'MONO-HR',
+    platformName: 'MONO-HR SaaS প্ল্যাটফর্ম',
     tagline:
       'নির্ভুল হিসাব ও দেশভিত্তিক নিয়ম অনুযায়ী পরিচালিত মাল্টি-টেন্যান্ট এইচআর, পেরোল এবং অফলাইন-সক্ষম উপস্থিতি সফটওয়্যার।',
   },
@@ -40,21 +40,21 @@ export const bn: DeepPartial<WebsiteDictionary> = {
     openMenu: 'নেভিগেশন মেনু খুলুন',
     closeMenu: 'নেভিগেশন মেনু বন্ধ করুন',
     toggleSubmenu: '{{label}} মেনু খুলুন বা বন্ধ করুন',
-    homeLink: 'CMSN-HR হোম',
+    homeLink: 'MONO-HR হোম',
     selectLanguage: 'ভাষা নির্বাচন করুন',
     selectCurrency: 'বিলিং মুদ্রা নির্বাচন করুন',
   },
   meta: {
-    defaultTitle: 'CMSN-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম',
-    titleTemplate: '%s | CMSN-HR',
+    defaultTitle: 'MONO-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম',
+    titleTemplate: '%s | MONO-HR',
     description:
       'মাল্টি-টেন্যান্ট ও দেশ অনুযায়ী কনফিগারযোগ্য এইচআর, পেরোল ও উপস্থিতি SaaS প্ল্যাটফর্ম। অফলাইন-সক্ষম মোবাইল সিঙ্ক ও সুনির্দিষ্ট বিধিবদ্ধ পেরোল।',
-    ogTitle: 'CMSN-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম',
+    ogTitle: 'MONO-HR — দেশভিত্তিক এইচআর, পেরোল ও উপস্থিতি প্ল্যাটফর্ম',
     ogDescription:
       'দেশ অনুযায়ী পেরোল নিয়ম, অফলাইন মোবাইল উপস্থিতি ও পূর্ণ নিরীক্ষা লগ সহ সমন্বিত কর্মী ব্যবস্থাপনা।',
-    twitterTitle: 'CMSN-HR — দেশভিত্তিক এইচআর ও পেরোল',
+    twitterTitle: 'MONO-HR — দেশভিত্তিক এইচআর ও পেরোল',
     notFoundTitle: 'পৃষ্ঠাটি পাওয়া যায়নি (৪০৪)',
-    notFoundDescription: 'আপনার অনুরোধকৃত পৃষ্ঠাটি CMSN-HR-এ খুঁজে পাওয়া যায়নি।',
+    notFoundDescription: 'আপনার অনুরোধকৃত পৃষ্ঠাটি MONO-HR-এ খুঁজে পাওয়া যায়নি।',
   },
   nav: {
     product: 'প্রোডাক্ট',
@@ -198,7 +198,7 @@ export const bn: DeepPartial<WebsiteDictionary> = {
       company: {
         heading: 'প্রতিষ্ঠান',
         links: {
-          about: 'CMSN-HR সম্পর্কে',
+          about: 'MONO-HR সম্পর্কে',
           careers: 'ক্যারিয়ার',
           contact: 'সেলসে যোগাযোগ',
           clientPortal: 'ক্লায়েন্ট পোর্টাল লগইন',
@@ -495,7 +495,7 @@ export const bn: DeepPartial<WebsiteDictionary> = {
     faq: {
       eyebrow: 'ক্রেতাদের প্রশ্নোত্তর',
       title: 'সচরাচর জিজ্ঞাসিত প্রশ্ন',
-      subtitle: 'CMSN-HR মূল্যায়নকারী এইচআর ম্যানেজার, পেরোল অফিসার ও প্রতিষ্ঠান প্রধানদের জন্য বাস্তবসম্মত উত্তর।',
+      subtitle: 'MONO-HR মূল্যায়নকারী এইচআর ম্যানেজার, পেরোল অফিসার ও প্রতিষ্ঠান প্রধানদের জন্য বাস্তবসম্মত উত্তর।',
       items: [
         {
           id: 'multi-country',
@@ -530,7 +530,7 @@ export const bn: DeepPartial<WebsiteDictionary> = {
       ],
     },
     cta: {
-      eyebrow: 'CMSN-HR দিয়ে শুরু করুন',
+      eyebrow: 'MONO-HR দিয়ে শুরু করুন',
       title: 'প্রতিটি বেতন রানে আনুন স্বচ্ছতা, নিয়ম-সম্মতি ও নিরীক্ষাযোগ্যতা।',
       description:
         '১৪ দিনের ট্রায়াল ওয়ার্কস্পেস শুরু করুন অথবা আপনার দেশ ও কর্মীবাহিনীর উপযোগী ডেমো বুক করুন।',

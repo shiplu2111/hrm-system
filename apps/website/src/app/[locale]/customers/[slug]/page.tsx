@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: CaseStudyPageProps): Promise<
 
   if (!study || !isPublished) {
     return buildPageMetadata({
-      title: 'Case Study | CMSN-HR',
-      description: 'Verified customer story from CMSN-HR.',
+      title: 'Case Study | MONO-HR',
+      description: 'Verified customer story from MONO-HR.',
       path: `/customers/${slug}`,
       locale,
       noIndex: true,
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: CaseStudyPageProps): Promise<
   }
 
   return buildPageMetadata({
-    title: `${study.companyName} Case Study | CMSN-HR`,
+    title: `${study.companyName} Case Study | MONO-HR`,
     description: study.summary,
     path: `/customers/${slug}`,
     locale,

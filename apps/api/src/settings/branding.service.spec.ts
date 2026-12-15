@@ -84,7 +84,7 @@ describe('BrandingService', () => {
     expect(res.primaryColor).toBe('#2563EB');
     expect(res.logoUrl).toBeNull();
     expect(res.emailSenderName).toBe('People & Culture');
-    expect(res.emailSenderAddress).toBe('notifications@cmsnbd.com');
+    expect(res.emailSenderAddress).toBe('notifications@monobd.io');
   });
 
   it('updates branding, logo, colors, and email sender settings, syncing to tenant_settings', async () => {

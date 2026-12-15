@@ -18,7 +18,7 @@ export function isProductionMode(): boolean {
 }
 
 /**
- * Extracts a tenant subdomain from wildcard hosts such as `demo.monohr.io` or `acme.cmsnbd.com`.
+ * Extracts a tenant subdomain from wildcard hosts such as `demo.monohr.io` or `acme.monobd.io`.
  * Returns `null` for localhost, raw IP addresses, apex domains, and reserved prefixes (`app`, `platform`, etc.).
  */
 export function extractTenantSubdomainFromHost(hostname?: string): string | null {

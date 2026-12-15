@@ -8,7 +8,7 @@ import { PageHero, Section, SectionHeading } from '@/components/ui/Section';
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'CMSN-HR plans for every stage: Starter, Business and Enterprise. Priced per company in BDT or USD, billed monthly or yearly.',
+    'MONO-HR plans for every stage: Starter, Business and Enterprise. Priced per company in BDT or USD, billed monthly or yearly.',
 };
 
 export default function PricingPage() {
@@ -32,7 +32,7 @@ export default function PricingPage() {
       </Section>
 
       <Section>
-        <SectionHeading eyebrow="FAQ" title="Buying CMSN-HR" />
+        <SectionHeading eyebrow="FAQ" title="Buying MONO-HR" />
         <div className="mt-12">
           <Faq items={pricingFaq} />
         </div>

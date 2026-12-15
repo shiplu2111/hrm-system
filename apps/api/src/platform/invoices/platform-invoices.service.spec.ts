@@ -117,7 +117,7 @@ describe('PlatformInvoicesService', () => {
 
   const mockActor = {
     id: 'staff-1',
-    email: 'billing.admin@cmsnbd.com',
+    email: 'billing.admin@monobd.io',
     roleName: 'Billing Admin',
   };
 

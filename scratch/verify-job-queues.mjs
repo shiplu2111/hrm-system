@@ -46,7 +46,7 @@ async function run() {
   console.log('=== VERIFYING BULLMQ JOB QUEUE INSPECTOR ===');
 
   // Step 1: Login as Platform Owner
-  const { token: ownerToken } = await login('platform.owner@cmsnbd.com', 'password');
+  const { token: ownerToken } = await login('platform.owner@monobd.io', 'password');
   if (!ownerToken) throw new Error('Owner login failed');
   console.log('✅ Logged in as Platform Owner');
 
@@ -57,7 +57,7 @@ async function run() {
 
   // Step 2: Role-gate test - Login as Support Agent (or unprivileged user)
   console.log('\n--- 1. Testing Role-Gating Access Control ---');
-  const { token: supportToken } = await login('support.agent@cmsnbd.com', 'password');
+  const { token: supportToken } = await login('support.agent@monobd.io', 'password');
   if (supportToken) {
     const forbiddenRes = await request({
       hostname: 'localhost',

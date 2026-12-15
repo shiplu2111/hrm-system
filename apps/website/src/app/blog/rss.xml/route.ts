@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const result = await getBlogContentProvider(locale).listPublishedPosts({ pageSize: 50 });
 
   const rssXml = buildRssFeedXml({
-    title: `CMSN-HR — ${dict.metaTitle}`,
+    title: `MONO-HR — ${dict.metaTitle}`,
     link: `${baseUrl}${localizePath('/blog', locale)}`,
     feedUrl: `${baseUrl}/blog/rss.xml`,
     description: dict.metaDescription,

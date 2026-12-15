@@ -58,7 +58,7 @@ describe('CustomDomainService', () => {
         {
           type: 'CNAME',
           name: 'hr.acme.com',
-          expectedValue: 'cname.cmsnbd.com',
+          expectedValue: 'cname.monobd.io',
           status: 'missing',
           purpose: 'Traffic',
         },
@@ -119,7 +119,7 @@ describe('CustomDomainService', () => {
 
     it('rejects reserved platform domains', async () => {
       await expect(
-        service.createCustomDomain(tenantId, { domain: 'app.cmsnbd.com' }),
+        service.createCustomDomain(tenantId, { domain: 'app.monobd.io' }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -151,7 +151,7 @@ describe('CustomDomainService', () => {
         verified: true,
         dnsRecords: [
           { type: 'TXT', status: 'configured', currentValue: 'hrm-verify-token' },
-          { type: 'CNAME', status: 'configured', currentValue: 'cname.cmsnbd.com' },
+          { type: 'CNAME', status: 'configured', currentValue: 'cname.monobd.io' },
         ],
       });
 

@@ -7,7 +7,7 @@ import { featureCategories } from '@/lib/features';
 export const metadata: Metadata = {
   title: 'Features',
   description:
-    'Core HR, attendance, leave, rosters, payroll, recruitment, performance, self-service and reporting — every CMSN-HR module explained.',
+    'Core HR, attendance, leave, rosters, payroll, recruitment, performance, self-service and reporting — every MONO-HR module explained.',
 };
 
 export default function FeaturesPage() {
@@ -16,7 +16,7 @@ export default function FeaturesPage() {
       <PageHero
         eyebrow="Features"
         title="Every HR process, one connected platform"
-        description="From the first job post to the final payslip, CMSN-HR keeps your people data in one place and your processes moving."
+        description="From the first job post to the final payslip, MONO-HR keeps your people data in one place and your processes moving."
       />
 
       <div className="sticky top-16 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">

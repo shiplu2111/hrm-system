@@ -58,7 +58,7 @@ describe('PlatformLeadsService', () => {
           findMany: jest.fn().mockResolvedValue([
             {
               id: 'sales-user-1',
-              email: 'sales.rep@cmsnbd.com',
+              email: 'sales.rep@monobd.io',
               firstName: 'Sales',
               lastName: 'Rep',
               role: { name: 'Sales' },
@@ -95,34 +95,34 @@ describe('PlatformLeadsService', () => {
 
   it('allows Platform Owner, Platform Admin, and Sales roles and blocks Support Agent', async () => {
     await expect(
-      service.list({ kind: 'demo' }, { id: 'u1', email: 'sales@cmsnbd.com', roleName: 'Sales' }),
+      service.list({ kind: 'demo' }, { id: 'u1', email: 'sales@monobd.io', roleName: 'Sales' }),
     ).resolves.toMatchObject({ total: 1 });
 
     await expect(
       service.list(
         { kind: 'demo' },
-        { id: 'u2', email: 'admin@cmsnbd.com', roleName: 'Platform Admin' },
+        { id: 'u2', email: 'admin@monobd.io', roleName: 'Platform Admin' },
       ),
     ).resolves.toMatchObject({ total: 1 });
 
     await expect(
       service.list(
         { kind: 'demo' },
-        { id: 'u3', email: 'owner@cmsnbd.com', roleName: 'Platform Owner' },
+        { id: 'u3', email: 'owner@monobd.io', roleName: 'Platform Owner' },
       ),
     ).resolves.toMatchObject({ total: 1 });
 
     await expect(
       service.list(
         { kind: 'demo' },
-        { id: 'u4', email: 'support@cmsnbd.com', roleName: 'Support Agent' },
+        { id: 'u4', email: 'support@monobd.io', roleName: 'Support Agent' },
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
 
     await expect(
       service.list(
         { kind: 'demo' },
-        { id: 'u5', email: 'billing@cmsnbd.com', roleName: 'Billing Admin' },
+        { id: 'u5', email: 'billing@monobd.io', roleName: 'Billing Admin' },
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
@@ -137,7 +137,7 @@ describe('PlatformLeadsService', () => {
         noteAppend: 'Scheduled discovery call',
         reason: 'Confirmed multi-entity AU payroll budget',
       },
-      { id: 'sales-user-1', email: 'sales.rep@cmsnbd.com', roleName: 'Sales' },
+      { id: 'sales-user-1', email: 'sales.rep@monobd.io', roleName: 'Sales' },
     );
 
     expect(mockPrisma.unscoped.demoRequest.update).toHaveBeenCalledWith(
@@ -166,10 +166,10 @@ describe('PlatformLeadsService', () => {
   it('exports formula-safe CSV matching filters', async () => {
     const csv = await service.exportCsv(
       { kind: 'demo' },
-      { id: 'u1', email: 'sales.rep@cmsnbd.com', roleName: 'Sales' },
+      { id: 'u1', email: 'sales.rep@monobd.io', roleName: 'Sales' },
     );
 
-    expect(csv.filename).toMatch(/^cmsn-demo-requests-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(csv.filename).toMatch(/^MONO-demo-requests-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(csv.content).toContain('"Morgan Lee"');
     expect(csv.content).toContain('"Acme Retail"');
     expect(csv.content).toContain('"linkedin"');

@@ -12,8 +12,8 @@ import { renderDpaPdf } from './dpa-pdf.generator';
 
 const DPA_VERSION = '2026-11';
 const DPA_EFFECTIVE_DATE = '2026-11-25';
-const DPA_STORAGE_KEY = `platform/legal/cmsn-hr-dpa-${DPA_VERSION}.pdf`;
-const DPA_FILENAME = `CMSN-HR-DPA-${DPA_VERSION}.pdf`;
+const DPA_STORAGE_KEY = `platform/legal/MONO-hr-dpa-${DPA_VERSION}.pdf`;
+const DPA_FILENAME = `MONO-HR-DPA-${DPA_VERSION}.pdf`;
 const SUBPROCESSORS_BASELINE_DATE = '2026-11-25';
 
 const CATEGORIES_ORDER: PublicSubprocessorCategory[] = [
@@ -69,7 +69,7 @@ export class PublicComplianceService {
   constructor(
     private readonly platformSettings: PlatformSettingsService,
     private readonly storageService: StorageService,
-  ) {}
+  ) { }
 
   async ensureDpaPdfStored(): Promise<{ buffer: Buffer; key: string }> {
     const exists = await this.storageService.exists(DPA_STORAGE_KEY);
@@ -218,8 +218,8 @@ export class PublicComplianceService {
     // 4. Push Notifications
     const envPushConfigured = Boolean(
       process.env.FIREBASE_PROJECT_ID?.trim() &&
-        process.env.FIREBASE_CLIENT_EMAIL?.trim() &&
-        process.env.FIREBASE_PRIVATE_KEY?.trim(),
+      process.env.FIREBASE_CLIENT_EMAIL?.trim() &&
+      process.env.FIREBASE_PRIVATE_KEY?.trim(),
     );
 
     if (settings.push.configured || envPushConfigured) {

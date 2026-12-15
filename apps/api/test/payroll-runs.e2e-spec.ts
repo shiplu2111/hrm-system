@@ -20,7 +20,7 @@ describe('Payroll runs status flow (PAYROLL_LOGIC.md §7, §12)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -30,7 +30,7 @@ describe('Payroll runs status flow (PAYROLL_LOGIC.md §7, §12)', () => {
     const payrollLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'payroll@cmsnbd.com',
+        email: 'payroll@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

@@ -17,8 +17,8 @@ describe('PlatformStaffService', () => {
   const mockAdminRole = { id: 'role-admin', name: 'Platform Admin', isSystem: true };
   const mockSupportRole = { id: 'role-support', name: 'Support Agent', isSystem: true };
 
-  const ownerActor = { id: 'user-owner', email: 'owner@cmsnbd.com', roleName: 'Platform Owner' };
-  const adminActor = { id: 'user-admin', email: 'admin@cmsnbd.com', roleName: 'Platform Admin' };
+  const ownerActor = { id: 'user-owner', email: 'owner@monobd.io', roleName: 'Platform Owner' };
+  const adminActor = { id: 'user-admin', email: 'admin@monobd.io', roleName: 'Platform Admin' };
 
   beforeEach(async () => {
     prismaMock = {
@@ -112,7 +112,7 @@ describe('PlatformStaffService', () => {
 
       const result = await service.inviteUser(
         {
-          email: 'agent@cmsnbd.com',
+          email: 'agent@monobd.io',
           firstName: 'Agent',
           lastName: 'Smith',
           roleId: mockSupportRole.id,
@@ -121,7 +121,7 @@ describe('PlatformStaffService', () => {
         adminActor,
       );
 
-      expect(result.user.email).toBe('agent@cmsnbd.com');
+      expect(result.user.email).toBe('agent@monobd.io');
       expect(result.user.status).toBe('invited');
       expect(result.user.totpEnrolled).toBe(false);
       expect(result.temporaryPassword).toBe('TempPassword123!');
@@ -130,7 +130,7 @@ describe('PlatformStaffService', () => {
       expect(prismaMock.unscoped.platformUser.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            email: 'agent@cmsnbd.com',
+            email: 'agent@monobd.io',
             totpSecretEncrypted: null,
             totpEnabled: false,
           }),
@@ -148,7 +148,7 @@ describe('PlatformStaffService', () => {
       await expect(
         service.inviteUser(
           {
-            email: 'newowner@cmsnbd.com',
+            email: 'newowner@monobd.io',
             firstName: 'New',
             lastName: 'Owner',
             roleId: mockOwnerRole.id,
@@ -172,7 +172,7 @@ describe('PlatformStaffService', () => {
 
       const result = await service.inviteUser(
         {
-          email: 'newowner@cmsnbd.com',
+          email: 'newowner@monobd.io',
           firstName: 'New',
           lastName: 'Owner',
           roleId: mockOwnerRole.id,
@@ -180,7 +180,7 @@ describe('PlatformStaffService', () => {
         ownerActor, // actor is Platform Owner
       );
 
-      expect(result.user.email).toBe('newowner@cmsnbd.com');
+      expect(result.user.email).toBe('newowner@monobd.io');
       expect(result.user.roleName).toBe('Platform Owner');
     });
 
@@ -190,7 +190,7 @@ describe('PlatformStaffService', () => {
       await expect(
         service.inviteUser(
           {
-            email: 'existing@cmsnbd.com',
+            email: 'existing@monobd.io',
             firstName: 'Jane',
             lastName: 'Doe',
             roleId: mockSupportRole.id,
@@ -209,7 +209,7 @@ describe('PlatformStaffService', () => {
     it('prevents non-Platform Owner from deactivating a Platform Owner', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-target-owner',
-        email: 'targetowner@cmsnbd.com',
+        email: 'targetowner@monobd.io',
         role: mockOwnerRole,
         isActive: true,
       });
@@ -220,7 +220,7 @@ describe('PlatformStaffService', () => {
     it('prevents deactivating the last active Platform Owner', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-target-owner',
-        email: 'targetowner@cmsnbd.com',
+        email: 'targetowner@monobd.io',
         role: mockOwnerRole,
         isActive: true,
       });
@@ -232,13 +232,13 @@ describe('PlatformStaffService', () => {
     it('successfully deactivates user and immediately revokes all active sessions', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-target-support',
-        email: 'support@cmsnbd.com',
+        email: 'support@monobd.io',
         role: mockSupportRole,
         isActive: true,
       });
       prismaMock.unscoped.platformUser.update.mockResolvedValue({
         id: 'user-target-support',
-        email: 'support@cmsnbd.com',
+        email: 'support@monobd.io',
         firstName: 'Support',
         lastName: 'Agent',
         roleId: mockSupportRole.id,
@@ -269,7 +269,7 @@ describe('PlatformStaffService', () => {
     it('rejects if target user does not have 2FA enrolled', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-target',
-        email: 'target@cmsnbd.com',
+        email: 'target@monobd.io',
         role: mockSupportRole,
         totpSecretEncrypted: null, // No 2FA enrolled!
       });
@@ -282,7 +282,7 @@ describe('PlatformStaffService', () => {
     it('prevents non-Platform Owner from requesting 2FA reset for a Platform Owner', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-owner',
-        email: 'owner@cmsnbd.com',
+        email: 'owner@monobd.io',
         role: mockOwnerRole,
         totpSecretEncrypted: 'enc_secret',
       });
@@ -295,7 +295,7 @@ describe('PlatformStaffService', () => {
     it('creates a pending 2FA reset request and audit logs', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-target',
-        email: 'target@cmsnbd.com',
+        email: 'target@monobd.io',
         role: mockSupportRole,
         totpSecretEncrypted: 'enc_secret',
       });
@@ -308,7 +308,7 @@ describe('PlatformStaffService', () => {
         status: 'pending',
         createdAt: new Date(),
         updatedAt: new Date(),
-        targetUser: { email: 'target@cmsnbd.com', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
+        targetUser: { email: 'target@monobd.io', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
         requester: { email: adminActor.email, firstName: 'Admin', lastName: 'User' },
       });
 
@@ -331,12 +331,12 @@ describe('PlatformStaffService', () => {
       status: 'pending',
       targetUser: {
         id: 'user-target',
-        email: 'target@cmsnbd.com',
+        email: 'target@monobd.io',
         role: mockSupportRole,
       },
       requester: {
         id: 'user-admin',
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         firstName: 'Platform',
         lastName: 'Admin',
       },
@@ -361,8 +361,8 @@ describe('PlatformStaffService', () => {
         reviewReason: 'Approved by owner',
         createdAt: new Date(),
         updatedAt: new Date(),
-        targetUser: { email: 'target@cmsnbd.com', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
-        requester: { email: 'admin@cmsnbd.com', firstName: 'Platform', lastName: 'Admin' },
+        targetUser: { email: 'target@monobd.io', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
+        requester: { email: 'admin@monobd.io', firstName: 'Platform', lastName: 'Admin' },
         reviewer: { email: ownerActor.email, firstName: 'Platform', lastName: 'Owner' },
       });
 
@@ -399,8 +399,8 @@ describe('PlatformStaffService', () => {
         reviewReason: 'Could not verify identity',
         createdAt: new Date(),
         updatedAt: new Date(),
-        targetUser: { email: 'target@cmsnbd.com', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
-        requester: { email: 'admin@cmsnbd.com', firstName: 'Platform', lastName: 'Admin' },
+        targetUser: { email: 'target@monobd.io', firstName: 'Target', lastName: 'User', role: { name: 'Support Agent' } },
+        requester: { email: 'admin@monobd.io', firstName: 'Platform', lastName: 'Admin' },
         reviewer: { email: ownerActor.email, firstName: 'Platform', lastName: 'Owner' },
       });
 
@@ -634,7 +634,7 @@ describe('PlatformStaffService', () => {
           expiresAt: new Date(Date.now() + 86400000),
           user: {
             id: 'user-admin',
-            email: 'admin@cmsnbd.com',
+            email: 'admin@monobd.io',
             firstName: 'Platform',
             lastName: 'Admin',
             role: { name: 'Platform Admin' },
@@ -666,7 +666,7 @@ describe('PlatformStaffService', () => {
         isRevoked: false,
         user: {
           id: 'user-support',
-          email: 'support@cmsnbd.com',
+          email: 'support@monobd.io',
           role: { name: 'Support Agent' },
         },
       });
@@ -690,7 +690,7 @@ describe('PlatformStaffService', () => {
         isRevoked: false,
         user: {
           id: 'user-owner',
-          email: 'owner@cmsnbd.com',
+          email: 'owner@monobd.io',
           role: { name: 'Platform Owner' },
         },
       });
@@ -705,7 +705,7 @@ describe('PlatformStaffService', () => {
         isRevoked: false,
         user: {
           id: 'user-owner-2',
-          email: 'owner2@cmsnbd.com',
+          email: 'owner2@monobd.io',
           role: { name: 'Platform Owner' },
         },
       });
@@ -723,7 +723,7 @@ describe('PlatformStaffService', () => {
     it('revokes all active sessions for a staff member', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-support',
-        email: 'support@cmsnbd.com',
+        email: 'support@monobd.io',
         role: { name: 'Support Agent' },
       });
       prismaMock.unscoped.platformSession.count.mockResolvedValue(4);
@@ -741,7 +741,7 @@ describe('PlatformStaffService', () => {
     it('prevents non-Platform Owner from revoking all sessions of a Platform Owner', async () => {
       prismaMock.unscoped.platformUser.findUnique.mockResolvedValue({
         id: 'user-owner',
-        email: 'owner@cmsnbd.com',
+        email: 'owner@monobd.io',
         role: { name: 'Platform Owner' },
       });
 
@@ -756,7 +756,7 @@ describe('PlatformStaffService', () => {
         {
           id: 'log-1',
           userId: 'user-admin',
-          email: 'admin@cmsnbd.com',
+          email: 'admin@monobd.io',
           status: 'success',
           failureReason: null,
           ipAddress: '103.145.120.1', // Bangladesh
@@ -773,7 +773,7 @@ describe('PlatformStaffService', () => {
         {
           id: 'log-2',
           userId: 'user-admin',
-          email: 'admin@cmsnbd.com',
+          email: 'admin@monobd.io',
           status: '2fa_failed',
           failureReason: 'Invalid 2FA code',
           ipAddress: '142.250.190.46', // US
@@ -867,7 +867,7 @@ describe('PlatformStaffService', () => {
       prismaMock.unscoped.platformUser.findUnique
         .mockResolvedValueOnce({
           id: 'user-owner',
-          email: 'old@cmsnbd.com',
+          email: 'old@monobd.io',
           role: mockOwnerRole,
         })
         .mockResolvedValueOnce(null);

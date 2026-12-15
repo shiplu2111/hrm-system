@@ -19,7 +19,7 @@ describe('Attendance (ATTENDANCE_LOGIC.md)', () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

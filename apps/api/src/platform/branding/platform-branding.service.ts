@@ -44,7 +44,7 @@ interface StoredBrandingJson {
   disabledReason?: string | null;
 }
 
-const DEFAULT_INGRESS_HOST = 'ingress.cmsnbd.com';
+const DEFAULT_INGRESS_HOST = 'ingress.monobd.io';
 
 function generateDnsRecords(
   domain: string,
@@ -84,7 +84,7 @@ export class PlatformBrandingService {
     private readonly prisma: PrismaService,
     private readonly featureGateService: FeatureGateService,
     @Optional() private readonly platformAuditService?: PlatformAuditService,
-  ) {}
+  ) { }
 
   /**
    * Retrieves branding and custom domain details for a tenant.
@@ -141,7 +141,7 @@ export class PlatformBrandingService {
     const appTitle = stored.appTitle ?? `${tenant.name} Workforce Portal`;
     const emailSenderName = stored.emailSenderName ?? `${tenant.name} People Ops`;
     const emailSenderAddress =
-      stored.emailSenderAddress ?? `hr@${tenant.subdomain}.cmsnbd.com`;
+      stored.emailSenderAddress ?? `hr@${tenant.subdomain}.monobd.io`;
     const showPoweredBy = stored.showPoweredBy ?? true;
 
     // Custom domain setup
@@ -157,11 +157,11 @@ export class PlatformBrandingService {
       stored.dnsRecords ??
       (customDomain && verificationToken
         ? generateDnsRecords(
-            customDomain,
-            verificationToken,
-            tenant.subdomain,
-            domainStatus === 'verified' ? 'configured' : 'missing',
-          )
+          customDomain,
+          verificationToken,
+          tenant.subdomain,
+          domainStatus === 'verified' ? 'configured' : 'missing',
+        )
         : []);
     const failureReason = stored.failureReason ?? null;
     const disabledAt = stored.disabledAt ?? null;

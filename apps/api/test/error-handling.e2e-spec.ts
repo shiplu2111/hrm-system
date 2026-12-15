@@ -36,7 +36,7 @@ describe('Error handling (ERROR_HANDLING.md §1–§2)', () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'wrong-password',
         tenantSubdomain: 'demo',
       })
@@ -54,7 +54,7 @@ describe('Error handling (ERROR_HANDLING.md §1–§2)', () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -76,7 +76,7 @@ describe('Error handling (ERROR_HANDLING.md §1–§2)', () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

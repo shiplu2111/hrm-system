@@ -165,10 +165,10 @@ http_response_code(200);`,
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\Route;
 
-Route::post('/webhooks/cmsn-hr', function (Request $request) {
+Route::post('/webhooks/MONO-hr', function (Request $request) {
     $rawBody = $request->getContent();
     $header  = (string) $request->header('X-HRM-Signature', '');
-    $secret  = config('services.cmsn_hr.webhook_secret');
+    $secret  = config('services.MONO_hr.webhook_secret');
 
     parse_str(str_replace(',', '&', $header), $parts);
     $t  = $parts['t'] ?? '';

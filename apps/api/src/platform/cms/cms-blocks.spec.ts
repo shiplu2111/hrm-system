@@ -289,7 +289,7 @@ describe('CMS Block Model Schema & Server HTML Sanitizer', () => {
         '<blockquote>Quote</blockquote>',
         '<ul><li>One</li><li>Two</li></ul>',
         '<table><thead><tr><th scope="col">Plan</th></tr></thead><tbody><tr><td>Starter</td></tr></tbody></table>',
-        '<a href="https://cmsn-hr.example/pricing" target="_blank">Pricing</a>',
+        '<a href="https://MONO-hr.example/pricing" target="_blank">Pricing</a>',
         '<img src="/api/v1/public/content/media/550e8400-e29b-41d4-a716-446655440000/file" alt="Dashboard preview" data-media-id="550e8400-e29b-41d4-a716-446655440000" width="800" height="450" onclick="alert(1)" style="border:0">',
         '<img src="/api/v1/public/content/media/550e8400-e29b-41d4-a716-446655440001/file" alt="">',
         '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Demo" onload="alert(1)" style="border:0"></iframe>',
@@ -309,7 +309,7 @@ describe('CMS Block Model Schema & Server HTML Sanitizer', () => {
       expect(html).toContain('<code>inline()</code>');
       expect(html).toContain('<blockquote>Quote</blockquote>');
       expect(html).toContain('<table><thead><tr><th scope="col">Plan</th></tr></thead>');
-      expect(html).toContain('<a href="https://cmsn-hr.example/pricing" rel="noopener noreferrer" target="_blank">Pricing</a>');
+      expect(html).toContain('<a href="https://MONO-hr.example/pricing" rel="noopener noreferrer" target="_blank">Pricing</a>');
       expect(html).toContain('src="/api/v1/public/content/media/550e8400-e29b-41d4-a716-446655440000/file"');
       expect(html).toContain('alt="Dashboard preview"');
       expect(html).not.toContain('550e8400-e29b-41d4-a716-446655440001');

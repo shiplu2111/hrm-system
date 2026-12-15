@@ -92,7 +92,7 @@ export class WebhookDeliveryQueueService implements OnModuleInit, OnModuleDestro
     private readonly webhooksService: TenantWebhooksService,
     private readonly planFeatures: PlanFeaturesService,
     private readonly auditService: AuditService,
-  ) {}
+  ) { }
 
   onModuleInit(): void {
     if (!isRedisConfigured()) {
@@ -195,7 +195,7 @@ export class WebhookDeliveryQueueService implements OnModuleInit, OnModuleDestro
       eventId: `test-${randomUUID()}`,
       data: {
         test: true,
-        message: 'Test event from CMSN-HR. Your endpoint received and can verify it.',
+        message: 'Test event from MONO-HR. Your endpoint received and can verify it.',
         triggeredByUserId: user.id,
       },
     });
@@ -384,7 +384,7 @@ export class WebhookDeliveryQueueService implements OnModuleInit, OnModuleDestro
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': 'CMSN-HR-Webhooks/1.0',
+          'User-Agent': 'MONO-HR-Webhooks/1.0',
           [WEBHOOK_SIGNATURE_HEADER]: signWebhookBody(secret, timestamp, body),
           [WEBHOOK_EVENT_HEADER]: delivery.eventType,
           [WEBHOOK_SCHEMA_HEADER]: delivery.schemaVersion,

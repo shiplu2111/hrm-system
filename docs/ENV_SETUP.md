@@ -119,17 +119,17 @@ All accounts share password **`password`** (local dev only — never use in stag
 
 | Role | Email |
 |---|---|
-| Company Owner | `admin@cmsnbd.com` |
-| HR Admin | `hr@cmsnbd.com` |
-| Payroll Admin | `payroll@cmsnbd.com` |
-| Manager | `manager@cmsnbd.com` |
-| Employee | `employee@cmsnbd.com` |
+| Company Owner | `admin@monobd.io` |
+| HR Admin | `hr@monobd.io` |
+| Payroll Admin | `payroll@monobd.io` |
+| Manager | `manager@monobd.io` |
+| Employee | `employee@monobd.io` |
 
 **Login request** (`POST /api/v1/auth/login`):
 
 ```json
 {
-  "email": "admin@cmsnbd.com",
+  "email": "admin@monobd.io",
   "password": "password",
   "tenantSubdomain": "demo"
 }

@@ -72,6 +72,13 @@ async function cmsApiFetch<T>(endpoint: string, options: RequestInit = {}): Prom
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 413) {
+      throw new CmsApiError(
+        'Upload failed (413 Request Entity Too Large): the web proxy rejected the file size. Ensure Nginx client_max_body_size is at least 25m.',
+        413,
+        'PAYLOAD_TOO_LARGE',
+      );
+    }
     const errorObj = (body?.error && typeof body.error === 'object' ? body.error : body) as Record<
       string,
       unknown

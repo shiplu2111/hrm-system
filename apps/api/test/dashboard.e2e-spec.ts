@@ -31,8 +31,8 @@ describe('Dashboard (MODULES.md §39)', () => {
       return res.body.data.accessToken as string;
     }
 
-    adminToken = await login('admin@cmsnbd.com');
-    employeeToken = await login('employee@cmsnbd.com');
+    adminToken = await login('admin@monobd.io');
+    employeeToken = await login('employee@monobd.io');
 
     const companies = await request(app.getHttpServer())
       .get('/api/v1/organization/companies')

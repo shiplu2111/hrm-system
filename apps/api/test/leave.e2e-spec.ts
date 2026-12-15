@@ -29,10 +29,10 @@ describe('Leave (LEAVE_LOGIC.md)', () => {
       return res.body.data.accessToken as string;
     }
 
-    employeeToken = await login('employee@cmsnbd.com');
-    managerToken = await login('manager@cmsnbd.com');
-    hrToken = await login('hr@cmsnbd.com');
-    adminToken = await login('admin@cmsnbd.com');
+    employeeToken = await login('employee@monobd.io');
+    managerToken = await login('manager@monobd.io');
+    hrToken = await login('hr@monobd.io');
+    adminToken = await login('admin@monobd.io');
 
     const companies = await request(app.getHttpServer())
       .get('/api/v1/organization/companies')
@@ -145,7 +145,7 @@ describe('Leave (LEAVE_LOGIC.md)', () => {
   it('lets HR preview their own leave', async () => {
     const me = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'hr@cmsnbd.com', password: 'password', tenantSubdomain: 'demo' })
+      .send({ email: 'hr@monobd.io', password: 'password', tenantSubdomain: 'demo' })
       .expect(201);
     const hrEmployeeId = me.body.data.user.employeeId as string;
 

@@ -20,7 +20,7 @@ summary: "Draft privacy notice describing public website lead capture, trial pro
 
 ## 2. Tenant Workspace Processing Roles
 
-- When a Customer uses the CMSN-HR platform to manage employees, attendance, leave, and payroll, the Customer acts as the data controller and CMSN-HR acts as a data processor operating strictly within tenant-isolated boundaries.
+- When a Customer uses the MONO-HR platform to manage employees, attendance, leave, and payroll, the Customer acts as the data controller and MONO-HR acts as a data processor operating strictly within tenant-isolated boundaries.
 
 ## 3. Security Controls & Data Minimization
 

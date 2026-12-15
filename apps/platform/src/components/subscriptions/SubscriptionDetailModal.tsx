@@ -124,9 +124,8 @@ export function SubscriptionDetailModal({
                   {sub.tenantName}
                 </h2>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
-                    statusColors[sub.status] ?? 'border-slate-500 text-slate-400'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${statusColors[sub.status] ?? 'border-slate-500 text-slate-400'
+                    }`}
                 >
                   {sub.status.replace('_', ' ')}
                 </span>
@@ -135,7 +134,7 @@ export function SubscriptionDetailModal({
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
-                <span>Subdomain: <code className="text-slate-700 dark:text-slate-300 font-semibold">{sub.tenantSubdomain}.cmsnbd.com</code></span>
+                <span>Subdomain: <code className="text-slate-700 dark:text-slate-300 font-semibold">{sub.tenantSubdomain}.monobd.io</code></span>
                 <span>•</span>
                 <span>Tenant ID: <code className="text-slate-400 font-mono text-[11px]">{sub.tenantId}</code></span>
               </div>
@@ -444,11 +443,10 @@ export function SubscriptionDetailModal({
                         </td>
                         <td className="px-4 py-2.5">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              inv.status === 'paid'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
-                            }`}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${inv.status === 'paid'
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                              }`}
                           >
                             {inv.status}
                           </span>

@@ -39,12 +39,11 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
     <>
       {/* Logo */}
       <div className={`flex items-center gap-2.5 h-14 px-4 border-b border-base shrink-0 ${collapsed ? 'justify-center' : ''}`}>
-        <div className="h-8 w-8 rounded-lg bg-accent-600 flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none">
-            <path d="M12 2L2 7v10l10 5 10-5V7L12 2z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M12 12L2 7m10 5l10-5m-10 5v10" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <img
+          src="/favicon.png"
+          alt="Mono HRM"
+          className="h-8 w-8 rounded-lg object-contain shrink-0"
+        />
         {!collapsed && (
           <div className="flex flex-col leading-tight min-w-0">
             <span className="text-sm font-bold text-primary truncate">{companyName}</span>

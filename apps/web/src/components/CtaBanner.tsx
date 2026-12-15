@@ -3,7 +3,7 @@ import { Container } from '@/components/ui/Section';
 
 export function CtaBanner({
   title = 'Ready to simplify HR and payroll?',
-  description = 'See CMSN-HR with your own policies in a 30-minute walkthrough, or pick a plan and get your workspace today.',
+  description = 'See MONO-HR with your own policies in a 30-minute walkthrough, or pick a plan and get your workspace today.',
 }: {
   title?: string;
   description?: string;

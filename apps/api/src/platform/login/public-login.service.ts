@@ -34,7 +34,7 @@ export class PublicLoginService {
     private readonly mailService: MailService,
     private readonly fieldEncryption: FieldEncryptionService,
     private readonly platformAudit: PlatformAuditService,
-  ) {}
+  ) { }
 
   private getPortalBaseUrl(): string {
     return (
@@ -295,11 +295,11 @@ export class PublicLoginService {
       (t) => `- ${t.name} (${t.subdomain}): ${t.loginUrl}`,
     );
 
-    const subject = 'Your CMSN-HR workspace login link(s)';
+    const subject = 'Your MONO-HR workspace login link(s)';
     const text = [
       'Hello,',
       '',
-      'You (or someone using this email address) requested a reminder of your CMSN-HR workspace address.',
+      'You (or someone using this email address) requested a reminder of your MONO-HR workspace address.',
       '',
       'Workspaces associated with your email:',
       ...workspaceLines,

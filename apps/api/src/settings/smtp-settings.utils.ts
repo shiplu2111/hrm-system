@@ -54,7 +54,7 @@ export function resolvePlatformEmailToDecryptedSmtp(
     username: (val.username ?? '').trim(),
     password,
     fromAddress,
-    fromName: (val.fromName ?? '').trim() || 'CMSN-HR',
+    fromName: (val.fromName ?? '').trim() || 'MONO-HR',
     useTls: Boolean(val.secure) || port === 465 || port === 587 || port === 2587,
   };
 }

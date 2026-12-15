@@ -740,7 +740,39 @@ export function SiteSettingsPage() {
                     <ImageIcon className="h-3.5 w-3.5" />
                     Media Library
                   </button>
+                  {bundle.seo.defaultOgImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBundle({
+                          ...bundle,
+                          seo: { ...bundle.seo, defaultOgImageUrl: '' },
+                        })
+                      }
+                      className="h-9 px-2.5 rounded-lg border border-[rgb(var(--border-base))] text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--bg-hover))]"
+                      aria-label="Clear OG image"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
+                {bundle.seo.defaultOgImageUrl && (
+                  <div className="mt-2.5 flex items-center gap-3 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-muted))] p-2">
+                    <img
+                      src={bundle.seo.defaultOgImageUrl}
+                      alt="Default SEO OG preview"
+                      className="h-12 w-20 rounded object-cover border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] shrink-0"
+                    />
+                    <div className="min-w-0 text-[11px] text-[rgb(var(--text-secondary))]">
+                      <p className="font-medium text-[rgb(var(--text-primary))] truncate">
+                        Preview loaded
+                      </p>
+                      <p className="text-[rgb(var(--text-muted))]">
+                        Remember to click &ldquo;Save Site Settings&rdquo; below to publish changes.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>

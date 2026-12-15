@@ -38,14 +38,14 @@ export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
     doc.on('error', reject);
 
     // Header / Brand
-    doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(22).text('CMSN-HR', 50, 50);
+    doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(22).text('MONO-HR', 50, 50);
     doc.fillColor('#64748b').font('Helvetica').fontSize(9).text('Cloud Human Resource Management & Payroll Platform', 50, 76);
-    doc.text('Global Infrastructure Operations Inc. · billing@cmsnbd.com', 50, 88);
+    doc.text('Global Infrastructure Operations Inc. · billing@monobd.io', 50, 88);
 
     // Invoice Title & Status Badge
     doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(20).text('INVOICE', 380, 50, { align: 'right' });
     doc.fillColor('#3b82f6').font('Helvetica-Bold').fontSize(11).text(data.invoiceNumber, 380, 74, { align: 'right' });
-    
+
     const statusColor = data.status.toLowerCase() === 'paid' ? '#10b981' : data.status.toLowerCase() === 'past_due' ? '#ef4444' : '#f59e0b';
     doc.fillColor(statusColor).font('Helvetica-Bold').fontSize(10).text(`STATUS: ${data.status.toUpperCase()}`, 380, 88, { align: 'right' });
 
@@ -55,7 +55,7 @@ export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
     const startY = 125;
     doc.fillColor('#64748b').font('Helvetica-Bold').fontSize(9).text('BILLED TO:', 50, startY);
     doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(12).text(data.tenantName, 50, startY + 14);
-    doc.fillColor('#475569').font('Helvetica').fontSize(9).text(`Subdomain: ${data.tenantSubdomain}.cmsnbd.com`, 50, startY + 30);
+    doc.fillColor('#475569').font('Helvetica').fontSize(9).text(`Subdomain: ${data.tenantSubdomain}.monobd.io`, 50, startY + 30);
     doc.text(`Tenant ID: ${data.tenantId}`, 50, startY + 44);
 
     doc.fillColor('#64748b').font('Helvetica-Bold').fontSize(9).text('INVOICE DETAILS:', 350, startY);
@@ -130,7 +130,7 @@ export function renderInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
     // Footer
     doc.moveTo(50, 720).lineTo(545, 720).strokeColor('#e2e8f0').lineWidth(0.5).stroke();
     doc.fillColor('#94a3b8').font('Helvetica').fontSize(8).text(
-      'Payment terms: Net 30. All monetary values are settled in agreed ISO currencies. Questions? Contact support@cmsnbd.com.',
+      'Payment terms: Net 30. All monetary values are settled in agreed ISO currencies. Questions? Contact support@monobd.io.',
       50,
       730,
       { align: 'center', width: 495 }

@@ -388,7 +388,7 @@ export function PlatformSettingsPage() {
       setErrorMsg(null);
       const res = await sendPlatformTestSms({
         to: testSmsRecipient,
-        message: 'CMSN HRM Platform test SMS ping',
+        message: 'MONO HRM Platform test SMS ping',
       });
       setTestSmsResult(res);
     } catch (err: any) {
@@ -509,11 +509,10 @@ export function PlatformSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('email')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
-            activeTab === 'email'
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'email'
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+            }`}
         >
           <Mail className="h-4 w-4" />
           <span>Email (SMTP)</span>
@@ -525,11 +524,10 @@ export function PlatformSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('sms')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
-            activeTab === 'sms'
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'sms'
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+            }`}
         >
           <MessageSquare className="h-4 w-4" />
           <span>SMS Provider</span>
@@ -541,11 +539,10 @@ export function PlatformSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('push')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
-            activeTab === 'push'
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'push'
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+            }`}
         >
           <Bell className="h-4 w-4" />
           <span>Push (Firebase)</span>
@@ -557,11 +554,10 @@ export function PlatformSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('storage')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
-            activeTab === 'storage'
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'storage'
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+            }`}
         >
           <HardDrive className="h-4 w-4" />
           <span>Storage (S3 / Local)</span>
@@ -573,11 +569,10 @@ export function PlatformSettingsPage() {
         <button
           type="button"
           onClick={() => setActiveTab('billing')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${
-            activeTab === 'billing'
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'billing'
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-          }`}
+            }`}
         >
           <CreditCard className="h-4 w-4" />
           <span>Billing (Stripe)</span>
@@ -608,11 +603,10 @@ export function PlatformSettingsPage() {
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                    emailSettings?.configured
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${emailSettings?.configured
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border-emerald-200 dark:border-emerald-800'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                  }`}
+                    }`}
                 >
                   {emailSettings?.configured ? 'Active in DB' : 'Using Baseline Defaults'}
                 </span>
@@ -793,7 +787,7 @@ export function PlatformSettingsPage() {
                     required
                     value={emailForm.fromName}
                     onChange={(e) => setEmailForm({ ...emailForm, fromName: e.target.value })}
-                    placeholder="CMSN HRM Platform"
+                    placeholder="MONO HRM Platform"
                     className="w-full h-10 px-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
                   />
                 </div>
@@ -919,11 +913,10 @@ export function PlatformSettingsPage() {
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                    smsSettings?.configured
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${smsSettings?.configured
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border-emerald-200 dark:border-emerald-800'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                  }`}
+                    }`}
                 >
                   {smsSettings?.configured ? 'Active in DB' : 'Default Seed'}
                 </span>
@@ -1132,11 +1125,10 @@ export function PlatformSettingsPage() {
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                    pushSettings?.configured
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${pushSettings?.configured
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border-emerald-200 dark:border-emerald-800'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                  }`}
+                    }`}
                 >
                   {pushSettings?.configured ? 'Active in DB' : 'Default Seed'}
                 </span>
@@ -1321,11 +1313,10 @@ export function PlatformSettingsPage() {
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                    storageSettings?.configured
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${storageSettings?.configured
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border-emerald-200 dark:border-emerald-800'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                  }`}
+                    }`}
                 >
                   {storageSettings?.configured ? 'Active in DB' : 'Default Local'}
                 </span>
@@ -1339,11 +1330,10 @@ export function PlatformSettingsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div
                     onClick={() => setStorageForm({ ...storageForm, storageDriver: 'local' })}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                      storageForm.storageDriver === 'local'
+                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${storageForm.storageDriver === 'local'
                         ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/30'
                         : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50'
-                    }`}
+                      }`}
                   >
                     <Server className="h-5 w-5 text-indigo-600 mt-0.5" />
                     <div>
@@ -1356,11 +1346,10 @@ export function PlatformSettingsPage() {
 
                   <div
                     onClick={() => setStorageForm({ ...storageForm, storageDriver: 's3' })}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                      storageForm.storageDriver === 's3'
+                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${storageForm.storageDriver === 's3'
                         ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/30'
                         : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50'
-                    }`}
+                      }`}
                   >
                     <Database className="h-5 w-5 text-indigo-600 mt-0.5" />
                     <div>
@@ -1617,11 +1606,10 @@ export function PlatformSettingsPage() {
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
-                    billingSettings?.configured
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${billingSettings?.configured
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border-emerald-200 dark:border-emerald-800'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                  }`}
+                    }`}
                 >
                   {billingSettings?.configured ? 'Active in DB' : 'Default Seed'}
                 </span>

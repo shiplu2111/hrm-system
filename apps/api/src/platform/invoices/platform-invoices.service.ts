@@ -35,7 +35,7 @@ export class PlatformInvoicesService {
     private readonly auditService: PlatformAuditService,
     private readonly smtpSettingsService: SmtpSettingsService,
     private readonly mailService: MailService,
-  ) {}
+  ) { }
 
   /**
    * List all platform invoices with comprehensive filters:
@@ -259,12 +259,12 @@ export class PlatformInvoicesService {
         },
       }))?.email ||
       (inv.tenant as any).demoLeadEmail ||
-      'billing@cmsnbd.com';
+      'billing@monobd.io';
 
     // Ensure PDF exists
     const pdfData = await this.getOrGeneratePdf(id);
 
-    const emailSubject = `[CMSN-HR] Invoice ${inv.invoiceNumber} for ${inv.tenant.name}`;
+    const emailSubject = `[MONO-HR] Invoice ${inv.invoiceNumber} for ${inv.tenant.name}`;
     const emailBody = `Dear ${inv.tenant.name} Team,
 
 Please find attached your invoice ${inv.invoiceNumber} for ${inv.currency} ${Number(inv.total).toFixed(2)}.
@@ -273,9 +273,9 @@ Status: ${inv.status.toUpperCase()}
 Due Date: ${inv.dueDate.toLocaleDateString()}
 Amount Due: ${inv.currency} ${Number(inv.amountDue).toFixed(2)}
 
-You can review your billing details and download receipts anytime in the CMSN-HR Portal under Settings > Billing.
+You can review your billing details and download receipts anytime in the MONO-HR Portal under Settings > Billing.
 
-Thank you for choosing CMSN-HR Platform.
+Thank you for choosing MONO-HR Platform.
 Global Infrastructure Operations`;
 
     let sent = false;
@@ -405,7 +405,7 @@ Global Infrastructure Operations`;
 
     // 4. Invalidate old cached PDF so it re-renders with paid stamp
     if (inv.pdfKey) {
-      await this.storageService.delete(inv.pdfKey).catch(() => {});
+      await this.storageService.delete(inv.pdfKey).catch(() => { });
       await this.prisma.unscoped.invoice.update({
         where: { id },
         data: { pdfKey: null },
@@ -526,7 +526,7 @@ Global Infrastructure Operations`;
 
     // 3. Invalidate cached PDF so credit note appears on future downloads
     if (inv.pdfKey) {
-      await this.storageService.delete(inv.pdfKey).catch(() => {});
+      await this.storageService.delete(inv.pdfKey).catch(() => { });
       await this.prisma.unscoped.invoice.update({
         where: { id },
         data: { pdfKey: null },

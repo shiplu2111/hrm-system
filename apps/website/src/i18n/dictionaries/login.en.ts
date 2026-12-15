@@ -1,9 +1,9 @@
 export const loginEn = {
   metaTitle: 'Log In to Your Workspace',
   metaDescription:
-    'Enter your company subdomain or work email to reach your organization’s CMSN-HR login portal or employee app.',
+    'Enter your company subdomain or work email to reach your organization’s MONO-HR login portal or employee app.',
   eyebrow: 'Workspace Access',
-  title: 'Sign in to CMSN-HR',
+  title: 'Sign in to MONO-HR',
   subtitle:
     'Enter your company workspace address or work email so we can direct you to the right login portal.',
   destinationLabel: 'Where are you signing in?',
@@ -22,7 +22,7 @@ export const loginEn = {
   identifierLabel: 'Company subdomain or work email',
   identifierPlaceholder: 'yourcompany or alex@company.com',
   identifierHint:
-    'Enter your workspace name (for example acme in acme.cmsn-hr.com) or your work email address.',
+    'Enter your workspace name (for example acme in acme.MONO-hr.com) or your work email address.',
   submitLabel: 'Continue to login',
   submittingLabel: 'Checking...',
   redirectingMessage: 'Redirecting to your workspace sign-in page...',

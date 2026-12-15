@@ -9,7 +9,7 @@ export interface UtmAttribution {
   referrer?: string;
 }
 
-const ATTRIBUTION_STORAGE_KEY = 'cmsn_utm_attribution_v1';
+const ATTRIBUTION_STORAGE_KEY = 'MONO_utm_attribution_v1';
 
 /**
  * In-memory session attribution so UTM tags survive multi-page SPA navigation

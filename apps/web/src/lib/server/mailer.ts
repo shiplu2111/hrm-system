@@ -32,7 +32,7 @@ export function salesInbox(): string {
   return process.env.SALES_INBOX_EMAIL || site.contact.salesEmail;
 }
 
-export class MailUnavailableError extends Error {}
+export class MailUnavailableError extends Error { }
 
 /**
  * Sends through SMTP when configured. Without SMTP, development logs the message so forms
@@ -48,7 +48,7 @@ export async function sendMail(mail: OutgoingMail): Promise<void> {
     return;
   }
   await transport.sendMail({
-    from: process.env.MAIL_FROM || `${site.name} <no-reply@cmsnbd.com>`,
+    from: process.env.MAIL_FROM || `${site.name} <no-reply@monobd.io>`,
     to: mail.to,
     replyTo: mail.replyTo,
     subject: mail.subject,

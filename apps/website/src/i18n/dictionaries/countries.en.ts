@@ -2,7 +2,7 @@ export const countriesEn = {
   index: {
     metaTitle: 'Solutions by Country — Multi-Country Payroll & Compliance',
     metaDescription:
-      'Explore active countries supported by CMSN-HR, including payroll currencies, supported pay frequencies, and configurable statutory compliance categories.',
+      'Explore active countries supported by MONO-HR, including payroll currencies, supported pay frequencies, and configurable statutory compliance categories.',
     eyebrow: 'Global Country Framework · Modules §02',
     title: 'Country-Configurable Payroll, Attendance & Statutory Compliance',
     subtitle:
@@ -26,7 +26,7 @@ export const countriesEn = {
     breadcrumbCountries: 'By Country',
     metaTitleTemplate: '{{country}} Payroll, Attendance & HR Compliance',
     metaDescriptionTemplate:
-      'Explore CMSN-HR support for {{country}} ({{currency}}): pay frequencies, statutory tax, {{socialSecurity}}, statutory leave, and public holiday calendars.',
+      'Explore MONO-HR support for {{country}} ({{currency}}): pay frequencies, statutory tax, {{socialSecurity}}, statutory leave, and public holiday calendars.',
     activeBadge: 'Active Country',
     eyebrow: 'Country Compliance Solution · {{isoCode}}',
     headlineTemplate: 'Payroll, Attendance & HR Compliance for {{country}}',
@@ -90,7 +90,7 @@ export const countriesEn = {
     },
     otherCountries: {
       heading: 'Explore Other Active Countries',
-      subtitle: 'Switch between active country frameworks supported on CMSN-HR.',
+      subtitle: 'Switch between active country frameworks supported on MONO-HR.',
     },
     cta: {
       eyebrowTemplate: 'Deploy {{country}} Payroll & HR',

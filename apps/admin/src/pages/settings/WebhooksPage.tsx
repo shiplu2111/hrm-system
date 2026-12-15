@@ -203,7 +203,7 @@ export function WebhooksPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-primary">Webhooks</h1>
           <p className="mt-0.5 text-sm text-secondary">
-            Notify your other systems the moment something happens in CMSN-HR. Each event is sent as a signed HTTPS
+            Notify your other systems the moment something happens in MONO-HR. Each event is sent as a signed HTTPS
             POST to the endpoints subscribed to it.
           </p>
         </div>
@@ -677,11 +677,10 @@ function DeliveryLog({
               role="tab"
               aria-selected={selected}
               onClick={() => setState(filter.value)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                selected
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${selected
                   ? 'border-accent-600 bg-accent-600 text-white'
                   : 'border-base text-secondary hover:bg-[rgb(var(--bg-hover))] hover:text-primary'
-              }`}
+                }`}
             >
               {filter.label}
               <span className={`ml-1.5 ${selected ? 'text-white/80' : 'text-muted'}`}>{count}</span>
@@ -745,9 +744,8 @@ function DeliveryLog({
                       <td className="max-w-xs px-5 py-3 align-top">
                         {delivery.httpStatus ? (
                           <span
-                            className={`font-mono text-xs ${
-                              delivery.httpStatus < 300 ? 'text-success-700 dark:text-success-400' : 'text-error-600 dark:text-error-400'
-                            }`}
+                            className={`font-mono text-xs ${delivery.httpStatus < 300 ? 'text-success-700 dark:text-success-400' : 'text-error-600 dark:text-error-400'
+                              }`}
                           >
                             HTTP {delivery.httpStatus}
                           </span>
@@ -1138,7 +1136,7 @@ function EndpointFormModal({
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://erp.example.com/webhooks/cmsn-hr"
+            placeholder="https://erp.example.com/webhooks/MONO-hr"
             className="font-mono"
           />
           <p className={`mt-1 text-xs ${urlHint ? 'text-warning-700 dark:text-warning-400' : 'text-muted'}`}>
@@ -1312,11 +1310,10 @@ function VerificationExamples({ defaultOpen = true }: { defaultOpen?: boolean })
                   setLanguage(item.id);
                   setCopied(false);
                 }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  language === item.id
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${language === item.id
                     ? 'bg-accent-600 text-white'
                     : 'text-secondary hover:bg-[rgb(var(--bg-hover))] hover:text-primary'
-                }`}
+                  }`}
               >
                 {item.label}
               </button>

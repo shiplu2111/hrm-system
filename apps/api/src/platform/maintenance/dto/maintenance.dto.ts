@@ -28,7 +28,7 @@ export class UpdateMaintenanceDto implements UpdateMaintenanceInput {
 
   @ApiProperty({
     description: 'Custom maintenance message displayed to tenants and mobile users',
-    example: 'CMSN-HR is undergoing scheduled database maintenance and infrastructure upgrades.',
+    example: 'MONO-HR is undergoing scheduled database maintenance and infrastructure upgrades.',
   })
   @IsString()
   @IsNotEmpty()

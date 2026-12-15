@@ -8,7 +8,7 @@ import {
 function makeSampleBundle(): WebsiteImportSourceBundle {
   const en = {
     meta: {
-      defaultTitle: 'CMSN-HR En Title',
+      defaultTitle: 'MONO-HR En Title',
       description: 'En description',
       notFoundTitle: 'Not Found 404',
       notFoundDescription: 'Page missing',
@@ -266,7 +266,7 @@ function makeSampleBundle(): WebsiteImportSourceBundle {
   };
 
   const bn = JSON.parse(JSON.stringify(en));
-  bn.meta.defaultTitle = 'CMSN-HR বাংলা শিরোনাম';
+  bn.meta.defaultTitle = 'MONO-HR বাংলা শিরোনাম';
   bn.home.hero.title = 'দেশভিত্তিক পেরোল চালান';
   bn.home.faq.items[0] = { id: 'q1', question: 'রুলে কীভাবে কাজ করে?', answer: 'স্তরক্রমে।' };
   bn.pricing.metaTitle = 'মূল্য তালিকা';
@@ -448,7 +448,7 @@ describe('Website -> CMS Importer', () => {
     const apply1 = await executeWebsiteCmsImport(db, plan, {
       mode: 'apply',
       actorId: 'owner-1',
-      actorEmail: 'platform.owner@cmsnbd.com',
+      actorEmail: 'platform.owner@monobd.io',
     });
     expect(apply1.summary.pagesCreated).toBe(plan.pages.length);
     expect(pages.size).toBe(plan.pages.length);
@@ -471,7 +471,7 @@ describe('Website -> CMS Importer', () => {
     const apply2 = await executeWebsiteCmsImport(db, plan, {
       mode: 'apply',
       actorId: 'owner-1',
-      actorEmail: 'platform.owner@cmsnbd.com',
+      actorEmail: 'platform.owner@monobd.io',
     });
     expect(apply2.summary.pagesCreated).toBe(0);
     expect(apply2.summary.versionsCreated).toBe(0);

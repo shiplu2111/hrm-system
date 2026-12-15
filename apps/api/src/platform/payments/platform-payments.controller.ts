@@ -35,7 +35,7 @@ import { PlatformPaymentsService } from './platform-payments.service';
 export class PlatformPaymentsController {
   constructor(
     private readonly platformPaymentsService: PlatformPaymentsService,
-  ) {}
+  ) { }
 
   @Get('payments')
   @RequirePlatformPermission('billing', 'view')
@@ -75,7 +75,7 @@ export class PlatformPaymentsController {
   ): Promise<ApiEnvelope<{ success: boolean; message: string; payment: PlatformPaymentDetailView }>> {
     const actor = {
       id: req.user?.id || 'platform-admin',
-      email: req.user?.email || 'admin@cmsnbd.com',
+      email: req.user?.email || 'admin@monobd.io',
       role: req.user?.role || 'Platform Owner',
     };
     const result = await this.platformPaymentsService.retryPayment(id, actor, dto);
@@ -94,7 +94,7 @@ export class PlatformPaymentsController {
   ): Promise<ApiEnvelope<PlatformPaymentDetailView>> {
     const actor = {
       id: req.user?.id || 'platform-admin',
-      email: req.user?.email || 'admin@cmsnbd.com',
+      email: req.user?.email || 'admin@monobd.io',
       role: req.user?.role || 'Platform Owner',
     };
     const detail = await this.platformPaymentsService.refundPayment(id, actor, dto);
@@ -124,7 +124,7 @@ export class PlatformPaymentsController {
   ): Promise<ApiEnvelope<{ success: boolean; message: string }>> {
     const actor = {
       id: req.user?.id || 'platform-admin',
-      email: req.user?.email || 'admin@cmsnbd.com',
+      email: req.user?.email || 'admin@monobd.io',
       role: req.user?.role || 'Platform Owner',
     };
     const result = await this.platformPaymentsService.retryDunningTenant(tenantId, actor, dto);

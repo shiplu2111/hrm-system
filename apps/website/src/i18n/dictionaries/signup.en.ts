@@ -1,7 +1,7 @@
 export const signupEn = {
   metaTitle: 'Start Free Trial',
   metaDescription:
-    'Start a free trial workspace on CMSN-HR with configurable country payroll rules, attendance, and HRIS. No payment card required.',
+    'Start a free trial workspace on MONO-HR with configurable country payroll rules, attendance, and HRIS. No payment card required.',
   eyebrow: 'Self-Service Workspace Setup',
   title: 'Start your {{trialDays}}-day free trial',
   subtitle:
@@ -38,7 +38,7 @@ export const signupEn = {
     passwordHint: 'Use at least 8 characters including both letters and a number.',
     subdomainLabel: 'Workspace web address (subdomain)',
     subdomainPlaceholder: 'acme-logistics',
-    subdomainSuffix: '.cmsn-hr.app',
+    subdomainSuffix: '.MONO-hr.app',
     subdomainHint: 'Lowercase letters, numbers, and hyphens only (3–63 characters).',
     subdomainStatusChecking: 'Checking availability...',
     subdomainStatusAvailable: 'Available',
@@ -98,7 +98,7 @@ export const signupEn = {
   },
   verify: {
     metaTitle: 'Verify Your Email',
-    metaDescription: 'Verify your email address to begin setting up your CMSN-HR workspace.',
+    metaDescription: 'Verify your email address to begin setting up your MONO-HR workspace.',
     verifyingBadge: 'Email Verification',
     verifyingTitle: 'Verifying your email address...',
     verifyingSubtitle: 'Please hold on while we confirm your link and start setting up your workspace.',
@@ -129,7 +129,7 @@ export const signupEn = {
   },
   setup: {
     metaTitle: 'Setting Up Your Workspace',
-    metaDescription: 'Tracking automated provisioning progress for your new CMSN-HR workspace.',
+    metaDescription: 'Tracking automated provisioning progress for your new MONO-HR workspace.',
     progressBadge: 'Automated Provisioning',
     progressTitle: 'Setting up your workspace...',
     progressSubtitle:

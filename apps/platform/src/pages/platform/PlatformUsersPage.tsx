@@ -230,7 +230,7 @@ export function PlatformUsersPage() {
     setNotice(`Platform role "${savedRole.name}" permissions updated successfully.`);
     setRoleEditorOpen(false);
     setSelectedRoleForEdit(null);
-    getActiveOwnerStatus().then(setActiveOwnerStatus).catch(() => {});
+    getActiveOwnerStatus().then(setActiveOwnerStatus).catch(() => { });
   };
 
   const handleRoleDeleted = (roleId: string) => {
@@ -244,7 +244,7 @@ export function PlatformUsersPage() {
       prev.map((s) => (s.id === sessionId ? { ...s, isRevoked: true } : s)),
     );
     setNotice('Platform staff session has been revoked immediately.');
-    getPlatformSecurityStats().then(setSecurityStats).catch(() => {});
+    getPlatformSecurityStats().then(setSecurityStats).catch(() => { });
   };
 
   const loadSessionsOnly = async () => {
@@ -441,7 +441,7 @@ export function PlatformUsersPage() {
             Platform Users & Staff
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Internal CMSN platform staff operators with role hierarchy, mandatory first-login 2FA enrollment,
+            Internal MONO platform staff operators with role hierarchy, mandatory first-login 2FA enrollment,
             immediate session revocation on deactivation, and four-eyes dual-control 2FA reset approval.
           </p>
         </div>
@@ -535,11 +535,10 @@ export function PlatformUsersPage() {
 
         <div
           onClick={() => setActiveTab('logins')}
-          className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition-all ${
-            stats.unusualSessionsCount + stats.unusualLoginsCount > 0
-              ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 hover:border-amber-400'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
-          }`}
+          className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition-all ${stats.unusualSessionsCount + stats.unusualLoginsCount > 0
+            ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 hover:border-amber-400'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+            }`}
         >
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl flex items-center justify-center bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300">
@@ -559,11 +558,10 @@ export function PlatformUsersPage() {
 
         <div
           onClick={() => setActiveTab('resets')}
-          className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition-all ${
-            stats.pendingResets > 0
-              ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 hover:border-amber-400'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
-          }`}
+          className={`cursor-pointer rounded-2xl border p-4 shadow-sm transition-all ${stats.pendingResets > 0
+            ? 'border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20 hover:border-amber-400'
+            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+            }`}
         >
           <div className="flex items-center justify-between">
             <div className="h-9 w-9 rounded-xl flex items-center justify-center bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300">
@@ -585,11 +583,10 @@ export function PlatformUsersPage() {
         <button
           type="button"
           onClick={() => setActiveTab('staff')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'staff'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'staff'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <Users className="h-4 w-4" />
           <span>Staff Directory</span>
@@ -601,11 +598,10 @@ export function PlatformUsersPage() {
         <button
           type="button"
           onClick={() => setActiveTab('sessions')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'sessions'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'sessions'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <Laptop className="h-4 w-4" />
           <span>Staff Sessions</span>
@@ -620,11 +616,10 @@ export function PlatformUsersPage() {
         <button
           type="button"
           onClick={() => setActiveTab('logins')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'logins'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'logins'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <Clock className="h-4 w-4" />
           <span>Login History & Telemetry</span>
@@ -641,11 +636,10 @@ export function PlatformUsersPage() {
         <button
           type="button"
           onClick={() => setActiveTab('resets')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'resets'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'resets'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <ShieldAlert className="h-4 w-4" />
           <span>2FA Reset Requests</span>
@@ -659,11 +653,10 @@ export function PlatformUsersPage() {
         <button
           type="button"
           onClick={() => setActiveTab('roles')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'roles'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
+          className={`px-5 py-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'roles'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
         >
           <Shield className="h-4 w-4" />
           <span>Roles & Permission Matrix</span>
@@ -882,8 +875,8 @@ export function PlatformUsersPage() {
                                     !canManageTarget
                                       ? 'Only a Platform Owner can request 2FA reset for another Platform Owner'
                                       : member.hasPending2faReset
-                                      ? 'A 2FA reset request is already pending approval'
-                                      : 'Request 2FA Reset (Requires dual-approval)'
+                                        ? 'A 2FA reset request is already pending approval'
+                                        : 'Request 2FA Reset (Requires dual-approval)'
                                   }
                                   className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1.5 transition-colors"
                                 >
@@ -902,8 +895,8 @@ export function PlatformUsersPage() {
                                     isSelf
                                       ? 'You cannot deactivate your own account'
                                       : !canManageTarget
-                                      ? 'Only a Platform Owner can deactivate another Platform Owner'
-                                      : 'Deactivate user and revoke all active sessions'
+                                        ? 'Only a Platform Owner can deactivate another Platform Owner'
+                                        : 'Deactivate user and revoke all active sessions'
                                   }
                                   className="h-8 px-2.5 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center gap-1.5 transition-colors"
                                 >
@@ -1169,11 +1162,10 @@ export function PlatformUsersPage() {
                 <button
                   type="button"
                   onClick={() => setRoleViewMode('matrix')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    roleViewMode === 'matrix'
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${roleViewMode === 'matrix'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
                 >
                   <Table className="h-3.5 w-3.5" />
                   <span>Matrix View</span>
@@ -1181,11 +1173,10 @@ export function PlatformUsersPage() {
                 <button
                   type="button"
                   onClick={() => setRoleViewMode('cards')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    roleViewMode === 'cards'
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${roleViewMode === 'cards'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
                   <span>Role Cards</span>
@@ -1443,7 +1434,7 @@ export function PlatformUsersPage() {
                     required
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="jane.doe@cmsnbd.com"
+                    placeholder="jane.doe@monobd.io"
                     className="mt-1 w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -1670,11 +1661,10 @@ export function PlatformUsersPage() {
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className={`h-10 w-10 rounded-xl flex items-center justify-center ${
-                    reviewAction === 'approve'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600'
-                      : 'bg-rose-50 dark:bg-rose-950/50 text-rose-600'
-                  }`}
+                  className={`h-10 w-10 rounded-xl flex items-center justify-center ${reviewAction === 'approve'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600'
+                    : 'bg-rose-50 dark:bg-rose-950/50 text-rose-600'
+                    }`}
                 >
                   {reviewAction === 'approve' ? <Check className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                 </div>
@@ -1763,11 +1753,10 @@ export function PlatformUsersPage() {
                 <button
                   type="submit"
                   disabled={reviewSubmitting}
-                  className={`h-10 px-5 rounded-xl text-white text-xs font-bold disabled:opacity-40 flex items-center gap-2 shadow-sm transition-all ${
-                    reviewAction === 'approve'
-                      ? 'bg-emerald-600 hover:bg-emerald-500'
-                      : 'bg-rose-600 hover:bg-rose-500'
-                  }`}
+                  className={`h-10 px-5 rounded-xl text-white text-xs font-bold disabled:opacity-40 flex items-center gap-2 shadow-sm transition-all ${reviewAction === 'approve'
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-rose-600 hover:bg-rose-500'
+                    }`}
                 >
                   {reviewSubmitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>{reviewAction === 'approve' ? 'Confirm 2FA Reset Approval' : 'Confirm Rejection'}</span>

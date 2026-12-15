@@ -248,7 +248,7 @@ describe('WorkplaceIncidentsService rule-resolved country reporting fields', () 
             regulatorReportSubmittedByUserId: 'user-admin',
             regulatorSubmittedByUser: {
               id: 'user-admin',
-              email: 'admin@cmsnbd.com',
+              email: 'admin@monobd.io',
               employee: { firstName: 'Sarah', lastName: 'Chen' },
             },
             regulatorReferenceNumber: data.regulatorReferenceNumber ?? null,
@@ -303,7 +303,7 @@ describe('WorkplaceIncidentsService rule-resolved country reporting fields', () 
       roleId: 'role-admin',
       roleName: 'HR Admin',
       employeeId: null,
-      email: 'admin@cmsnbd.com',
+      email: 'admin@monobd.io',
       permissions: [],
     };
     return { service, prisma, audit, adminUser };

@@ -112,7 +112,7 @@ const DEFAULT_NOTIFICATION_TEMPLATES = [
     key: 'company_invitation',
     template: {
       channels: ['email'],
-      subject: 'Welcome to {{companyName}} on CMSN-HR',
+      subject: 'Welcome to {{companyName}} on MONO-HR',
       body: 'You have been invited to join {{companyName}} as {{roleName}}. Click here to activate your account: {{inviteUrl}}',
     },
   },
@@ -133,7 +133,7 @@ export class PlatformTenantLifecycleService {
     private readonly mailService?: MailService,
     @Optional()
     private readonly fieldEncryption?: FieldEncryptionService,
-  ) {}
+  ) { }
 
   /**
    * Provision a brand-new tenant workspace and all core seeded defaults.
@@ -181,8 +181,8 @@ export class PlatformTenantLifecycleService {
     // Resolve country
     let country = input.countryCode
       ? await this.prisma.unscoped.country.findFirst({
-          where: { isoCode: input.countryCode.trim().toUpperCase() },
-        })
+        where: { isoCode: input.countryCode.trim().toUpperCase() },
+      })
       : null;
 
     if (input.countryCode && country && country.status && country.status !== 'active') {
@@ -241,32 +241,32 @@ export class PlatformTenantLifecycleService {
 
     const templateVersions = effectiveTemplates
       ? {
-          document_types: {
-            id: effectiveTemplates.templates.document_types?.id,
-            version: effectiveTemplates.templates.document_types?.version,
-            source: effectiveTemplates.sources.document_types,
-          },
-          leave_policies: {
-            id: effectiveTemplates.templates.leave_policies?.id,
-            version: effectiveTemplates.templates.leave_policies?.version,
-            source: effectiveTemplates.sources.leave_policies,
-          },
-          notification_templates: {
-            id: effectiveTemplates.templates.notification_templates?.id,
-            version: effectiveTemplates.templates.notification_templates?.version,
-            source: effectiveTemplates.sources.notification_templates,
-          },
-          default_roles: {
-            id: effectiveTemplates.templates.default_roles?.id,
-            version: effectiveTemplates.templates.default_roles?.version,
-            source: effectiveTemplates.sources.default_roles,
-          },
-          onboarding_checklists: {
-            id: effectiveTemplates.templates.onboarding_checklists?.id,
-            version: effectiveTemplates.templates.onboarding_checklists?.version,
-            source: effectiveTemplates.sources.onboarding_checklists,
-          },
-        }
+        document_types: {
+          id: effectiveTemplates.templates.document_types?.id,
+          version: effectiveTemplates.templates.document_types?.version,
+          source: effectiveTemplates.sources.document_types,
+        },
+        leave_policies: {
+          id: effectiveTemplates.templates.leave_policies?.id,
+          version: effectiveTemplates.templates.leave_policies?.version,
+          source: effectiveTemplates.sources.leave_policies,
+        },
+        notification_templates: {
+          id: effectiveTemplates.templates.notification_templates?.id,
+          version: effectiveTemplates.templates.notification_templates?.version,
+          source: effectiveTemplates.sources.notification_templates,
+        },
+        default_roles: {
+          id: effectiveTemplates.templates.default_roles?.id,
+          version: effectiveTemplates.templates.default_roles?.version,
+          source: effectiveTemplates.sources.default_roles,
+        },
+        onboarding_checklists: {
+          id: effectiveTemplates.templates.onboarding_checklists?.id,
+          version: effectiveTemplates.templates.onboarding_checklists?.version,
+          source: effectiveTemplates.sources.onboarding_checklists,
+        },
+      }
       : null;
 
     const result = await this.prisma.unscoped.$transaction(async (tx) => {
@@ -479,11 +479,11 @@ export class PlatformTenantLifecycleService {
         const value = tmpl.template
           ? tmpl.template
           : {
-              channels: tmpl.channels || ['in_app', 'email'],
-              subject: tmpl.subject,
-              body: tmpl.body,
-              variables: tmpl.variables,
-            };
+            channels: tmpl.channels || ['in_app', 'email'],
+            subject: tmpl.subject,
+            body: tmpl.body,
+            variables: tmpl.variables,
+          };
         await tx.tenantSetting.create({
           data: {
             tenantId: tenant.id,
@@ -504,9 +504,9 @@ export class PlatformTenantLifecycleService {
       ) {
         const checklistDef = Array.isArray(checklistPayload)
           ? {
-              name: 'Standard Onboarding Checklist',
-              items: checklistPayload,
-            }
+            name: 'Standard Onboarding Checklist',
+            items: checklistPayload,
+          }
           : checklistPayload;
         const items = Array.isArray(checklistDef.items)
           ? checklistDef.items
@@ -609,9 +609,9 @@ export class PlatformTenantLifecycleService {
         });
         const smtpSettings = emailRow
           ? resolvePlatformEmailToDecryptedSmtp(
-              emailRow.value,
-              (enc) => this.fieldEncryption!.decrypt(enc),
-            )
+            emailRow.value,
+            (enc) => this.fieldEncryption!.decrypt(enc),
+          )
           : null;
 
         if (!smtpSettings) {
@@ -630,7 +630,7 @@ export class PlatformTenantLifecycleService {
           const loginUrl = `${portalBase}/login?tenant=${encodeURIComponent(result.tenant.subdomain)}`;
           const ownerFullName = `${input.ownerFirstName.trim()} ${input.ownerLastName.trim()}`.trim();
           const safeTenantName = result.tenant.name.replace(/[\r\n]/g, ' ').trim();
-          const subject = `Welcome to ${safeTenantName} on CMSN-HR`;
+          const subject = `Welcome to ${safeTenantName} on MONO-HR`;
           const textLines = [
             `Hello ${ownerFullName || 'there'},`,
             ``,
@@ -641,9 +641,9 @@ export class PlatformTenantLifecycleService {
             `Email: ${result.ownerUser.email}`,
             ...(generatedTemporaryPassword
               ? [
-                  `Temporary Password: ${generatedTemporaryPassword}`,
-                  `(You will be prompted to choose a new personal password on your first sign-in.)`,
-                ]
+                `Temporary Password: ${generatedTemporaryPassword}`,
+                `(You will be prompted to choose a new personal password on your first sign-in.)`,
+              ]
               : []),
           ];
           const html = [
@@ -654,9 +654,9 @@ export class PlatformTenantLifecycleService {
             `<strong>Email:</strong> ${escapeHtml(result.ownerUser.email)}`,
             ...(generatedTemporaryPassword
               ? [
-                  `<br/><strong>Temporary Password:</strong> <code>${escapeHtml(generatedTemporaryPassword)}</code>`,
-                  `<br/><em>You will be required to set a new personal password on first sign-in.</em>`,
-                ]
+                `<br/><strong>Temporary Password:</strong> <code>${escapeHtml(generatedTemporaryPassword)}</code>`,
+                `<br/><em>You will be required to set a new personal password on first sign-in.</em>`,
+              ]
               : []),
             `</p>`,
           ].join('');
@@ -1089,9 +1089,9 @@ export class PlatformTenantLifecycleService {
     if (!tenant.scheduledDeletionAt || new Date(tenant.scheduledDeletionAt) > now) {
       const remainingDays = tenant.scheduledDeletionAt
         ? Math.ceil(
-            (new Date(tenant.scheduledDeletionAt).getTime() - now.getTime()) /
-              (24 * 60 * 60 * 1000),
-          )
+          (new Date(tenant.scheduledDeletionAt).getTime() - now.getTime()) /
+          (24 * 60 * 60 * 1000),
+        )
         : 30;
       throw new BadRequestException(
         `Cannot hard delete tenant before 30-day grace period has elapsed. Deletion scheduled for ${tenant.scheduledDeletionAt?.toISOString()} (${remainingDays} day(s) remaining).`,
@@ -1186,7 +1186,7 @@ export class PlatformTenantLifecycleService {
     const planCapitalized = (
       tenant.planId
         ? tenant.planId.charAt(0).toUpperCase() +
-          tenant.planId.slice(1).toLowerCase()
+        tenant.planId.slice(1).toLowerCase()
         : 'Starter'
     ) as any;
 

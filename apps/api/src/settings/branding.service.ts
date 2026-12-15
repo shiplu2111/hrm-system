@@ -26,7 +26,7 @@ const DEFAULT_BRANDING = {
   backgroundColor: '#F8FAFC',
   appTitle: 'HR & Workforce Portal',
   emailSenderName: 'People & Culture',
-  emailSenderAddress: 'notifications@cmsnbd.com',
+  emailSenderAddress: 'notifications@monobd.io',
   showPoweredBy: true,
 };
 
@@ -39,7 +39,7 @@ export class BrandingService {
     private readonly auditService: AuditService,
     @Optional() private readonly featureGateService?: FeatureGateService,
     @Optional() private readonly customDomainService?: CustomDomainService,
-  ) {}
+  ) { }
 
   /**
    * Retrieves the comprehensive branding and custom domain status for a tenant.
@@ -210,11 +210,11 @@ export class BrandingService {
       recordId: updated.id,
       oldValue: prev
         ? {
-            logoUrl: prev.logoUrl,
-            primaryColor: prev.primaryColor,
-            senderName: prev.senderName,
-            senderEmail: prev.senderEmail,
-          }
+          logoUrl: prev.logoUrl,
+          primaryColor: prev.primaryColor,
+          senderName: prev.senderName,
+          senderEmail: prev.senderEmail,
+        }
         : null,
       newValue: {
         logoUrl: updated.logoUrl,
@@ -298,10 +298,10 @@ export class BrandingService {
       },
       customDomain: resolvedCustomDomain
         ? {
-            domain: resolvedCustomDomain.domain,
-            status: resolvedCustomDomain.status,
-            sslStatus: resolvedCustomDomain.sslStatus,
-          }
+          domain: resolvedCustomDomain.domain,
+          status: resolvedCustomDomain.status,
+          sslStatus: resolvedCustomDomain.sslStatus,
+        }
         : null,
     };
   }

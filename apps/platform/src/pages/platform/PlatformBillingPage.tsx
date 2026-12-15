@@ -200,7 +200,7 @@ export function PlatformBillingPage() {
                 </span>
               </div>
               <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span>Invoices & subscription views filtered to {selectedTenant.subdomain}.cmsnbd.com</span>
+                <span>Invoices & subscription views filtered to {selectedTenant.subdomain}.monobd.io</span>
                 <span>·</span>
                 <span className="text-amber-300 font-medium">Business payroll data strictly isolated</span>
               </div>
@@ -221,11 +221,10 @@ export function PlatformBillingPage() {
         <button
           type="button"
           onClick={() => setActiveTab('subscriptions')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${
-            activeTab === 'subscriptions'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-          }`}
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${activeTab === 'subscriptions'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
         >
           <Users className="h-4 w-4" /> Tenant Subscriptions Directory
         </button>
@@ -233,11 +232,10 @@ export function PlatformBillingPage() {
         <button
           type="button"
           onClick={() => setActiveTab('plans')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${
-            activeTab === 'plans'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-          }`}
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${activeTab === 'plans'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
         >
           <Layers className="h-4 w-4" /> Commercial Plans Catalog
         </button>
@@ -245,11 +243,10 @@ export function PlatformBillingPage() {
         <button
           type="button"
           onClick={() => setActiveTab('matrix')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${
-            activeTab === 'matrix'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-          }`}
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${activeTab === 'matrix'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
         >
           <Sparkles className="h-4 w-4" /> Feature Matrix Grid
         </button>
@@ -257,11 +254,10 @@ export function PlatformBillingPage() {
         <button
           type="button"
           onClick={() => setActiveTab('invoices')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${
-            activeTab === 'invoices'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-          }`}
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${activeTab === 'invoices'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
         >
           <CreditCard className="h-4 w-4" /> Invoices Directory
         </button>
@@ -269,11 +265,10 @@ export function PlatformBillingPage() {
         <button
           type="button"
           onClick={() => setActiveTab('payments')}
-          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${
-            activeTab === 'payments'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-          }`}
+          className={`flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 transition -mb-px ${activeTab === 'payments'
+            ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
         >
           <Coins className="h-4 w-4" /> Payments & Dunning Recovery
         </button>
@@ -290,164 +285,162 @@ export function PlatformBillingPage() {
       {/* Tab 2: Commercial Plans Catalog */}
       {activeTab === 'plans' && (
         <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <SectionTitle
-            title="Subscription Plans Catalog"
-            detail="Commercial tiers available for tenant subscription. Controls quotas and base feature entitlements."
-          />
-          <button
-            type="button"
-            onClick={loadPlans}
-            disabled={isLoadingPlans}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoadingPlans ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
-
-        {plansError && (
-          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{plansError}</span>
+          <div className="flex items-center justify-between">
+            <SectionTitle
+              title="Subscription Plans Catalog"
+              detail="Commercial tiers available for tenant subscription. Controls quotas and base feature entitlements."
+            />
+            <button
+              type="button"
+              onClick={loadPlans}
+              disabled={isLoadingPlans}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingPlans ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
           </div>
-        )}
 
-        {isLoadingPlans && plans.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-2" />
-            <p className="text-sm font-semibold">Loading subscription plans catalog...</p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-            {plans.map((plan) => {
-              // Extract primary USD price or first active price
-              const activePrices = (plan.prices ?? []).filter(
-                (p) => !p.effectiveTo || new Date(p.effectiveTo) > new Date(),
-              );
-              const monthlyPrice = activePrices.find((p) => p.billingCycle === 'monthly' && p.currency === 'USD') ?? activePrices[0];
-              const employeeLimit = (plan.limits ?? []).find((l) => l.limitKey === 'employees');
-              const storageLimit = (plan.limits ?? []).find((l) => l.limitKey === 'storage_gb');
-              const activeFeaturesCount = (plan.features ?? []).filter((f) => f.enabled).length;
+          {plansError && (
+            <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{plansError}</span>
+            </div>
+          )}
 
-              return (
-                <article
-                  key={plan.id}
-                  className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition hover:shadow-md dark:bg-slate-900 ${
-                    plan.code === 'business'
+          {isLoadingPlans && plans.length === 0 ? (
+            <div className="p-12 flex flex-col items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400">
+              <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-2" />
+              <p className="text-sm font-semibold">Loading subscription plans catalog...</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+              {plans.map((plan) => {
+                // Extract primary USD price or first active price
+                const activePrices = (plan.prices ?? []).filter(
+                  (p) => !p.effectiveTo || new Date(p.effectiveTo) > new Date(),
+                );
+                const monthlyPrice = activePrices.find((p) => p.billingCycle === 'monthly' && p.currency === 'USD') ?? activePrices[0];
+                const employeeLimit = (plan.limits ?? []).find((l) => l.limitKey === 'employees');
+                const storageLimit = (plan.limits ?? []).find((l) => l.limitKey === 'storage_gb');
+                const activeFeaturesCount = (plan.features ?? []).filter((f) => f.enabled).length;
+
+                return (
+                  <article
+                    key={plan.id}
+                    className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition hover:shadow-md dark:bg-slate-900 ${plan.code === 'business'
                       ? 'border-indigo-400 ring-2 ring-indigo-500/10'
                       : 'border-slate-200 dark:border-slate-800'
-                  }`}
-                >
-                  <div>
-                    {/* Header: Name, Rank & Visibility Badge */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-                            {plan.name}
-                          </h3>
-                          <span className="text-[10px] font-mono text-slate-400 uppercase">
-                            #{plan.rank}
-                          </span>
+                      }`}
+                  >
+                    <div>
+                      {/* Header: Name, Rank & Visibility Badge */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                              {plan.name}
+                            </h3>
+                            <span className="text-[10px] font-mono text-slate-400 uppercase">
+                              #{plan.rank}
+                            </span>
+                          </div>
+                          <p className="mt-1 min-h-8 text-xs leading-4 text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {plan.description || 'No description provided.'}
+                          </p>
                         </div>
-                        <p className="mt-1 min-h-8 text-xs leading-4 text-slate-500 dark:text-slate-400 line-clamp-2">
-                          {plan.description || 'No description provided.'}
-                        </p>
-                      </div>
 
-                      <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            plan.isActive
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${plan.isActive
                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                               : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                          }`}
-                        >
-                          {plan.isActive ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                          {plan.isActive ? 'Public' : 'Hidden'}
-                        </span>
-                        {plan.code === 'business' && (
-                          <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider">
-                            Popular
+                              }`}
+                          >
+                            {plan.isActive ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                            {plan.isActive ? 'Public' : 'Hidden'}
                           </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Price Card Preview */}
-                    <div className="mt-4 p-3 rounded-xl border border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Active Price
-                      </div>
-                      <div className="flex items-baseline gap-1 mt-0.5">
-                        <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                          {monthlyPrice ? `$${monthlyPrice.amount.toFixed(0)}` : 'Free'}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          {monthlyPrice ? `/${monthlyPrice.billingCycle === 'annual' ? 'yr' : 'mo'}` : ''}
-                        </span>
-                        {monthlyPrice && monthlyPrice.currency !== 'USD' && (
-                          <span className="text-[10px] font-bold text-slate-400 uppercase">
-                            ({monthlyPrice.currency})
-                          </span>
-                        )}
-                      </div>
-                      {monthlyPrice?.perSeatAmount ? (
-                        <div className="text-[10px] text-slate-500 mt-0.5">
-                          + ${monthlyPrice.perSeatAmount.toFixed(2)} / seat / mo
+                          {plan.code === 'business' && (
+                            <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white uppercase tracking-wider">
+                              Popular
+                            </span>
+                          )}
                         </div>
-                      ) : null}
+                      </div>
+
+                      {/* Price Card Preview */}
+                      <div className="mt-4 p-3 rounded-xl border border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Active Price
+                        </div>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                          <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                            {monthlyPrice ? `$${monthlyPrice.amount.toFixed(0)}` : 'Free'}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {monthlyPrice ? `/${monthlyPrice.billingCycle === 'annual' ? 'yr' : 'mo'}` : ''}
+                          </span>
+                          {monthlyPrice && monthlyPrice.currency !== 'USD' && (
+                            <span className="text-[10px] font-bold text-slate-400 uppercase">
+                              ({monthlyPrice.currency})
+                            </span>
+                          )}
+                        </div>
+                        {monthlyPrice?.perSeatAmount ? (
+                          <div className="text-[10px] text-slate-500 mt-0.5">
+                            + ${monthlyPrice.perSeatAmount.toFixed(2)} / seat / mo
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {/* Limits & Feature Counts */}
+                      <div className="mt-4 space-y-2 text-xs">
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1 border-b border-slate-100 dark:border-slate-800">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Gauge className="h-3.5 w-3.5 text-slate-400" /> Max Employees:
+                          </span>
+                          <span className="font-bold">
+                            {employeeLimit && employeeLimit.value !== null
+                              ? employeeLimit.value.toLocaleString()
+                              : '∞ Unlimited'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1 border-b border-slate-100 dark:border-slate-800">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Layers className="h-3.5 w-3.5 text-slate-400" /> Cloud Storage:
+                          </span>
+                          <span className="font-bold">
+                            {storageLimit && storageLimit.value !== null
+                              ? `${storageLimit.value} GB`
+                              : '∞ Unlimited'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1">
+                          <span className="flex items-center gap-1.5 text-slate-500">
+                            <Sparkles className="h-3.5 w-3.5 text-indigo-500" /> Features:
+                          </span>
+                          <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                            {activeFeaturesCount} Enabled
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    {/* Limits & Feature Counts */}
-                    <div className="mt-4 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Gauge className="h-3.5 w-3.5 text-slate-400" /> Max Employees:
-                        </span>
-                        <span className="font-bold">
-                          {employeeLimit && employeeLimit.value !== null
-                            ? employeeLimit.value.toLocaleString()
-                            : '∞ Unlimited'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Layers className="h-3.5 w-3.5 text-slate-400" /> Cloud Storage:
-                        </span>
-                        <span className="font-bold">
-                          {storageLimit && storageLimit.value !== null
-                            ? `${storageLimit.value} GB`
-                            : '∞ Unlimited'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 py-1">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Sparkles className="h-3.5 w-3.5 text-indigo-500" /> Features:
-                        </span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                          {activeFeaturesCount} Enabled
-                        </span>
-                      </div>
+                    {/* Edit Plan Action */}
+                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(plan)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl transition"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" /> Edit Plan & Pricing
+                      </button>
                     </div>
-                  </div>
-
-                  {/* Edit Plan Action */}
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(plan)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl transition"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" /> Edit Plan & Pricing
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 

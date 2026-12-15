@@ -940,7 +940,7 @@ export class HealthTelemetryService {
               },
             ],
             metadata: { isPublic: true },
-            createdBy: 'system.monitor@cmsnbd.com',
+            createdBy: 'system.monitor@monobd.io',
           },
           {
             incidentNumber: 'INC-2026-082',
@@ -966,7 +966,7 @@ export class HealthTelemetryService {
               },
             ],
             metadata: { isPublic: true },
-            createdBy: 'system.monitor@cmsnbd.com',
+            createdBy: 'system.monitor@monobd.io',
           },
           {
             incidentNumber: 'INC-2026-083',
@@ -992,7 +992,7 @@ export class HealthTelemetryService {
               },
             ],
             metadata: { isPublic: true },
-            createdBy: 'system.monitor@cmsnbd.com',
+            createdBy: 'system.monitor@monobd.io',
           },
         ],
       });
@@ -1073,7 +1073,7 @@ export class HealthTelemetryService {
         durationMinutes: status === 'resolved' ? 1 : null,
         updates: [initialUpdate],
         metadata: { isPublic },
-        createdBy: actorEmail || 'platform.admin@cmsnbd.com',
+        createdBy: actorEmail || 'platform.admin@monobd.io',
       },
     });
 
@@ -1397,27 +1397,27 @@ export class HealthTelemetryService {
       description: string;
       state: PublicComponentState;
     }> = [
-      {
-        id: 'api',
-        description: 'Core workspace REST services, authentication, payroll engine, and data persistence.',
-        state: apiState,
-      },
-      {
-        id: 'web_app',
-        description: 'Employer Admin Portal, Employee Self-Service web workspace, and public onboarding.',
-        state: webAppState,
-      },
-      {
-        id: 'mobile_sync',
-        description: 'Offline-first mobile punch synchronization, leave requests, and timesheet uploads.',
-        state: mobileSyncState,
-      },
-      {
-        id: 'notifications',
-        description: 'Transactional email alerts, SMS verifications, mobile push, and live workspace updates.',
-        state: notificationsState,
-      },
-    ];
+        {
+          id: 'api',
+          description: 'Core workspace REST services, authentication, payroll engine, and data persistence.',
+          state: apiState,
+        },
+        {
+          id: 'web_app',
+          description: 'Employer Admin Portal, Employee Self-Service web workspace, and public onboarding.',
+          state: webAppState,
+        },
+        {
+          id: 'mobile_sync',
+          description: 'Offline-first mobile punch synchronization, leave requests, and timesheet uploads.',
+          state: mobileSyncState,
+        },
+        {
+          id: 'notifications',
+          description: 'Transactional email alerts, SMS verifications, mobile push, and live workspace updates.',
+          state: notificationsState,
+        },
+      ];
 
     const now = new Date();
     const components: PublicStatusComponent[] = componentDefs.map((def) => {

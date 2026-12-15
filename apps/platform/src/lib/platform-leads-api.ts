@@ -92,7 +92,7 @@ export async function downloadPlatformLeadsCsv(query: PlatformLeadsListQuery = {
   const blob = await res.blob();
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = disposition.match(/filename="([^"]+)"/);
-  const filename = match ? match[1] : `cmsn-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+  const filename = match ? match[1] : `MONO-leads-${new Date().toISOString().slice(0, 10)}.csv`;
 
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

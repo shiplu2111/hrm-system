@@ -91,7 +91,7 @@ export class MaintenanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: PlatformAuditService,
-  ) {}
+  ) { }
 
   // ==========================================================================
   // Maintenance Mode Configuration
@@ -113,7 +113,7 @@ export class MaintenanceService {
         scheduledStart: null,
         scheduledEnd: null,
         customMessage:
-          'CMSN-HR is undergoing scheduled maintenance and system optimization.',
+          'MONO-HR is undergoing scheduled maintenance and system optimization.',
         status: 'inactive',
         lastChangedBy: null,
         lastChangedAt: null,
@@ -134,7 +134,7 @@ export class MaintenanceService {
       scheduledEnd: val.scheduledEnd || null,
       customMessage:
         val.customMessage ||
-        'CMSN-HR is undergoing scheduled maintenance and system optimization.',
+        'MONO-HR is undergoing scheduled maintenance and system optimization.',
       status,
       lastChangedBy: val.lastChangedBy || null,
       lastChangedAt: val.lastChangedAt || row.updatedAt.toISOString(),

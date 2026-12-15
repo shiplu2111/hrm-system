@@ -15,9 +15,9 @@ import type { statusEn } from './status.en';
 export const loginBn: DeepPartial<typeof loginEn> = {
   metaTitle: 'আপনার ওয়ার্কস্পেসে লগইন করুন',
   metaDescription:
-    'আপনার প্রতিষ্ঠানের CMSN-HR পোর্টাল বা কর্মচারী অ্যাপে প্রবেশ করতে কোম্পানির সাবডোমেইন অথবা অফিসিয়াল ইমেইল লিখুন।',
+    'আপনার প্রতিষ্ঠানের MONO-HR পোর্টাল বা কর্মচারী অ্যাপে প্রবেশ করতে কোম্পানির সাবডোমেইন অথবা অফিসিয়াল ইমেইল লিখুন।',
   eyebrow: 'ওয়ার্কস্পেস প্রবেশ',
-  title: 'CMSN-HR-এ সাইন ইন করুন',
+  title: 'MONO-HR-এ সাইন ইন করুন',
   subtitle:
     'সঠিক লগইন পোর্টালে যেতে আপনার কোম্পানির ওয়ার্কস্পেস ঠিকানা অথবা অফিসিয়াল ইমেইল দিন।',
   destinationLabel: 'আপনি কোথায় সাইন ইন করতে চান?',
@@ -36,7 +36,7 @@ export const loginBn: DeepPartial<typeof loginEn> = {
   identifierLabel: 'কোম্পানির সাবডোমেইন বা অফিসিয়াল ইমেইল',
   identifierPlaceholder: 'yourcompany অথবা alex@company.com',
   identifierHint:
-    'আপনার ওয়ার্কস্পেস নাম (যেমন acme.cmsn-hr.com-এর জন্য acme) অথবা অফিসিয়াল ইমেইল লিখুন।',
+    'আপনার ওয়ার্কস্পেস নাম (যেমন acme.MONO-hr.com-এর জন্য acme) অথবা অফিসিয়াল ইমেইল লিখুন।',
   submitLabel: 'লগইনে এগিয়ে যান',
   submittingLabel: 'যাচাই করা হচ্ছে...',
   redirectingMessage: 'আপনার ওয়ার্কস্পেস সাইন-ইন পৃষ্ঠায় পাঠানো হচ্ছে...',
@@ -74,7 +74,7 @@ export const loginBn: DeepPartial<typeof loginEn> = {
 export const signupBn: DeepPartial<typeof signupEn> = {
   metaTitle: 'ফ্রি ট্রায়াল শুরু করুন',
   metaDescription:
-    'দেশভিত্তিক পেরোল নিয়ম, উপস্থিতি ও এইচআরআইএস সহ CMSN-HR-এ ফ্রি ট্রায়াল ওয়ার্কস্পেস চালু করুন। কোনো পেমেন্ট কার্ড প্রয়োজন নেই।',
+    'দেশভিত্তিক পেরোল নিয়ম, উপস্থিতি ও এইচআরআইএস সহ MONO-HR-এ ফ্রি ট্রায়াল ওয়ার্কস্পেস চালু করুন। কোনো পেমেন্ট কার্ড প্রয়োজন নেই।',
   eyebrow: 'স্ব-সেবা ওয়ার্কস্পেস সেটআপ',
   title: 'আপনার {{trialDays}} দিনের ফ্রি ট্রায়াল শুরু করুন',
   subtitle: 'কয়েক মিনিটের মধ্যে আপনার দেশের নিয়ম অনুযায়ী আলাদা ওয়ার্কস্পেস চালু করুন।',
@@ -120,7 +120,7 @@ export const signupBn: DeepPartial<typeof signupEn> = {
   },
   verify: {
     metaTitle: 'আপনার ইমেইল যাচাই করুন',
-    metaDescription: 'নতুন CMSN-HR ওয়ার্কস্পেস চালু করতে আপনার ইমেইল ঠিকানা যাচাই করুন।',
+    metaDescription: 'নতুন MONO-HR ওয়ার্কস্পেস চালু করতে আপনার ইমেইল ঠিকানা যাচাই করুন।',
     verifyingBadge: 'ইমেইল যাচাইকরণ',
     verifyingTitle: 'আপনার ইমেইল ঠিকানা যাচাই করা হচ্ছে...',
     backHomeCta: 'হোমে ফিরে যান',
@@ -145,7 +145,7 @@ export const signupBn: DeepPartial<typeof signupEn> = {
   },
   setup: {
     metaTitle: 'ওয়ার্কস্পেস প্রস্তুত করা হচ্ছে',
-    metaDescription: 'আপনার নতুন CMSN-HR ওয়ার্কস্পেসের স্বয়ংক্রিয় সেটআপ অগ্রগতি।',
+    metaDescription: 'আপনার নতুন MONO-HR ওয়ার্কস্পেসের স্বয়ংক্রিয় সেটআপ অগ্রগতি।',
     progressBadge: 'স্বয়ংক্রিয় সেটআপ',
     progressTitle: 'আপনার ওয়ার্কস্পেস তৈরি করা হচ্ছে...',
     readyBadge: 'সেটআপ সম্পন্ন',
@@ -158,9 +158,9 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
   demo: {
     metaTitle: 'ডেমো বুক করুন',
     metaDescription:
-      'CMSN-HR পেরোল নিয়ম, অফলাইন উপস্থিতি, ছুটি নীতি ও নিরাপত্তা নিয়ন্ত্রণের ওপর একটি নির্দেশিত প্রোডাক্ট ডেমোর জন্য আবেদন করুন।',
+      'MONO-HR পেরোল নিয়ম, অফলাইন উপস্থিতি, ছুটি নীতি ও নিরাপত্তা নিয়ন্ত্রণের ওপর একটি নির্দেশিত প্রোডাক্ট ডেমোর জন্য আবেদন করুন।',
     eyebrow: 'নির্দেশিত প্রোডাক্ট ডেমো',
-    title: 'CMSN-HR কীভাবে আপনার পেরোল ও কর্মী ব্যবস্থাপনা সহজ করে দেখুন',
+    title: 'MONO-HR কীভাবে আপনার পেরোল ও কর্মী ব্যবস্থাপনা সহজ করে দেখুন',
     subtitle:
       'আপনার দলের আকার, দেশ ও অগ্রাধিকারগুলো জানান যাতে আমরা প্রাসঙ্গিক ডেমো সেশন সাজাতে পারি।',
     highlights: [
@@ -188,7 +188,7 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
     },
     thankYou: {
       metaTitle: 'ডেমোর অনুরোধ গৃহীত হয়েছে',
-      metaDescription: 'CMSN-HR প্রোডাক্ট ডেমোর অনুরোধ করার জন্য ধন্যবাদ।',
+      metaDescription: 'MONO-HR প্রোডাক্ট ডেমোর অনুরোধ করার জন্য ধন্যবাদ।',
       badge: 'অনুরোধ গৃহীত',
       title: 'ডেমো অনুরোধ করার জন্য ধন্যবাদ',
       exploreFeaturesCta: 'ফিচারগুলো দেখুন',
@@ -198,7 +198,7 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
   contact: {
     metaTitle: 'যোগাযোগ ও সেলস',
     metaDescription:
-      'CMSN-HR সেলস, পার্টনারশিপ বা সাধারণ তথ্যের জন্য যোগাযোগ করুন অথবা বর্তমান গ্রাহকদের জন্য সহায়তা কেন্দ্র দেখুন।',
+      'MONO-HR সেলস, পার্টনারশিপ বা সাধারণ তথ্যের জন্য যোগাযোগ করুন অথবা বর্তমান গ্রাহকদের জন্য সহায়তা কেন্দ্র দেখুন।',
     eyebrow: 'যোগাযোগ করুন',
     title: 'আপনার দলকে কীভাবে সাহায্য করতে পারি?',
     subtitle: 'আপনার প্রশ্নের ধরন নির্বাচন করুন যাতে সঠিক দল দ্রুত সাড়া দিতে পারে।',
@@ -249,7 +249,7 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
     confirmation: {
       badge: 'বার্তা গৃহীত হয়েছে',
       salesTitle: 'আপনার সেলস জিজ্ঞাসা আমাদের টিমের কাছে পৌঁছেছে',
-      defaultTitle: 'CMSN-HR-এ যোগাযোগ করার জন্য ধন্যবাদ',
+      defaultTitle: 'MONO-HR-এ যোগাযোগ করার জন্য ধন্যবাদ',
       bookDemoCta: 'নির্দেশিত ডেমো দেখতে চান? ডেমো বুক করুন',
       anotherInquiryCta: 'আরেকটি জিজ্ঞাসা পাঠান',
       viewPricingCta: 'প্ল্যান ও মূল্য দেখুন',
@@ -260,7 +260,7 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
 export const helpBn: DeepPartial<typeof helpEn> = {
   metaTitle: 'সহায়তা কেন্দ্র',
   metaDescription:
-    'CMSN-HR-এ অনবোর্ডিং, নিয়ম নির্ধারণ, পেরোল এবং অফলাইন উপস্থিতি বিষয়ক সর্বজনীন গাইড ও নির্দেশিকা দেখুন।',
+    'MONO-HR-এ অনবোর্ডিং, নিয়ম নির্ধারণ, পেরোল এবং অফলাইন উপস্থিতি বিষয়ক সর্বজনীন গাইড ও নির্দেশিকা দেখুন।',
   eyebrow: 'সর্বজনীন জ্ঞানভাণ্ডার',
   title: 'আজ আমরা আপনাকে কীভাবে সাহায্য করতে পারি?',
   subtitle: 'সেটআপ গাইড, সমস্যার সমাধান এবং ধাপে ধাপে প্রোডাক্ট ডকুমেন্টেশন খুঁজুন।',
@@ -304,8 +304,8 @@ export const helpBn: DeepPartial<typeof helpEn> = {
 export const blogBn: DeepPartial<typeof blogEn> = {
   metaTitle: 'ব্লগ',
   metaDescription:
-    'CMSN-HR টিমের প্রোডাক্ট ইঞ্জিনিয়ারিং নোট, পেরোল কমপ্লায়েন্স গাইড ও কর্মী ব্যবস্থাপনা বিশ্লেষণ।',
-  eyebrow: 'CMSN-HR জার্নাল',
+    'MONO-HR টিমের প্রোডাক্ট ইঞ্জিনিয়ারিং নোট, পেরোল কমপ্লায়েন্স গাইড ও কর্মী ব্যবস্থাপনা বিশ্লেষণ।',
+  eyebrow: 'MONO-HR জার্নাল',
   title: 'প্রোডাক্ট, পেরোল ও কমপ্লায়েন্স বিশ্লেষণ',
   subtitle: 'সুনির্দিষ্ট পেরোল কাঠামো, দেশভিত্তিক নিয়োগ নিয়ম এবং অফলাইন উপস্থিতি প্রযুক্তি নিয়ে গভীর আলোচনা।',
   rssLabel: 'RSS ফিড',
@@ -345,10 +345,10 @@ export const blogBn: DeepPartial<typeof blogEn> = {
 export const changelogBn: DeepPartial<typeof changelogEn> = {
   metaTitle: 'প্রোডাক্ট আপডেট',
   metaDescription:
-    'CMSN-HR মাল্টি-টেন্যান্ট পেরোল, উপস্থিতি ও প্ল্যাটফর্ম সেবার রিলিজ নোট ও প্রকাশিত পরিবর্তনসমূহ।',
+    'MONO-HR মাল্টি-টেন্যান্ট পেরোল, উপস্থিতি ও প্ল্যাটফর্ম সেবার রিলিজ নোট ও প্রকাশিত পরিবর্তনসমূহ।',
   eyebrow: 'রিলিজ চেঞ্জলগ',
   title: 'প্রোডাক্ট আপডেট',
-  subtitle: 'CMSN-HR-এ যুক্ত নতুন সুবিধা, মানোন্নয়ন এবং সমস্যার সমাধানের তারিখভিত্তিক তালিকা।',
+  subtitle: 'MONO-HR-এ যুক্ত নতুন সুবিধা, মানোন্নয়ন এবং সমস্যার সমাধানের তারিখভিত্তিক তালিকা।',
   rssLabel: 'RSS ফিড',
   filterAllLabel: 'সব আপডেট',
   tags: {
@@ -365,7 +365,7 @@ export const statusBn: DeepPartial<typeof statusEn> = {
   meta: {
     title: 'সিস্টেম স্ট্যাটাস',
     description:
-      'CMSN-HR এপিআই, ওয়েব অ্যাপ, মোবাইল সিঙ্ক ও নোটিফিকেশন সেবার লাইভ অবস্থা এবং ৯০ দিনের আপটাইম ইতিহাস।',
+      'MONO-HR এপিআই, ওয়েব অ্যাপ, মোবাইল সিঙ্ক ও নোটিফিকেশন সেবার লাইভ অবস্থা এবং ৯০ দিনের আপটাইম ইতিহাস।',
   },
   hero: {
     eyebrow: 'সেবার নির্ভরযোগ্যতা',
@@ -426,7 +426,7 @@ export const integrationsBn: DeepPartial<typeof integrationsEn> = {
   meta: {
     title: 'ইন্টিগ্রেশন ডিরেক্টরি',
     description:
-      'CMSN-HR সমর্থিত লাইভ অ্যাকাউন্টিং, পেমেন্ট, নোটিফিকেশন, উপস্থিতি ডিভাইস এবং ডেভেলপার এপিআই ইন্টিগ্রেশন দেখুন।',
+      'MONO-HR সমর্থিত লাইভ অ্যাকাউন্টিং, পেমেন্ট, নোটিফিকেশন, উপস্থিতি ডিভাইস এবং ডেভেলপার এপিআই ইন্টিগ্রেশন দেখুন।',
   },
   hero: {
     eyebrow: 'সংযুক্ত ইকোসিস্টেম',
@@ -508,7 +508,7 @@ export const legalBn: DeepPartial<typeof legalEn> = {
     unconfiguredTitle: 'যেসব বিভাগে কোনো বাহ্যিক সাবপ্রসেসর যুক্ত নেই',
     subscribeHeading: 'সাবপ্রসেসর পরিবর্তনের আপডেট পান',
     subscribeDescription: 'নতুন কোনো সাবপ্রসেসর যুক্ত বা পরিবর্তন হলে আগেই ইমেইলে বিজ্ঞপ্তি পান।',
-    subscribeConsentPrefix: 'আমি CMSN-HR সাবপ্রসেসর হালনাগাদ ইমেইলে পেতে সম্মত এবং স্বীকৃতি দিচ্ছি',
+    subscribeConsentPrefix: 'আমি MONO-HR সাবপ্রসেসর হালনাগাদ ইমেইলে পেতে সম্মত এবং স্বীকৃতি দিচ্ছি',
   },
   consent: {
     bannerTitle: 'আপনার গোপনীয়তা ও কুকি পছন্দ',
@@ -519,7 +519,7 @@ export const legalBn: DeepPartial<typeof legalEn> = {
     declineAll: 'অপ্রয়োজনীয়গুলো প্রত্যাখ্যান করুন',
     customize: 'কুকি সেটিংস',
     modalTitle: 'কুকি পছন্দসমূহ',
-    modalSubtitle: 'CMSN-HR-এ কোন ঐচ্ছিক কুকি বিভাগ সক্রিয় থাকবে তা নির্বাচন করুন।',
+    modalSubtitle: 'MONO-HR-এ কোন ঐচ্ছিক কুকি বিভাগ সক্রিয় থাকবে তা নির্বাচন করুন।',
     savePreferences: 'পছন্দ সংরক্ষণ করুন',
     closeModal: 'বন্ধ করুন',
     alwaysActive: 'সর্বদা সক্রিয়',
@@ -543,10 +543,10 @@ export const legalBn: DeepPartial<typeof legalEn> = {
 
 export const companyBn: DeepPartial<typeof companyEn> = {
   about: {
-    metaTitle: 'CMSN-HR সম্পর্কে | লক্ষ্য, গল্প ও মূলনীতি',
+    metaTitle: 'MONO-HR সম্পর্কে | লক্ষ্য, গল্প ও মূলনীতি',
     metaDescription:
-      'জানুন কেন আমরা CMSN-HR তৈরি করেছি: মাল্টি-টেন্যান্ট এইচআর, দেশভিত্তিক পেরোল নিয়ম, অফলাইন উপস্থিতি ও স্বচ্ছ নিরীক্ষা নিয়ন্ত্রণ।',
-    eyebrow: 'CMSN-HR সম্পর্কে',
+      'জানুন কেন আমরা MONO-HR তৈরি করেছি: মাল্টি-টেন্যান্ট এইচআর, দেশভিত্তিক পেরোল নিয়ম, অফলাইন উপস্থিতি ও স্বচ্ছ নিরীক্ষা নিয়ন্ত্রণ।',
+    eyebrow: 'MONO-HR সম্পর্কে',
     title: 'বাস্তব কর্মপরিবেশের উপযোগী পেরোল ও কর্মী ব্যবস্থাপনা অবকাঠামো।',
     subtitle:
       'একাধিক শাখা, শিফট ও দেশের নিয়ম মেনে টিম পরিচালনাকারী প্রতিষ্ঠানের জন্য নির্মিত মাল্টি-টেন্যান্ট এইচআর, উপস্থিতি ও পেরোল সফটওয়্যার।',
@@ -554,20 +554,20 @@ export const companyBn: DeepPartial<typeof companyEn> = {
       title: 'প্ল্যাটফর্ম কীভাবে পরিচালিত হয় দেখুন',
       securityTitle: 'নিরাপত্তা, পৃথকীকরণ ও আস্থা',
       securityCta: 'নিরাপত্তা ও আস্থা পড়ুন',
-      careersTitle: 'CMSN-HR-এ ক্যারিয়ার',
+      careersTitle: 'MONO-HR-এ ক্যারিয়ার',
       careersCta: 'ক্যারিয়ার দেখুন',
     },
     cta: {
-      heading: 'আপনার দলের জন্য CMSN-HR কীভাবে কাজ করে দেখুন',
+      heading: 'আপনার দলের জন্য MONO-HR কীভাবে কাজ করে দেখুন',
       body: 'ফ্রি ট্রায়াল ওয়ার্কস্পেস চালু করুন অথবা আপনার দেশের পেরোল ও উপস্থিতি প্রবাহ নিয়ে আমাদের সাথে কথা বলুন।',
       primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
       secondaryCta: 'ডেমো বুক করুন',
     },
   },
   careers: {
-    metaTitle: 'CMSN-HR-এ ক্যারিয়ার | বর্তমান নিয়োগ ও সংস্কৃতি',
+    metaTitle: 'MONO-HR-এ ক্যারিয়ার | বর্তমান নিয়োগ ও সংস্কৃতি',
     metaDescription:
-      'CMSN-HR-এ বর্তমান শূন্যপদ ও আমাদের প্রকৌশল ও প্রোডাক্ট সংস্কৃতি সম্পর্কে জানুন।',
+      'MONO-HR-এ বর্তমান শূন্যপদ ও আমাদের প্রকৌশল ও প্রোডাক্ট সংস্কৃতি সম্পর্কে জানুন।',
     eyebrow: 'ক্যারিয়ার',
     title: 'নির্ভরযোগ্য এইচআর ও পেরোল সফটওয়্যার নির্মাণে অংশ নিন।',
     openings: {
@@ -581,7 +581,7 @@ export const companyBn: DeepPartial<typeof companyEn> = {
       },
     },
     cta: {
-      heading: 'একসাথে কাজ করতে বা CMSN-HR যাচাই করতে আগ্রহী?',
+      heading: 'একসাথে কাজ করতে বা MONO-HR যাচাই করতে আগ্রহী?',
       primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
       secondaryCta: 'যোগাযোগ করুন',
     },
@@ -591,11 +591,11 @@ export const companyBn: DeepPartial<typeof companyEn> = {
 export const securityBn: DeepPartial<typeof securityEn> = {
   metaTitle: 'কাজের পদ্ধতি ও নিরাপত্তা এবং আস্থা',
   metaDescription:
-    'জানুন কীভাবে CMSN-HR মাল্টি-টেন্যান্ট পৃথকীকরণ, AES-256-GCM এনক্রিপশন, RBAC, অপরিবর্তনীয় অডিট লগ এবং মালিক-অনুমোদিত সাপোর্ট নিশ্চিত করে।',
+    'জানুন কীভাবে MONO-HR মাল্টি-টেন্যান্ট পৃথকীকরণ, AES-256-GCM এনক্রিপশন, RBAC, অপরিবর্তনীয় অডিট লগ এবং মালিক-অনুমোদিত সাপোর্ট নিশ্চিত করে।',
   eyebrow: 'নিরাপত্তা, কাঠামো ও আস্থা',
   title: 'কার্যপ্রণালি ও নিরাপত্তা নিয়ন্ত্রণসমূহ',
   subtitle:
-    'CMSN-HR কীভাবে প্রতিটি টেন্যান্ট ওয়ার্কস্পেস আলাদা রাখে, সংবেদনশীল বেতন তথ্য সুরক্ষিত করে এবং সাপোর্ট প্রবেশে মালিকের সম্মতি বাধ্যতামূলক করে তার বাস্তব বিবরণ।',
+    'MONO-HR কীভাবে প্রতিটি টেন্যান্ট ওয়ার্কস্পেস আলাদা রাখে, সংবেদনশীল বেতন তথ্য সুরক্ষিত করে এবং সাপোর্ট প্রবেশে মালিকের সম্মতি বাধ্যতামূলক করে তার বাস্তব বিবরণ।',
   lastReviewedLabel: 'সর্বশেষ পর্যালোচনা:',
   privacyLinkLabel: 'আমাদের গোপনীয়তা নীতি পড়ুন',
   heroPrimaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
@@ -616,11 +616,11 @@ export const securityBn: DeepPartial<typeof securityEn> = {
 
 export const customersBn: DeepPartial<typeof customersEn> = {
   index: {
-    metaTitle: 'গ্রাহক ও কেস স্টাডি | CMSN-HR',
+    metaTitle: 'গ্রাহক ও কেস স্টাডি | MONO-HR',
     metaDescription:
-      'CMSN-HR ব্যবহার করে এইচআর, উপস্থিতি ও পেরোল পরিচালনাকারী প্রতিষ্ঠানের যাচাইকৃত অভিজ্ঞতা ও কেস স্টাডি।',
+      'MONO-HR ব্যবহার করে এইচআর, উপস্থিতি ও পেরোল পরিচালনাকারী প্রতিষ্ঠানের যাচাইকৃত অভিজ্ঞতা ও কেস স্টাডি।',
     eyebrow: 'গ্রাহক ও কেস স্টাডি',
-    title: 'প্রতিষ্ঠানগুলো কীভাবে CMSN-HR-এ পেরোল ও উপস্থিতি পরিচালনা করে।',
+    title: 'প্রতিষ্ঠানগুলো কীভাবে MONO-HR-এ পেরোল ও উপস্থিতি পরিচালনা করে।',
     empty: {
       title: 'এখনো কোনো কেস স্টাডি প্রকাশিত হয়নি',
       primaryCta: 'প্ল্যাটফর্মের ফিচার দেখুন',
@@ -628,7 +628,7 @@ export const customersBn: DeepPartial<typeof customersEn> = {
     },
   },
   cta: {
-    heading: 'আপনার দলের জন্য CMSN-HR মূল্যায়ন করতে প্রস্তুত?',
+    heading: 'আপনার দলের জন্য MONO-HR মূল্যায়ন করতে প্রস্তুত?',
     primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
     secondaryCta: 'ডেমো বুক করুন',
   },

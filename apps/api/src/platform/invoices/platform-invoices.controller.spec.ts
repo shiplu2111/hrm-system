@@ -45,7 +45,7 @@ describe('PlatformInvoicesController and Role-Gating', () => {
   describe('Endpoints delegation', () => {
     const mockActor = {
       id: 'staff-1',
-      email: 'billing@cmsn.test',
+      email: 'billing@MONO.test',
       roleName: 'Billing Admin',
       permissions: [{ module: 'billing', action: 'edit' }],
     };

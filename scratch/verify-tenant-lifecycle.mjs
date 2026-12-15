@@ -56,7 +56,7 @@ async function main() {
   const platformLogin = await request('/api/v1/platform/auth/login', {
     method: 'POST',
     body: {
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       password: 'password',
       totpCode: '123456',
     },

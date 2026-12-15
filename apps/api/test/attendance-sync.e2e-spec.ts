@@ -27,7 +27,7 @@ describe('Attendance offline sync (OFFLINE_SYNC.md §4, §10)', () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

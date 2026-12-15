@@ -88,9 +88,8 @@ export function InvoiceDetailModal({
                   Invoice {inv.invoiceNumber}
                 </h2>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${
-                    statusBadges[inv.status] ?? 'border-slate-500 text-slate-400'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${statusBadges[inv.status] ?? 'border-slate-500 text-slate-400'
+                    }`}
                 >
                   {inv.status.replace('_', ' ')}
                 </span>
@@ -102,7 +101,7 @@ export function InvoiceDetailModal({
                 <span>
                   Subdomain:{' '}
                   <code className="text-slate-700 dark:text-slate-300 font-semibold">
-                    {inv.tenantSubdomain}.cmsnbd.com
+                    {inv.tenantSubdomain}.monobd.io
                   </code>
                 </span>
                 <span>•</span>
@@ -184,11 +183,10 @@ export function InvoiceDetailModal({
                 <Clock className="h-3.5 w-3.5 text-amber-500" /> Balance Due
               </div>
               <div
-                className={`text-xl font-extrabold mt-1 ${
-                  Number(inv.amountDue) > 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-400'
-                }`}
+                className={`text-xl font-extrabold mt-1 ${Number(inv.amountDue) > 0
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-400'
+                  }`}
               >
                 {inv.currency} {Number(inv.amountDue).toFixed(2)}
               </div>

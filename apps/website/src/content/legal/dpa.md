@@ -13,8 +13,8 @@ summary: "Standard customer Data Processing Agreement governing multi-tenant wor
 
 ## 1. Roles of the Parties
 
-- **Customer (Data Controller)**: Determines the purposes and means of processing employee, attendance, leave, and payroll personal data within its isolated CMSN-HR tenant workspace.
-- **CMSN-HR (Data Processor)**: Processes Customer Data strictly on documented Customer instructions to deliver contracted HR, attendance, and payroll services.
+- **Customer (Data Controller)**: Determines the purposes and means of processing employee, attendance, leave, and payroll personal data within its isolated MONO-HR tenant workspace.
+- **MONO-HR (Data Processor)**: Processes Customer Data strictly on documented Customer instructions to deliver contracted HR, attendance, and payroll services.
 
 ## 2. Subject Matter & Categories of Data
 
@@ -30,4 +30,4 @@ summary: "Standard customer Data Processing Agreement governing multi-tenant wor
 
 ## 4. Subprocessors (Annex III)
 
-CMSN-HR authorizes only those third-party subprocessors actively configured in the platform for hosting, transactional email, SMS, push notifications, billing payments, and optional error tracking. The live provider list is published on the **Subprocessors** page with advance change subscription.
+MONO-HR authorizes only those third-party subprocessors actively configured in the platform for hosting, transactional email, SMS, push notifications, billing payments, and optional error tracking. The live provider list is published on the **Subprocessors** page with advance change subscription.

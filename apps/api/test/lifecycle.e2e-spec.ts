@@ -23,7 +23,7 @@ describe('Employee Lifecycle Events (MODULES.md §05)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -33,7 +33,7 @@ describe('Employee Lifecycle Events (MODULES.md §05)', () => {
     const payrollLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'payroll@cmsnbd.com',
+        email: 'payroll@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -42,14 +42,14 @@ describe('Employee Lifecycle Events (MODULES.md §05)', () => {
 
     const hrLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'hr@cmsnbd.com', password: 'password', tenantSubdomain: 'demo' })
+      .send({ email: 'hr@monobd.io', password: 'password', tenantSubdomain: 'demo' })
       .expect(201);
     hrToken = hrLogin.body.data.accessToken as string;
     hrEmployeeId = hrLogin.body.data.user.employeeId as string | null;
 
     const employeeLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'employee@cmsnbd.com', password: 'password', tenantSubdomain: 'demo' })
+      .send({ email: 'employee@monobd.io', password: 'password', tenantSubdomain: 'demo' })
       .expect(201);
     employeeToken = employeeLogin.body.data.accessToken as string;
 

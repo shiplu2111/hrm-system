@@ -20,7 +20,7 @@ console.log('--- Running Platform Permission Tests ---');
 // 1. Platform Owner (Wildcard Superuser)
 const owner: PlatformUserView = {
   id: 'owner-id',
-  email: 'platform.owner@cmsnbd.com',
+  email: 'platform.owner@monobd.io',
   firstName: 'Platform',
   lastName: 'Owner',
   roleName: 'Platform Owner',
@@ -49,7 +49,7 @@ console.log(`✓ Platform Owner tests passed (${ownerKeys.length} nav items acce
 // 2. Billing Admin
 const billingAdmin: PlatformUserView = {
   id: 'billing-admin-id',
-  email: 'billing@cmsnbd.com',
+  email: 'billing@monobd.io',
   firstName: 'Billing',
   lastName: 'Admin',
   roleName: 'Billing Admin',
@@ -93,7 +93,7 @@ console.log('✓ Billing Admin tests passed (unauthorized items hidden, empty gr
 // 3. Support Agent
 const supportAgent: PlatformUserView = {
   id: 'support-agent-id',
-  email: 'support@cmsnbd.com',
+  email: 'support@monobd.io',
   firstName: 'Support',
   lastName: 'Agent',
   roleName: 'Support Agent',
@@ -129,7 +129,7 @@ console.log('✓ Support Agent tests passed (billing and compliance groups hidde
 // 4. Read-Only Auditor
 const auditor: PlatformUserView = {
   id: 'auditor-id',
-  email: 'auditor@cmsnbd.com',
+  email: 'auditor@monobd.io',
   firstName: 'Read-Only',
   lastName: 'Auditor',
   roleName: 'Read-Only Auditor',
@@ -169,7 +169,7 @@ console.log('✓ Read-Only Auditor tests passed (all view pages visible, provisi
 // 5. Implicit View Permission (Write implies view)
 const editorOnly: PlatformUserView = {
   id: 'editor-id',
-  email: 'editor@cmsnbd.com',
+  email: 'editor@monobd.io',
   firstName: 'Editor',
   lastName: 'Only',
   roleName: 'Custom Editor',
@@ -187,7 +187,7 @@ console.log('✓ Write-implies-view rule verified');
 // 6. Sales Role
 const salesRep: PlatformUserView = {
   id: 'sales-rep-id',
-  email: 'sales.rep@cmsnbd.com',
+  email: 'sales.rep@monobd.io',
   firstName: 'Sales',
   lastName: 'Rep',
   roleName: 'Sales',

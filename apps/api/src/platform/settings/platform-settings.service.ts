@@ -99,7 +99,7 @@ export class PlatformSettingsService {
     @Optional() private readonly maintenanceService?: MaintenanceService,
     @Optional() private readonly mailService?: MailService,
     @Optional() private readonly firebasePushService?: FirebasePushService,
-  ) {}
+  ) { }
 
   // ==========================================================================
   // Aggregate View
@@ -148,7 +148,7 @@ export class PlatformSettingsService {
         passwordMasked: null,
         passwordConfigured: false,
         fromAddress: 'noreply@hrm-platform.io',
-        fromName: 'CMSN HRM Platform',
+        fromName: 'MONO HRM Platform',
         updatedAt: null,
       };
     }
@@ -166,7 +166,7 @@ export class PlatformSettingsService {
       passwordMasked: hasPassword ? FieldEncryptionService.MASKED_VALUE : null,
       passwordConfigured: hasPassword,
       fromAddress: val.fromAddress || 'noreply@hrm-platform.io',
-      fromName: val.fromName || 'CMSN HRM Platform',
+      fromName: val.fromName || 'MONO HRM Platform',
       updatedAt: row.updatedAt.toISOString(),
     };
   }
@@ -310,7 +310,7 @@ export class PlatformSettingsService {
     const res = await this.mailService.sendTestEmail(
       decryptedSmtp,
       dto.to.trim(),
-      decryptedSmtp.fromName || 'CMSN-HR Platform',
+      decryptedSmtp.fromName || 'MONO-HR Platform',
       dto.subject,
     );
 

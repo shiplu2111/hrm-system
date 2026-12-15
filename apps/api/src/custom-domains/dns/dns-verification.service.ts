@@ -14,10 +14,10 @@ export class DnsVerificationService {
 
   /**
    * Expected CNAME target configured for the SaaS ingress.
-   * e.g., 'cname.cmsnbd.com' or 'ingress.hrmplatform.com'
+   * e.g., 'cname.monobd.io' or 'ingress.hrmplatform.com'
    */
   private readonly expectedCnameTarget =
-    process.env.CUSTOM_DOMAIN_CNAME_TARGET || 'cname.cmsnbd.com';
+    process.env.CUSTOM_DOMAIN_CNAME_TARGET || 'cname.monobd.io';
 
   /**
    * Generates the set of required DNS records for a given custom domain.
@@ -44,7 +44,7 @@ export class DnsVerificationService {
       {
         type: 'TXT',
         name: normalizedDomain,
-        expectedValue: 'v=spf1 include:_spf.cmsnbd.com ~all',
+        expectedValue: 'v=spf1 include:_spf.monobd.io ~all',
         currentValue: null,
         status: 'configured',
         purpose: 'Email delivery SPF authentication (optional)',

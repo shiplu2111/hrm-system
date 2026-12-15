@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
@@ -19,7 +20,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 type StaticOpenMenuId = 'product' | 'solutions' | null;
 
-interface ResolvedCmsNavLeaf {
+interface ResolvedMONOavLeaf {
   id: string;
   label: string;
   description?: string;
@@ -28,14 +29,14 @@ interface ResolvedCmsNavLeaf {
   openInNewTab: boolean;
 }
 
-interface ResolvedCmsNavTopItem {
+interface ResolvedMONOavTopItem {
   id: string;
   label: string;
   href: string;
   openInNewTab: boolean;
   groups: Array<{
     key: string;
-    items: ResolvedCmsNavLeaf[];
+    items: ResolvedMONOavLeaf[];
   }>;
 }
 
@@ -66,7 +67,7 @@ function buildCmsHeaderNavigation(
   menus: readonly CmsMenuDto[] | undefined,
   locale: 'en' | 'bn',
   hasBlogPosts: boolean,
-): ResolvedCmsNavTopItem[] {
+): ResolvedMONOavTopItem[] {
   const headerMenus = (menus ?? []).filter((m) => m.isActive && m.location === 'header');
   if (headerMenus.length === 0) return [];
 
@@ -96,7 +97,7 @@ function buildCmsHeaderNavigation(
       (a, b) => a.sortOrder - b.sortOrder,
     );
 
-    const toLeaf = (child: CmsMenuItemDto): ResolvedCmsNavLeaf => {
+    const toLeaf = (child: CmsMenuItemDto): ResolvedMONOavLeaf => {
       const safeHref = isSafeCmsHref(child.href) ? child.href : '/';
       return {
         id: child.id,
@@ -109,7 +110,7 @@ function buildCmsHeaderNavigation(
       };
     };
 
-    const groups: Array<{ key: string; items: ResolvedCmsNavLeaf[] }> = [];
+    const groups: Array<{ key: string; items: ResolvedMONOavLeaf[] }> = [];
     const hasGrandchildren = directChildren.some(
       (child) => (childrenByParent.get(child.id)?.length ?? 0) > 0,
     );
@@ -347,15 +348,15 @@ export function SiteHeader({
     );
   };
 
-  const renderCmsNavHref = (href: string): string =>
+  const renderMONOavHref = (href: string): string =>
     isExternalUrl(href) ? href : localizePath(href, locale);
 
   const renderCmsLeafLink = (
-    item: ResolvedCmsNavLeaf,
+    item: ResolvedMONOavLeaf,
     className: string,
     onDone: () => void,
   ) => {
-    const resolved = renderCmsNavHref(item.href);
+    const resolved = renderMONOavHref(item.href);
     const content = (
       <>
         <div className="flex items-center justify-between gap-2">
@@ -411,9 +412,8 @@ export function SiteHeader({
         >
           <span>{label}</span>
           <ChevronDown
-            className={`w-4 h-4 text-primary-600 transition-transform duration-150 ${
-              isExpanded ? 'rotate-180' : ''
-            }`}
+            className={`w-4 h-4 text-primary-600 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''
+              }`}
             aria-hidden="true"
           />
         </button>
@@ -459,15 +459,16 @@ export function SiteHeader({
         <Link
           href={localizePath('/', locale)}
           aria-label={t('a11y.homeLink')}
-          className="inline-flex items-center gap-3 rounded-md py-1 px-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          className="inline-flex items-center rounded-md py-1 px-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 shrink-0"
         >
-          <div className="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold text-base shadow-sm shrink-0">
-            {t('brand.monogram')}
-          </div>
-          <span className="text-xl font-bold tracking-tight text-[rgb(var(--text-primary))]">
-            {t('brand.namePrefix')}
-            <span className="text-primary-600">{t('brand.nameSuffix')}</span>
-          </span>
+          <Image
+            src="/images/brand-logo.png"
+            alt="Mono HRM — Manage • Engage • Grow"
+            width={160}
+            height={50}
+            priority
+            className="h-9 sm:h-10 w-auto object-contain rounded-md dark:bg-white/95 dark:px-2 dark:py-0.5"
+          />
         </Link>
 
         {/* Desktop Main Navigation */}
@@ -495,9 +496,8 @@ export function SiteHeader({
                   >
                     <span>{top.label}</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                        openMenu === top.id ? 'rotate-180 text-primary-600' : ''
-                      }`}
+                      className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === top.id ? 'rotate-180 text-primary-600' : ''
+                        }`}
                       aria-hidden="true"
                     />
                   </button>
@@ -510,9 +510,8 @@ export function SiteHeader({
                     >
                       <div className="surface-elevated rounded-xl p-6 border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))]">
                         <div
-                          className={`grid gap-6 ${
-                            top.groups.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
-                          }`}
+                          className={`grid gap-6 ${top.groups.length > 1 ? 'grid-cols-2' : 'grid-cols-1'
+                            }`}
                         >
                           {top.groups.map((group) => (
                             <div key={group.key}>
@@ -540,7 +539,7 @@ export function SiteHeader({
               ) : top.openInNewTab || isExternalUrl(top.href) ? (
                 <a
                   key={top.id}
-                  href={renderCmsNavHref(top.href)}
+                  href={renderMONOavHref(top.href)}
                   target={top.openInNewTab ? '_blank' : undefined}
                   rel={top.openInNewTab ? 'noopener noreferrer' : undefined}
                   className={NAV_LINK_CLASSES}
@@ -548,7 +547,7 @@ export function SiteHeader({
                   {top.label}
                 </a>
               ) : (
-                <Link key={top.id} href={renderCmsNavHref(top.href)} className={NAV_LINK_CLASSES}>
+                <Link key={top.id} href={renderMONOavHref(top.href)} className={NAV_LINK_CLASSES}>
                   {top.label}
                 </Link>
               ),
@@ -574,9 +573,8 @@ export function SiteHeader({
                 >
                   <span>{t('nav.product')}</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      openMenu === 'product' ? 'rotate-180 text-primary-600' : ''
-                    }`}
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'product' ? 'rotate-180 text-primary-600' : ''
+                      }`}
                     aria-hidden="true"
                   />
                 </button>
@@ -602,9 +600,8 @@ export function SiteHeader({
                 >
                   <span>{t('nav.solutions')}</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      openMenu === 'solutions' ? 'rotate-180 text-primary-600' : ''
-                    }`}
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${openMenu === 'solutions' ? 'rotate-180 text-primary-600' : ''
+                      }`}
                     aria-hidden="true"
                   />
                 </button>
@@ -688,9 +685,8 @@ export function SiteHeader({
                       >
                         <span>{top.label}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-primary-600 transition-transform duration-150 ${
-                            mobileGroupOpen === top.id ? 'rotate-180' : ''
-                          }`}
+                          className={`w-4 h-4 text-primary-600 transition-transform duration-150 ${mobileGroupOpen === top.id ? 'rotate-180' : ''
+                            }`}
                           aria-hidden="true"
                         />
                       </button>
@@ -722,7 +718,7 @@ export function SiteHeader({
                   ) : top.openInNewTab || isExternalUrl(top.href) ? (
                     <a
                       key={top.id}
-                      href={renderCmsNavHref(top.href)}
+                      href={renderMONOavHref(top.href)}
                       target={top.openInNewTab ? '_blank' : undefined}
                       rel={top.openInNewTab ? 'noopener noreferrer' : undefined}
                       onClick={() => setMobileOpen(false)}
@@ -733,7 +729,7 @@ export function SiteHeader({
                   ) : (
                     <Link
                       key={top.id}
-                      href={renderCmsNavHref(top.href)}
+                      href={renderMONOavHref(top.href)}
                       onClick={() => setMobileOpen(false)}
                       className="block min-h-[44px] px-2 py-2.5 rounded-md text-base font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--bg-hover))]"
                     >

@@ -19,7 +19,7 @@ export function AnnouncementBar({
   const text = locale === 'bn' ? config?.text.bn || config?.text.en : config?.text.en;
   const linkLabel =
     locale === 'bn' ? config?.linkLabel.bn || config?.linkLabel.en : config?.linkLabel.en;
-  const storageKey = text ? `cmsn_ann_dismissed:${text.slice(0, 48)}` : '';
+  const storageKey = text ? `MONO_ann_dismissed:${text.slice(0, 48)}` : '';
 
   useEffect(() => {
     if (!config?.enabled || !text) {

@@ -53,7 +53,7 @@ export { Badge } from './components/ui/Badge';
 export { StatusPill, type StatusPillTone } from './components/ui/StatusPill';
 export { Card, CardHeader, CardTitle, CardBody } from './components/ui/Card';
 export { Modal } from './components/ui/Modal';
-export { Input, Label, Select, Textarea } from './components/ui/Form';
+export { Input, Label, PasswordInput, Select, Textarea } from './components/ui/Form';
 export {
   Dropdown,
   DropdownItem,

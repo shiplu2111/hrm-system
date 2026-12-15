@@ -201,13 +201,12 @@ export function DunningTenantsView({ onSelectTenant }: DunningTenantsViewProps) 
           {tenants.map((item) => (
             <div
               key={item.subscriptionId}
-              className={`rounded-2xl border p-5 transition shadow-sm bg-white dark:bg-slate-900 ${
-                item.isSuspended
-                  ? 'border-red-300 dark:border-red-800 bg-red-50/20 dark:bg-red-950/10'
-                  : item.dunningStage === 'stage_4'
+              className={`rounded-2xl border p-5 transition shadow-sm bg-white dark:bg-slate-900 ${item.isSuspended
+                ? 'border-red-300 dark:border-red-800 bg-red-50/20 dark:bg-red-950/10'
+                : item.dunningStage === 'stage_4'
                   ? 'border-rose-300 dark:border-rose-800 bg-rose-50/20 dark:bg-rose-950/10'
                   : 'border-slate-200 dark:border-slate-800'
-              }`}
+                }`}
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 {/* Left: Tenant meta & stage */}
@@ -216,7 +215,7 @@ export function DunningTenantsView({ onSelectTenant }: DunningTenantsViewProps) 
                     <span className="font-extrabold text-slate-900 dark:text-white text-base">
                       {item.tenantName}
                     </span>
-                    <span className="text-xs text-slate-400 font-mono">({item.subdomain}.cmsnbd.com)</span>
+                    <span className="text-xs text-slate-400 font-mono">({item.subdomain}.monobd.io)</span>
                     {renderStageBadge(item.dunningStage)}
                     <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold border bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700">
                       {item.planName} · {item.billingCycle}
@@ -235,13 +234,12 @@ export function DunningTenantsView({ onSelectTenant }: DunningTenantsViewProps) 
                     </div>
                     <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          item.isSuspended
-                            ? 'bg-red-600'
-                            : item.dunningStep >= 4
+                        className={`h-full rounded-full transition-all duration-300 ${item.isSuspended
+                          ? 'bg-red-600'
+                          : item.dunningStep >= 4
                             ? 'bg-gradient-to-r from-orange-500 to-rose-600'
                             : 'bg-gradient-to-r from-blue-500 to-amber-500'
-                        }`}
+                          }`}
                         style={{ width: `${getStepProgress(item.dunningStep)}%` }}
                       />
                     </div>

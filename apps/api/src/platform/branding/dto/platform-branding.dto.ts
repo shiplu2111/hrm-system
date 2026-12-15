@@ -62,7 +62,7 @@ export class UpdateTenantBrandingDto {
   @IsEmail({}, { message: 'emailSenderAddress must be a valid email' })
   emailSenderAddress?: string;
 
-  @ApiPropertyOptional({ description: 'Whether to show Powered by CMSN HR badge' })
+  @ApiPropertyOptional({ description: 'Whether to show Powered by MONO HR badge' })
   @IsOptional()
   @IsBoolean()
   showPoweredBy?: boolean;

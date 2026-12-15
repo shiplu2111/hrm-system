@@ -23,7 +23,7 @@ async function main() {
   const loginRes = await reqJson(`${API_BASE}/api/v1/platform/auth/login`, {
     method: 'POST',
     body: JSON.stringify({
-      email: 'platform.owner@cmsnbd.com',
+      email: 'platform.owner@monobd.io',
       password: 'password',
       totpCode: '123456',
     }),

@@ -17,7 +17,7 @@ describe('Realtime notification settings (SYSTEM_SETTINGS.md §2a)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -27,7 +27,7 @@ describe('Realtime notification settings (SYSTEM_SETTINGS.md §2a)', () => {
     const employeeLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'employee@cmsnbd.com',
+        email: 'employee@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

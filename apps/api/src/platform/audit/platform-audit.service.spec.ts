@@ -8,25 +8,25 @@ describe('PlatformAuditService', () => {
 
   const ownerActor: PlatformActorContext = {
     id: 'user-owner',
-    email: 'platform.owner@cmsnbd.com',
+    email: 'platform.owner@monobd.io',
     roleName: 'Platform Owner',
   };
 
   const adminActor: PlatformActorContext = {
     id: 'user-admin',
-    email: 'platform.admin@cmsnbd.com',
+    email: 'platform.admin@monobd.io',
     roleName: 'Platform Admin',
   };
 
   const auditorActor: PlatformActorContext = {
     id: 'user-auditor',
-    email: 'auditor@cmsnbd.com',
+    email: 'auditor@monobd.io',
     roleName: 'Read-Only Auditor',
   };
 
   const unauthorizedActor: PlatformActorContext = {
     id: 'user-guest',
-    email: 'support.agent@cmsnbd.com',
+    email: 'support.agent@monobd.io',
     roleName: 'Support Agent',
     permissions: [{ module: 'support', action: 'view' }],
   };
@@ -125,7 +125,7 @@ describe('PlatformAuditService', () => {
           ipAddress: '192.168.1.1',
           userAgent: 'Chrome',
           createdAt: new Date('2026-11-20T10:00:00Z'),
-          user: { id: 'u-1', email: 'owner@cmsnbd.com', firstName: 'Platform', lastName: 'Owner', role: { name: 'Platform Owner' } },
+          user: { id: 'u-1', email: 'owner@monobd.io', firstName: 'Platform', lastName: 'Owner', role: { name: 'Platform Owner' } },
           tenant: { id: 't-1', name: 'Acme', subdomain: 'acme' },
         },
       ];
@@ -145,7 +145,7 @@ describe('PlatformAuditService', () => {
 
       expect(result.items).toHaveLength(1);
       expect(result.items[0].tenantName).toBe('Acme');
-      expect(result.items[0].userEmail).toBe('owner@cmsnbd.com');
+      expect(result.items[0].userEmail).toBe('owner@monobd.io');
       expect(result.totalPages).toBe(1);
     });
   });
@@ -166,7 +166,7 @@ describe('PlatformAuditService', () => {
           ipAddress: '192.168.1.1',
           userAgent: 'Mozilla',
           createdAt: new Date('2026-11-20T10:00:00Z'),
-          user: { id: 'u-1', email: 'admin@cmsnbd.com', firstName: 'Admin', lastName: 'User', role: { name: 'Platform Admin' } },
+          user: { id: 'u-1', email: 'admin@monobd.io', firstName: 'Admin', lastName: 'User', role: { name: 'Platform Admin' } },
           tenant: { id: 't-1', name: 'TechFlow, Inc.', subdomain: 'techflow' },
         },
       ];
@@ -178,7 +178,7 @@ describe('PlatformAuditService', () => {
 
       expect(csv).toContain('Timestamp (UTC),Staff Name,Staff Email,Role,Tenant,Tenant Subdomain,Module,Action,Record ID,Reason,Old Value (JSON),New Value (JSON),IP Address,User Agent');
       expect(csv).toContain('"Admin User"');
-      expect(csv).toContain('"admin@cmsnbd.com"');
+      expect(csv).toContain('"admin@monobd.io"');
       expect(csv).toContain('"TechFlow, Inc."');
       expect(csv).toContain('"Customer upgrade, approved by CFO"');
     });

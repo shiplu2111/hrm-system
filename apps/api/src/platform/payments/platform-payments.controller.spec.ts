@@ -76,7 +76,7 @@ describe('PlatformPaymentsController', () => {
       const mockResult = { success: true, message: 'Retry succeeded' };
       mockService.retryPayment.mockResolvedValue(mockResult);
 
-      const req = { user: { id: 'user-1', email: 'owner@cmsnbd.com', role: 'Platform Owner' } };
+      const req = { user: { id: 'user-1', email: 'owner@monobd.io', role: 'Platform Owner' } };
       const res = await controller.retryPayment(
         '00000000-0000-0000-0000-000000000001',
         {},
@@ -86,7 +86,7 @@ describe('PlatformPaymentsController', () => {
       expect(res).toEqual({ data: mockResult });
       expect(mockService.retryPayment).toHaveBeenCalledWith(
         '00000000-0000-0000-0000-000000000001',
-        { id: 'user-1', email: 'owner@cmsnbd.com', role: 'Platform Owner' },
+        { id: 'user-1', email: 'owner@monobd.io', role: 'Platform Owner' },
         {},
       );
     });
@@ -97,7 +97,7 @@ describe('PlatformPaymentsController', () => {
       const mockDetail = { id: 'pay-1', status: 'refunded' };
       mockService.refundPayment.mockResolvedValue(mockDetail);
 
-      const req = { user: { id: 'user-1', email: 'billing@cmsnbd.com', role: 'Billing Admin' } };
+      const req = { user: { id: 'user-1', email: 'billing@monobd.io', role: 'Billing Admin' } };
       const dto = {
         refundType: RefundTypeEnum.full,
         reason: 'Customer billing dispute resolved',
@@ -111,7 +111,7 @@ describe('PlatformPaymentsController', () => {
       expect(res).toEqual({ data: mockDetail });
       expect(mockService.refundPayment).toHaveBeenCalledWith(
         '00000000-0000-0000-0000-000000000001',
-        { id: 'user-1', email: 'billing@cmsnbd.com', role: 'Billing Admin' },
+        { id: 'user-1', email: 'billing@monobd.io', role: 'Billing Admin' },
         dto,
       );
     });
@@ -133,7 +133,7 @@ describe('PlatformPaymentsController', () => {
       const mockResult = { success: true, message: 'Recovery retry initiated' };
       mockService.retryDunningTenant.mockResolvedValue(mockResult);
 
-      const req = { user: { id: 'user-1', email: 'owner@cmsnbd.com' } };
+      const req = { user: { id: 'user-1', email: 'owner@monobd.io' } };
       const res = await controller.retryDunningTenant(
         '00000000-0000-0000-0000-000000000001',
         {},

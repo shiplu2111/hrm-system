@@ -28,7 +28,7 @@ describe('PlatformAuthService.updateProfile', () => {
         platformUser: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'owner-1',
-            email: 'platform.owner@cmsnbd.com',
+            email: 'platform.owner@monobd.io',
             firstName: 'Platform',
             lastName: 'Owner',
             passwordHash: hash,
@@ -45,7 +45,7 @@ describe('PlatformAuthService.updateProfile', () => {
           }),
           update: jest.fn().mockImplementation(async ({ data }) => ({
             id: 'owner-1',
-            email: data.email ?? 'platform.owner@cmsnbd.com',
+            email: data.email ?? 'platform.owner@monobd.io',
             firstName: data.firstName ?? 'Platform',
             lastName: data.lastName ?? 'Owner',
             isActive: true,
@@ -93,7 +93,7 @@ describe('PlatformAuthService.updateProfile', () => {
 
     await expect(
       service.updateProfile('owner-1', {
-        email: 'taken@cmsnbd.com',
+        email: 'taken@monobd.io',
         currentPassword: 'MySecretPass1!',
       }),
     ).rejects.toThrow(ConflictException);

@@ -265,13 +265,13 @@ export function TenantDetailView({
       id: `audit-${tenant.id}-1`,
       timestamp: tenant.createdAt || 'Nov 19, 2026, 11:27:18',
       action: 'tenant.provisioned',
-      actor: 'superadmin@cmsnbd.com',
+      actor: 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: 'Official onboarding approval via Platform Super Admin',
       newValue: {
         name: tenant.name,
-        subdomain: tenant.domain.replace('.cmsnbd.com', ''),
+        subdomain: tenant.domain.replace('.monobd.io', ''),
         plan: tenant.plan,
         storageDriver: tenant.id.includes('wayne') ? 's3' : 'local',
         country: tenant.country,
@@ -295,7 +295,7 @@ export function TenantDetailView({
       id: `audit-${tenant.id}-3`,
       timestamp: 'Nov 19, 2026, 11:28:15',
       action: 'flag.overridden',
-      actor: 'superadmin@cmsnbd.com',
+      actor: 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: 'Enabled offline_sync_v2 per enterprise SLA agreement requirements',
@@ -424,7 +424,7 @@ export function TenantDetailView({
             id: `audit-${Date.now()}`,
             timestamp: new Date().toLocaleString(),
             action: 'flag.overridden',
-            actor: 'superadmin@cmsnbd.com',
+            actor: 'superadmin@monobd.io',
             ip: '10.24.8.1',
             status: 'SUCCESS',
             reason: `Toggled ${f.name} to ${updatedValue ? 'Enabled' : 'Disabled'} via Platform Tenant Settings`,
@@ -460,7 +460,7 @@ export function TenantDetailView({
     setSmtpTestResult(null);
     setTimeout(() => {
       setIsTestingSmtp(false);
-      setSmtpTestResult('Platform fallback SMTP socket responsive. TLS handshake verified (smtp.cmsnbd.com:587).');
+      setSmtpTestResult('Platform fallback SMTP socket responsive. TLS handshake verified (smtp.monobd.io:587).');
       setTimeout(() => setSmtpTestResult(null), 4000);
     }, 600);
   };
@@ -488,7 +488,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.suspended',
-      actor: user?.email || 'superadmin@cmsnbd.com',
+      actor: user?.email || 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: suspendReason.trim(),
@@ -527,7 +527,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.restored',
-      actor: user?.email || 'superadmin@cmsnbd.com',
+      actor: user?.email || 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: restoreReason.trim(),
@@ -566,7 +566,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.cancelled',
-      actor: user?.email || 'superadmin@cmsnbd.com',
+      actor: user?.email || 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: cancelReason.trim(),
@@ -614,7 +614,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.deletion_scheduled',
-      actor: user?.email || 'superadmin@cmsnbd.com',
+      actor: user?.email || 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: deleteReason.trim(),
@@ -655,7 +655,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.deletion_cancelled',
-      actor: user?.email || 'superadmin@cmsnbd.com',
+      actor: user?.email || 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: cancelDeletionReason.trim(),
@@ -686,7 +686,7 @@ export function TenantDetailView({
       id: `audit-${Date.now()}`,
       timestamp: new Date().toLocaleString(),
       action: 'tenant.plan_changed',
-      actor: 'superadmin@cmsnbd.com',
+      actor: 'superadmin@monobd.io',
       ip: '10.24.8.1',
       status: 'SUCCESS',
       reason: planChangeReason.trim(),
@@ -1012,11 +1012,10 @@ export function TenantDetailView({
         {/* Feedback Alert Pill */}
         {actionFeedback && (
           <div
-            className={`mt-4 p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2 animate-fade-in ${
-              actionFeedback.tone === 'success'
-                ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
-                : 'bg-rose-500/15 border border-rose-500/30 text-rose-800 dark:text-rose-300'
-            }`}
+            className={`mt-4 p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2 animate-fade-in ${actionFeedback.tone === 'success'
+              ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+              : 'bg-rose-500/15 border border-rose-500/30 text-rose-800 dark:text-rose-300'
+              }`}
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{actionFeedback.message}</span>
@@ -1047,21 +1046,19 @@ export function TenantDetailView({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`h-10 px-4 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 transition-all ${
-                  isActive
-                    ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/30'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                }`}
+                className={`h-10 px-4 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 transition-all ${isActive
+                  ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/30'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                  }`}
               >
                 <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                 <span>{tab.label}</span>
                 {tab.badge && (
                   <span
-                    className={`ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
+                    className={`ml-0.5 px-2 py-0.5 rounded-full text-[10px] font-black ${isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
                   >
                     {tab.badge}
                   </span>
@@ -1192,8 +1189,8 @@ export function TenantDetailView({
                 {tenant.plan === 'Starter'
                   ? 'Limit: 250 seats'
                   : tenant.plan === 'Business'
-                  ? 'Limit: 1,000 seats'
-                  : 'Unlimited seats'}
+                    ? 'Limit: 1,000 seats'
+                    : 'Unlimited seats'}
               </div>
             </div>
 
@@ -1489,11 +1486,10 @@ export function TenantDetailView({
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                     {tenant.plan} Plan {tenant.isSandbox && '(Sandbox Exemption)'}
                   </h2>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                    tenant.isSandbox
-                      ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/20'
-                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
-                  }`}>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${tenant.isSandbox
+                    ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/20'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                    }`}>
                     {tenant.isSandbox ? 'Non-Billable Demo ($0)' : 'Annual Billing (Save ~17%)'}
                   </span>
                 </div>
@@ -1642,7 +1638,7 @@ export function TenantDetailView({
                       width: `${Math.min(
                         100,
                         (tenant.employees / (tenant.plan === 'Starter' ? 250 : tenant.plan === 'Business' ? 1000 : 5000)) *
-                          100,
+                        100,
                       )}%`,
                     }}
                   />
@@ -1902,13 +1898,13 @@ export function TenantDetailView({
 
               <div>
                 <span className="text-slate-400 font-bold uppercase text-[10px]">Server Host & Port</span>
-                <div className="font-mono font-bold text-slate-900 dark:text-white mt-1">smtp.cmsnbd.com:587 (TLS)</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white mt-1">smtp.monobd.io:587 (TLS)</div>
                 <div className="text-[11px] text-emerald-500 font-semibold mt-0.5">DKIM, SPF & DMARC Verified</div>
               </div>
 
               <div>
                 <span className="text-slate-400 font-bold uppercase text-[10px]">Sender Identity</span>
-                <div className="font-mono font-bold text-slate-900 dark:text-white mt-1">notifications@cmsnbd.com</div>
+                <div className="font-mono font-bold text-slate-900 dark:text-white mt-1">notifications@monobd.io</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">Delivery bounce rate: 0.04%</div>
               </div>
             </div>
@@ -1949,14 +1945,12 @@ export function TenantDetailView({
                   <button
                     type="button"
                     onClick={() => handleToggleFlag(flag.key)}
-                    className={`h-7 w-12 rounded-full p-1 transition-colors relative shrink-0 ${
-                      flag.tenantValue ? 'bg-amber-600' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
+                    className={`h-7 w-12 rounded-full p-1 transition-colors relative shrink-0 ${flag.tenantValue ? 'bg-amber-600' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
                   >
                     <div
-                      className={`h-5 w-5 rounded-full bg-white transition-transform ${
-                        flag.tenantValue ? 'translate-x-5' : 'translate-x-0'
-                      }`}
+                      className={`h-5 w-5 rounded-full bg-white transition-transform ${flag.tenantValue ? 'translate-x-5' : 'translate-x-0'
+                        }`}
                     />
                   </button>
                 </div>
@@ -2185,11 +2179,10 @@ export function TenantDetailView({
 
             <div className="space-y-3">
               <label
-                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
-                  suspendMode === 'read_only'
-                    ? 'border-orange-500 bg-orange-500/5 text-orange-950 dark:text-orange-200'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                }`}
+                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${suspendMode === 'read_only'
+                  ? 'border-orange-500 bg-orange-500/5 text-orange-950 dark:text-orange-200'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                  }`}
               >
                 <input
                   type="radio"
@@ -2207,11 +2200,10 @@ export function TenantDetailView({
               </label>
 
               <label
-                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
-                  suspendMode === 'fully_blocked'
-                    ? 'border-rose-500 bg-rose-500/5 text-rose-950 dark:text-rose-200'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                }`}
+                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${suspendMode === 'fully_blocked'
+                  ? 'border-rose-500 bg-rose-500/5 text-rose-950 dark:text-rose-200'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                  }`}
               >
                 <input
                   type="radio"
@@ -2630,11 +2622,10 @@ export function TenantDetailView({
                     key={tier}
                     type="button"
                     onClick={() => setNewPlan(tier)}
-                    className={`p-3 rounded-xl border text-center transition-all ${
-                      newPlan === tier
-                        ? 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-                    }`}
+                    className={`p-3 rounded-xl border text-center transition-all ${newPlan === tier
+                      ? 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold'
+                      : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}
                   >
                     <div className="text-xs">{tier}</div>
                     <div className="text-[10px] font-mono mt-0.5 opacity-80">
@@ -2742,7 +2733,7 @@ export function TenantDetailView({
         tenant={{
           id: tenant.id,
           name: tenant.name,
-          subdomain: tenant.domain?.replace(/\.cmsnbd\.com$/, '') || tenant.domain,
+          subdomain: tenant.domain?.replace(/\.MONObd\.com$/, '') || tenant.domain,
           plan: tenant.plan,
           isSandbox: tenant.isSandbox,
           country: tenant.country,

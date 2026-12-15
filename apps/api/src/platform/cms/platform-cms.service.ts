@@ -1144,7 +1144,7 @@ export class PlatformCmsService {
     assertCmsEditAllowed(actor);
     const entry: CmsActiveEditorDto = {
       userId: actor.id ?? 'unknown',
-      email: actor.email ?? 'editor@cmsnbd.com',
+      email: actor.email ?? 'editor@monobd.io',
       displayName: actor.email ?? 'Platform Editor',
       locale: assertValidCmsLocale(input.locale),
       sessionId: input.sessionId.trim(),
@@ -5019,14 +5019,14 @@ export class PlatformCmsService {
   private getDefaultSiteSettingsBundle(): CmsSiteSettingsBundleDto {
     return {
       contact: {
-        companyName: { en: 'CMSN-HR Platform', bn: 'সিএমএসএন-এইচআর প্ল্যাটফর্ম' },
+        companyName: { en: 'MONO-HR Platform', bn: 'সিএমএসএন-এইচআর প্ল্যাটফর্ম' },
         address: {
           en: 'House 24, Road 11, Banani, Dhaka 1213, Bangladesh',
           bn: 'বাড়ি ২৪, রোড ১১, বনানী, ঢাকা ১২১৩, বাংলাদেশ',
         },
         phone: '+880 1700-000000',
-        salesEmail: 'sales@cmsnbd.com',
-        supportEmail: 'support@cmsnbd.com',
+        salesEmail: 'sales@monobd.io',
+        supportEmail: 'support@monobd.io',
       },
       socialLinks: {
         linkedin: 'https://www.linkedin.com',
@@ -5073,7 +5073,7 @@ export class PlatformCmsService {
       },
       seo: {
         defaultOgImageUrl: '',
-        titleTemplate: '%s | CMSN-HR',
+        titleTemplate: '%s | MONO-HR',
         defaultDescription: {
           en: 'Enterprise HR, deterministic multi-country payroll engine, biometric & GPS attendance, and compliance automation.',
           bn: 'এন্টারপ্রাইজ এইচআর, নির্ভুল মাল্টি-কান্ট্রি পেরোল ইঞ্জিন, এবং উপস্থিতি ব্যবস্থাপনা।',
@@ -7913,10 +7913,10 @@ export class PlatformCmsService {
         ...(cleanAnswerBn !== undefined ? { answerBn: cleanAnswerBn } : {}),
         ...(input.answerJsonBn !== undefined
           ? {
-              answerJsonBn: input.answerJsonBn
-                ? (input.answerJsonBn as Prisma.InputJsonValue)
-                : Prisma.JsonNull,
-            }
+            answerJsonBn: input.answerJsonBn
+              ? (input.answerJsonBn as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+          }
           : {}),
         ...(input.isBnTranslated !== undefined ? { isBnTranslated: input.isBnTranslated } : {}),
         ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
@@ -7980,13 +7980,13 @@ export class PlatformCmsService {
       ...(cleanIds.length > 0
         ? { id: { in: cleanIds } }
         : {
-            ...(filters?.category && filters.category !== 'all'
-              ? { category: filters.category.trim().toLowerCase() }
-              : {}),
-            ...(filters?.pageSlug
-              ? { pageSlug: filters.pageSlug.trim().toLowerCase() }
-              : {}),
-          }),
+          ...(filters?.category && filters.category !== 'all'
+            ? { category: filters.category.trim().toLowerCase() }
+            : {}),
+          ...(filters?.pageSlug
+            ? { pageSlug: filters.pageSlug.trim().toLowerCase() }
+            : {}),
+        }),
     };
 
     const rows = await this.db.cmsFaq.findMany({
@@ -7998,9 +7998,9 @@ export class PlatformCmsService {
     const ordered =
       cleanIds.length > 0
         ? cleanIds
-            .map((id) => rows.find((r) => r.id === id))
-            .filter((r): r is NonNullable<typeof r> => Boolean(r))
-            .slice(0, limit)
+          .map((id) => rows.find((r) => r.id === id))
+          .filter((r): r is NonNullable<typeof r> => Boolean(r))
+          .slice(0, limit)
         : rows;
 
     return ordered.map((f) => {

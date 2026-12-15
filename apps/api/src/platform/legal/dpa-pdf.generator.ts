@@ -27,7 +27,7 @@ export function renderDpaPdf(data: DpaPdfInput): Promise<Buffer> {
       .font('Helvetica')
       .fontSize(10)
       .fillColor('#555555')
-      .text(`CMSN-HR Multi-Tenant SaaS Platform | Version ${data.version} | Effective ${data.effectiveDate}`);
+      .text(`MONO-HR Multi-Tenant SaaS Platform | Version ${data.version} | Effective ${data.effectiveDate}`);
     doc.fillColor('#000000');
     doc.moveDown(0.5);
 
@@ -41,7 +41,7 @@ export function renderDpaPdf(data: DpaPdfInput): Promise<Buffer> {
 
     writeSection(doc, '1. Definitions & Roles', [
       'Customer acts as Data Controller for personal data uploaded or collected within its isolated tenant workspace.',
-      'CMSN-HR acts as Data Processor and processes personal data solely under documented Customer instructions, applicable employment contracts, and platform Terms of Service.',
+      'MONO-HR acts as Data Processor and processes personal data solely under documented Customer instructions, applicable employment contracts, and platform Terms of Service.',
     ]);
 
     writeSection(doc, '2. Subject Matter & Categories of Personal Data', [
@@ -57,7 +57,7 @@ export function renderDpaPdf(data: DpaPdfInput): Promise<Buffer> {
     ]);
 
     writeSection(doc, '4. Subprocessors & Change Notice (Annex III)', [
-      'CMSN-HR maintains an up-to-date list of third-party subprocessors actively configured in the platform at /subprocessors.',
+      'MONO-HR maintains an up-to-date list of third-party subprocessors actively configured in the platform at /subprocessors.',
       'Only active providers configured for hosting/storage, email, SMS, push notifications, payments, or error monitoring are authorized to process Customer Data.',
       'Customers may subscribe on the Subprocessors page to receive advance email notifications when subprocessors are added or replaced.',
     ]);

@@ -2,7 +2,7 @@ export const SUPPORTED_LOCALES = ['en', 'bn'] as const;
 export type WebsiteLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: WebsiteLocale = 'en';
 
-export const LOCALE_COOKIE_NAME = 'cmsn_locale';
+export const LOCALE_COOKIE_NAME = 'MONO_locale';
 
 export const LOCALE_INTL_TAGS: Record<WebsiteLocale, string> = {
   en: 'en-US',
@@ -83,7 +83,9 @@ export function localizePath(href: string, locale: WebsiteLocale = DEFAULT_LOCAL
     rawPath === '/robots.txt' ||
     rawPath === '/sitemap.xml' ||
     rawPath === '/opengraph-image' ||
-    rawPath === '/icon.svg' ||
+    rawPath === '/icon.png' ||
+    rawPath === '/apple-icon.png' ||
+    rawPath === '/favicon.ico' ||
     rawPath.endsWith('.xml')
   ) {
     return href;
@@ -112,14 +114,14 @@ export function interpolate(template: string, params?: TranslationParams): strin
 export type DeepPartialValue<T> = T extends string
   ? string
   : T extends number
-    ? number
-    : T extends boolean
-      ? boolean
-      : T extends readonly (infer U)[]
-        ? readonly DeepPartialValue<U>[]
-        : T extends Record<string, unknown>
-          ? { [K in keyof T]?: DeepPartialValue<T[K]> }
-          : T;
+  ? number
+  : T extends boolean
+  ? boolean
+  : T extends readonly (infer U)[]
+  ? readonly DeepPartialValue<U>[]
+  : T extends Record<string, unknown>
+  ? { [K in keyof T]?: DeepPartialValue<T[K]> }
+  : T;
 
 export type DeepPartial<T> = {
   [K in keyof T]?: DeepPartialValue<T[K]>;
@@ -127,10 +129,10 @@ export type DeepPartial<T> = {
 
 type NestedPaths<T, Prefix extends string = ''> = {
   [K in keyof T & string]: T[K] extends string
-    ? `${Prefix}${K}`
-    : T[K] extends Record<string, unknown>
-      ? NestedPaths<T[K], `${Prefix}${K}.`>
-      : never;
+  ? `${Prefix}${K}`
+  : T[K] extends Record<string, unknown>
+  ? NestedPaths<T[K], `${Prefix}${K}.`>
+  : never;
 }[keyof T & string];
 
 export type DictionaryKey<TDict> = NestedPaths<TDict>;

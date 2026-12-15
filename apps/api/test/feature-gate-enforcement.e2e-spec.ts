@@ -17,7 +17,7 @@ describe('Server-Side Feature Gate & Plan Limit Enforcement (BILLING_SUBSCRIPTIO
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

@@ -19,7 +19,7 @@ describe('Payroll simulation & adjustments (PAYROLL_LOGIC.md §8, §11)', () => 
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'admin@cmsnbd.com',
+        email: 'admin@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })
@@ -29,7 +29,7 @@ describe('Payroll simulation & adjustments (PAYROLL_LOGIC.md §8, §11)', () => 
     const payrollLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({
-        email: 'payroll@cmsnbd.com',
+        email: 'payroll@monobd.io',
         password: 'password',
         tenantSubdomain: 'demo',
       })

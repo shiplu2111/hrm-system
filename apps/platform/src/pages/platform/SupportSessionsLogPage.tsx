@@ -591,7 +591,7 @@ export function SupportSessionsLogPage() {
                             {session.tenantName}
                           </span>
                           <span className="text-[11px] font-mono text-slate-400">
-                            {session.tenantSubdomain}.cmsnbd.com
+                            {session.tenantSubdomain}.monobd.io
                           </span>
                         </div>
                       </td>
@@ -621,11 +621,10 @@ export function SupportSessionsLogPage() {
                           </div>
                           <div className="flex items-center gap-1">
                             <span
-                              className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-tight ${
-                                session.accessMode === 'read_write'
-                                  ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30'
-                                  : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                              }`}
+                              className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-tight ${session.accessMode === 'read_write'
+                                ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                                }`}
                             >
                               {session.accessMode === 'read_write' ? 'Read-Write' : 'Read-Only'}
                             </span>
@@ -642,11 +641,10 @@ export function SupportSessionsLogPage() {
                       <td className="px-4 py-3 text-center">
                         <div className="inline-flex flex-col items-center">
                           <span
-                            className={`px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${
-                              session.actionsCount > 0
-                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
-                            }`}
+                            className={`px-2.5 py-1 rounded-lg font-mono font-bold text-xs ${session.actionsCount > 0
+                              ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
+                              }`}
                             title={`${session.actionsCount} actions audited in tenant & platform logs`}
                           >
                             {session.actionsCount}{' '}
@@ -915,7 +913,7 @@ export function SupportSessionsLogPage() {
                     Tenant Workspace
                   </span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {inspectingSession.tenantName} ({inspectingSession.tenantSubdomain}.cmsnbd.com)
+                    {inspectingSession.tenantName} ({inspectingSession.tenantSubdomain}.monobd.io)
                   </span>
                 </div>
               </div>

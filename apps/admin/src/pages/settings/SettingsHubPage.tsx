@@ -159,7 +159,7 @@ export function SettingsHubPage() {
     setTimeout(() => {
       const newBk: BackupRecord = {
         id: `bk-${Date.now()}`,
-        filename: `cmsn_hr_manual_backup_${new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 14)}.enc`,
+        filename: `MONO_hr_manual_backup_${new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 14)}.enc`,
         size: '144.2 MB',
         createdDate: 'Just now',
         type: 'Manual Backup',
@@ -210,18 +210,16 @@ export function SettingsHubPage() {
                     setActiveGroup(item.key);
                     navigate(item.page);
                   }}
-                  className={`w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all ${
-                    isActive
+                  className={`w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all ${isActive
                       ? 'bg-accent-50 dark:bg-accent-950/40 border border-accent-500/40 text-accent-700 dark:text-accent-300 shadow-sm'
                       : 'border border-transparent text-secondary hover:text-primary hover:bg-[rgb(var(--bg-hover))]'
-                  }`}
+                    }`}
                 >
                   <div
-                    className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                      isActive
+                    className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isActive
                         ? 'bg-accent-600 text-white shadow-sm'
                         : 'bg-[rgb(var(--bg-muted))] text-muted'
-                    }`}
+                      }`}
                   >
                     <Icon className="h-4 w-4" />
                   </div>
@@ -371,8 +369,8 @@ export function SettingsHubPage() {
                                   lh.status === 'Success'
                                     ? 'success'
                                     : lh.status === 'Blocked'
-                                    ? 'error'
-                                    : 'warning'
+                                      ? 'error'
+                                      : 'warning'
                                 }
                                 dot
                               >

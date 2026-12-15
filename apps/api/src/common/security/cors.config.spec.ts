@@ -12,16 +12,16 @@ describe('CORS Security Policy', () => {
   it('restricts /api/v1/public/* strictly to website origins', () => {
     const prodEnv = {
       NODE_ENV: 'production',
-      WEBSITE_URL: 'https://cmsn-hr.example',
-      APP_PORTAL_URL: 'https://app.cmsn-hr.example',
-      PLATFORM_URL: 'https://platform.cmsn-hr.example',
+      WEBSITE_URL: 'https://MONO-hr.example',
+      APP_PORTAL_URL: 'https://app.MONO-hr.example',
+      PLATFORM_URL: 'https://platform.MONO-hr.example',
     } as NodeJS.ProcessEnv;
 
-    expect(isOriginAllowedForRequest('https://cmsn-hr.example', '/api/v1/public/signup', prodEnv)).toBe(true);
+    expect(isOriginAllowedForRequest('https://MONO-hr.example', '/api/v1/public/signup', prodEnv)).toBe(true);
     expect(isOriginAllowedForRequest('https://evil.example', '/api/v1/public/signup', prodEnv)).toBe(false);
-    expect(isOriginAllowedForRequest('https://app.cmsn-hr.example', '/api/v1/public/signup', prodEnv)).toBe(false);
+    expect(isOriginAllowedForRequest('https://app.MONO-hr.example', '/api/v1/public/signup', prodEnv)).toBe(false);
     expect(isOriginAllowedForRequest('http://localhost:5180', '/api/v1/public/signup', prodEnv)).toBe(false);
-    expect(isOriginAllowedForRequest('https://app.cmsn-hr.example', '/api/v1/auth/login', prodEnv)).toBe(true);
+    expect(isOriginAllowedForRequest('https://app.MONO-hr.example', '/api/v1/auth/login', prodEnv)).toBe(true);
   });
 
   it('produces strict delegate options blocking unapproved origins and credentials on /public/*', (done) => {

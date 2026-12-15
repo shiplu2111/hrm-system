@@ -29,19 +29,19 @@ import { PublicContentController } from './public-content.controller';
 describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs', () => {
   const editorActor = {
     id: '11111111-1111-4111-8111-111111111111',
-    email: 'editor@cmsnbd.com',
+    email: 'editor@monobd.io',
     roleName: 'Content Editor',
     timezone: 'Asia/Dhaka',
   };
   const publisherActor = {
     id: '22222222-2222-4222-8222-222222222222',
-    email: 'publisher@cmsnbd.com',
+    email: 'publisher@monobd.io',
     roleName: 'Content Publisher',
     timezone: 'Asia/Dhaka',
   };
   const secondPublisherActor = {
     id: '33333333-3333-4333-8333-333333333333',
-    email: 'chief.publisher@cmsnbd.com',
+    email: 'chief.publisher@monobd.io',
     roleName: 'Content Publisher',
     timezone: 'America/New_York',
   };
@@ -1596,12 +1596,12 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
             findMany: jest.fn(async () => [
               {
                 id: 'post-1',
-                slug: 'hello-cmsn',
+                slug: 'hello-MONO',
                 status: 'draft',
                 categoryId: 'cat-1',
                 authorId: 'auth-1',
                 coverMediaId: null,
-                titleEn: 'Hello CMSN',
+                titleEn: 'Hello MONO',
                 titleBn: null,
                 excerptEn: 'Intro',
                 excerptBn: null,
@@ -2584,7 +2584,7 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
           parentId: groupId,
           labelEn: 'API Docs',
           labelBn: 'এপিআই ডক্স',
-          href: 'https://docs.cmsnbd.com',
+          href: 'https://docs.monobd.io',
           openInNewTab: true,
         },
         editorActor,
@@ -2593,7 +2593,7 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
       const refreshed = await harness.service.listPlatformMenus();
       const headerState = refreshed.find((m) => m.id === header.id)!;
       const draftLink = headerState.items.find((i) => i.targetPageId === draftPage.id)!;
-      const extLink = headerState.items.find((i) => i.href === 'https://docs.cmsnbd.com')!;
+      const extLink = headerState.items.find((i) => i.href === 'https://docs.monobd.io')!;
 
       // Target warning MUST flag unpublished draft target page
       expect(draftLink.targetPageStatus).toBe('draft');
@@ -2849,14 +2849,14 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
       const saved = await harness.service.updateStructuredSiteSettings(
         {
           contact: {
-            companyName: { en: 'CMSN HR Technologies', bn: 'সিএমএসএন এইচআর টেকনোলজিস' },
-            salesEmail: 'sales@cmsnbd.com',
-            supportEmail: 'help@cmsnbd.com',
+            companyName: { en: 'MONO HR Technologies', bn: 'সিএমএসএন এইচআর টেকনোলজিস' },
+            salesEmail: 'sales@monobd.io',
+            supportEmail: 'help@monobd.io',
             phone: '+880 1800-111222',
           },
           socialLinks: {
-            linkedin: 'https://linkedin.com/company/cmsn-hr',
-            github: 'https://github.com/cmsn-hr',
+            linkedin: 'https://linkedin.com/company/MONO-hr',
+            github: 'https://github.com/MONO-hr',
           },
           announcementBar: {
             enabled: true,
@@ -2880,8 +2880,8 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
         publisherActor,
       );
 
-      expect(saved.contact.salesEmail).toBe('sales@cmsnbd.com');
-      expect(saved.contact.supportEmail).toBe('help@cmsnbd.com');
+      expect(saved.contact.salesEmail).toBe('sales@monobd.io');
+      expect(saved.contact.supportEmail).toBe('help@monobd.io');
       expect(saved.announcementBar.enabled).toBe(true);
       expect(saved.announcementBar.dismissible).toBe(true);
       expect(saved.cookieBanner.title.bn).toBe('প্রাইভেসি কুকিজ');
@@ -2890,7 +2890,7 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
 
       // Public content settings map exposes all updated sections
       const publicMap = await harness.service.listPublicSiteSettings();
-      expect((publicMap['site.contact'] as any).supportEmail).toBe('help@cmsnbd.com');
+      expect((publicMap['site.contact'] as any).supportEmail).toBe('help@monobd.io');
       expect((publicMap['site.announcement'] as any).enabled).toBe(true);
       expect((publicMap['locale.config'] as any).defaultLanguage).toBe('bn');
       expect(harness.auditLogs.some((a) => a.action === 'cms.site_setting_updated')).toBe(true);
@@ -3186,8 +3186,8 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
           employmentType: 'full-time',
           titleEn: 'Staff Payroll Architect',
           descriptionHtmlEn: '<p>Design rule resolvers.</p><script>evil()</script>',
-          applyEmail: 'talent@cmsnbd.com',
-          applyUrl: 'https://jobs.cmsnbd.com/payroll-architect',
+          applyEmail: 'talent@monobd.io',
+          applyUrl: 'https://jobs.monobd.io/payroll-architect',
         },
         editorActor,
       );
@@ -3204,7 +3204,7 @@ describe('CMS Roles, Workflow, Legal Approval, Scheduling, Preview & Public APIs
       expect((await harness.service.listPublicCareers({ locale: 'en' })).items.length).toBe(1);
       const liveDetail = await harness.service.getPublicCareerBySlug('staff-payroll-architect', 'en');
       expect(liveDetail?.status).toBe('open');
-      expect(liveDetail?.applyUrl).toBe('https://jobs.cmsnbd.com/payroll-architect');
+      expect(liveDetail?.applyUrl).toBe('https://jobs.monobd.io/payroll-architect');
 
       // Close role -> excluded from open list (empty state triggers!), YET getPublicCareerBySlug returns closed status (no 404!)
       const closed = await harness.service.setCareerStatus(role.id, 'closed', publisherActor);

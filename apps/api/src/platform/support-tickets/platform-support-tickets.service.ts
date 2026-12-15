@@ -36,7 +36,7 @@ export interface PlatformActorContext {
 export class PlatformSupportTicketsService implements OnModuleInit {
   private readonly logger = new Logger(PlatformSupportTicketsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async onModuleInit() {
     await this.seedCrossTenantTicketsIfEmpty();
@@ -438,13 +438,13 @@ export class PlatformSupportTicketsService implements OnModuleInit {
       messages,
       activeSupportSession: activeSupportSession
         ? {
-            id: activeSupportSession.id,
-            status: activeSupportSession.status,
-            expiresAt: activeSupportSession.expiresAt
-              ? activeSupportSession.expiresAt.toISOString()
-              : '',
-            accessMode: activeSupportSession.accessMode,
-          }
+          id: activeSupportSession.id,
+          status: activeSupportSession.status,
+          expiresAt: activeSupportSession.expiresAt
+            ? activeSupportSession.expiresAt.toISOString()
+            : '',
+          accessMode: activeSupportSession.accessMode,
+        }
         : null,
     };
   }
@@ -714,7 +714,7 @@ export class PlatformSupportTicketsService implements OnModuleInit {
             tenantId: acme.id,
             ticketId: acmeTicket.id,
             authorUserId: staffId,
-            body: 'We are reviewing the SP Entity ID configured for your tenant workspace (acme.cmsnbd.com). Please verify if your Okta app uses https://acme.cmsnbd.com/saml/metadata as audience.',
+            body: 'We are reviewing the SP Entity ID configured for your tenant workspace (acme.monobd.io). Please verify if your Okta app uses https://acme.monobd.io/saml/metadata as audience.',
             isInternal: false,
             createdAt: new Date(Date.now() - 30 * 60 * 1000),
           },

@@ -1,12 +1,12 @@
 import { resolveTenantFromHostHeader } from './host-tenant.utils';
 
 describe('resolveTenantFromHostHeader', () => {
-  it('extracts wildcard tenant subdomain for monohr.io and cmsnbd.com hosts', () => {
+  it('extracts wildcard tenant subdomain for monohr.io and monobd.io hosts', () => {
     expect(resolveTenantFromHostHeader('demo.monohr.io')).toEqual({ tenantSubdomain: 'demo' });
     expect(resolveTenantFromHostHeader('acme-sg.monohr.io:443')).toEqual({
       tenantSubdomain: 'acme-sg',
     });
-    expect(resolveTenantFromHostHeader('globex.cmsnbd.com')).toEqual({
+    expect(resolveTenantFromHostHeader('globex.monobd.io')).toEqual({
       tenantSubdomain: 'globex',
     });
   });

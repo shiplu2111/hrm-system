@@ -118,11 +118,10 @@ export function SubscriptionsList({ plans, selectedTenantId }: Props) {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap ${
-                statusFilter === st
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap ${statusFilter === st
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
             >
               {st === 'All' ? 'All Subscriptions' : st.replace('_', ' ').toUpperCase()}
             </button>
@@ -217,7 +216,7 @@ export function SubscriptionsList({ plans, selectedTenantId }: Props) {
                             {sub.tenantName}
                           </div>
                           <div className="text-[11px] text-slate-400 font-mono">
-                            {sub.tenantSubdomain}.cmsnbd.com
+                            {sub.tenantSubdomain}.monobd.io
                           </div>
                         </div>
                       </div>
@@ -276,9 +275,8 @@ export function SubscriptionsList({ plans, selectedTenantId }: Props) {
 
                     <td className="px-4 py-4">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                          statusStyles[sub.status] ?? 'border-slate-500 text-slate-400'
-                        }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusStyles[sub.status] ?? 'border-slate-500 text-slate-400'
+                          }`}
                       >
                         {sub.status.replace('_', ' ')}
                       </span>

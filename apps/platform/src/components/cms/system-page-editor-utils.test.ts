@@ -54,7 +54,7 @@ const detailFixture: CmsPageDetailDto = {
       versionNumber: 1,
       locale: 'en',
       title: 'Transparent Pricing for Growing Teams',
-      seoTitle: 'CMSN-HR Pricing Plans & Estimator',
+      seoTitle: 'MONO-HR Pricing Plans & Estimator',
       seoDescription:
         'Explore transparent per-employee pricing for multi-tenant HR, payroll, attendance, and leave management across Bangladesh and global teams.',
       canonicalPath: '/pricing',
@@ -102,7 +102,7 @@ console.log('✓ Locale hydration and Copy-from-English passed');
 // 3. SEO Length hints
 assert(getSeoLengthHint('title', '').tone === 'warning', 'Empty SEO title triggers warning');
 assert(
-  getSeoLengthHint('title', 'CMSN-HR Payroll & HR Software Pricing Plans').tone === 'optimal',
+  getSeoLengthHint('title', 'MONO-HR Payroll & HR Software Pricing Plans').tone === 'optimal',
   'Optimal SEO title length passes',
 );
 assert(

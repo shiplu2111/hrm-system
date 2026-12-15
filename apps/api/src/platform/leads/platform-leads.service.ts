@@ -96,7 +96,7 @@ export class PlatformLeadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly platformAudit: PlatformAuditService,
-  ) {}
+  ) { }
 
   assertLeadAccess(actor?: PlatformActorContext | null): void {
     const role = actor?.roleName;
@@ -590,7 +590,7 @@ export class PlatformLeadsService {
     const prefix = query.kind === 'demo' ? 'demo-requests' : 'leads';
 
     return {
-      filename: `cmsn-${prefix}-${dateTag}.csv`,
+      filename: `MONO-${prefix}-${dateTag}.csv`,
       content: lines.join('\r\n'),
     };
   }

@@ -13,7 +13,7 @@ function extractBaseDomain(urlValue?: string): string | null {
 }
 
 function getKnownPortalBaseDomains(): string[] {
-  const domains = new Set<string>(['monohr.io', 'cmsnbd.com']);
+  const domains = new Set<string>(['monohr.io', 'monobd.io']);
   for (const envVar of [
     process.env.APP_PORTAL_URL,
     process.env.WEBSITE_URL,

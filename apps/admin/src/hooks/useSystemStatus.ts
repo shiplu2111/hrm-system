@@ -40,7 +40,7 @@ export function useSystemStatus() {
         scheduledEnd: detail.scheduledEnd || null,
         customMessage:
           detail.message ||
-          'CMSN-HR is currently undergoing scheduled maintenance.',
+          'MONO-HR is currently undergoing scheduled maintenance.',
         bannerActive: true,
         maintenanceActive: true,
       };
