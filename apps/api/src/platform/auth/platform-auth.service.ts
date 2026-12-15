@@ -6,28 +6,34 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { PlatformSettingCategory } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import type {
   PlatformLogin2faChallenge,
   PlatformLoginHistoryView,
   PlatformLoginResponse,
   PlatformLoginSuccess,
+  PlatformSend2faEmailResponse,
   PlatformSessionView,
   PlatformTotpSetupView,
   PlatformUserView,
 } from '@hrm/shared-types';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { PrismaService } from '../../database/prisma.service';
+import { escapeHtml, MailService } from '../../settings/mail.service';
+import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import { PlatformLoginDto } from './dto/platform-login.dto';
 import {
   PlatformChangePasswordDto,
   PlatformConfirm2faDto,
   PlatformUpdateProfileDto,
+  SendPlatform2faEmailDto,
   Verify2faDto,
 } from './dto/verify-2fa.dto';
 import { TotpService } from './totp.service';
@@ -36,12 +42,23 @@ const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const ACCESS_TOKEN_TTL = process.env.JWT_ACCESS_EXPIRY ?? '15m';
+const EMAIL_OTP_TTL_SECONDS = 10 * 60; // 10 minutes
+const EMAIL_OTP_COOLDOWN_MS = 45 * 1000; // 45 seconds
+
+function maskEmailAddress(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  if (!domain) return '***';
+  if (local.length <= 2) return `${local[0] ?? '*'}***@${domain}`;
+  return `${local.slice(0, 2)}${'*'.repeat(Math.min(5, Math.max(2, local.length - 2)))}@${domain}`;
+}
 
 @Injectable()
 export class PlatformAuthService {
   private readonly logger = new Logger(PlatformAuthService.name);
   private readonly jwtAccessSecret: string;
   private readonly jwtRefreshSecret: string;
+  private readonly consumedEmailOtpJtis = new Map<string, number>();
+  private readonly lastEmailOtpSentAt = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -49,6 +66,7 @@ export class PlatformAuthService {
     private readonly totpService: TotpService,
     private readonly fieldEncryption: FieldEncryptionService,
     private readonly platformAudit: PlatformAuditService,
+    @Optional() private readonly mailService?: MailService,
   ) {
     this.jwtAccessSecret =
       process.env.JWT_ACCESS_SECRET ?? 'hrm_secret_jwt_access_super_secure_2026';
@@ -167,10 +185,10 @@ export class PlatformAuthService {
       mfaToken,
       ...(setupRequired
         ? {
-            setupRequired: true,
-            secret,
-            qrUri: this.totpService.generateKeyUri(user.email, secret),
-          }
+          setupRequired: true,
+          secret,
+          qrUri: this.totpService.generateKeyUri(user.email, secret),
+        }
         : {}),
     };
 
@@ -220,6 +238,37 @@ export class PlatformAuthService {
       });
     }
 
+    if (dto.emailOtpToken) {
+      const otpValid = await this.verifyEmailOtpChallenge(
+        user.id,
+        dto.emailOtpToken,
+        dto.totpCode,
+      );
+      if (!otpValid) {
+        await this.handleFailedAttempt(
+          user,
+          user.email,
+          'Invalid email 2FA code during verification',
+          ipAddress,
+          userAgent,
+        );
+        throw new UnauthorizedException({
+          code: 'INVALID_2FA_CODE',
+          message: 'Invalid or expired email verification code',
+        });
+      }
+
+      await this.platformAudit.log({
+        userId: user.id,
+        action: 'verify_2fa_email_otp',
+        module: 'platform_auth',
+        ipAddress,
+        userAgent,
+      });
+
+      return this.issuePlatformAuthBundle(user, ipAddress, userAgent);
+    }
+
     const secret = this.decryptSecret(user.totpSecretEncrypted);
     if (!secret) {
       throw new InternalServerErrorException({
@@ -238,6 +287,223 @@ export class PlatformAuthService {
     }
 
     return this.issuePlatformAuthBundle(user, ipAddress, userAgent);
+  }
+
+  async send2faEmailOtp(
+    dto: SendPlatform2faEmailDto,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<PlatformSend2faEmailResponse> {
+    let mfaPayload: { sub: string; email: string; type: string };
+    try {
+      mfaPayload = await this.jwtService.verifyAsync(dto.mfaToken, {
+        secret: this.jwtAccessSecret,
+        audience: 'platform_mfa',
+      });
+    } catch {
+      throw new UnauthorizedException({
+        code: 'INVALID_MFA_TOKEN',
+        message: 'MFA challenge session expired or invalid. Please sign in again.',
+      });
+    }
+
+    if (mfaPayload.type !== 'platform_mfa' || !mfaPayload.sub) {
+      throw new UnauthorizedException({
+        code: 'INVALID_MFA_TOKEN',
+        message: 'Invalid MFA challenge token',
+      });
+    }
+
+    const user = await this.prisma.unscoped.platformUser.findUnique({
+      where: { id: mfaPayload.sub },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException({
+        code: 'UNAUTHENTICATED',
+        message: 'Platform staff user not found or deactivated',
+      });
+    }
+
+    const nowMs = Date.now();
+    if (user.lockedUntil && user.lockedUntil.getTime() > nowMs) {
+      throw new UnauthorizedException({
+        code: 'ACCOUNT_LOCKED',
+        message: 'Account temporarily locked due to multiple failed attempts. Please try again later.',
+      });
+    }
+
+    const lastSent = this.lastEmailOtpSentAt.get(user.id) ?? 0;
+    const elapsedMs = nowMs - lastSent;
+    if (elapsedMs < EMAIL_OTP_COOLDOWN_MS) {
+      const waitSec = Math.ceil((EMAIL_OTP_COOLDOWN_MS - elapsedMs) / 1000);
+      throw new BadRequestException({
+        code: 'OTP_COOLDOWN',
+        message: `Please wait ${waitSec}s before requesting another email verification code.`,
+      });
+    }
+
+    const emailRow = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: 'default',
+        },
+      },
+      select: { value: true },
+    });
+
+    const smtpSettings = resolvePlatformEmailToDecryptedSmtp(
+      emailRow?.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
+
+    if (!smtpSettings || !this.mailService) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new BadRequestException({
+          code: 'SMTP_NOT_CONFIGURED',
+          message:
+            'Platform SMTP email is not configured on this server. Use your Authenticator App to verify.',
+        });
+      }
+    }
+
+    const otp = randomInt(100000, 1000000).toString();
+    const jti = randomBytes(16).toString('hex');
+    const otpHash = this.hashEmailOtp(user.id, jti, otp);
+
+    const emailOtpToken = await this.jwtService.signAsync(
+      {
+        sub: user.id,
+        email: user.email,
+        jti,
+        otpHash,
+        type: 'platform_email_otp',
+      },
+      {
+        secret: this.jwtAccessSecret,
+        expiresIn: `${EMAIL_OTP_TTL_SECONDS}s`,
+        audience: 'platform_email_otp',
+      },
+    );
+
+    const subject = 'Your CMSN-HR Platform Super Admin 2FA Code';
+    const text = [
+      `Hello ${user.firstName || 'Platform Operator'},`,
+      '',
+      'You requested a backup 2FA verification code to sign in to the CMSN-HR Platform Console.',
+      '',
+      `Your 6-digit verification code: ${otp}`,
+      '',
+      'This code expires in 10 minutes and can only be used once.',
+      'If you did not request this login, please change your password immediately.',
+    ].join('\n');
+
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff;">
+        <h2 style="margin: 0 0 8px 0; color: #0f172a; font-size: 18px;">Platform Super Admin Verification Code</h2>
+        <p style="color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 18px 0;">
+          Hi ${escapeHtml(user.firstName || 'Platform Operator')}, enter the 6-digit code below to complete your sign in to <strong>CMSN-HR Platform Console</strong>.
+        </p>
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 18px;">
+          <div style="font-size: 28px; font-weight: 800; letter-spacing: 0.3em; color: #0f172a; font-family: monospace;">${otp}</div>
+          <div style="font-size: 12px; color: #64748b; margin-top: 6px;">Valid for 10 minutes · Single use</div>
+        </div>
+        <p style="color: #94a3b8; font-size: 12px; line-height: 1.5; margin: 0;">
+          If you did not attempt to sign in, ignore this email and review your account security immediately.
+        </p>
+      </div>
+    `;
+
+    if (smtpSettings && this.mailService) {
+      await this.mailService.sendMail({
+        settings: smtpSettings,
+        to: user.email,
+        subject,
+        text,
+        html,
+      });
+    } else {
+      this.logger.log(`[DEV_PLATFORM_2FA_EMAIL_OTP] to=${user.email} code=${otp}`);
+    }
+
+    this.lastEmailOtpSentAt.set(user.id, nowMs);
+
+    await this.platformAudit.log({
+      userId: user.id,
+      action: 'send_2fa_email_otp',
+      module: 'platform_auth',
+      ipAddress,
+      userAgent,
+    });
+
+    return {
+      sent: true,
+      maskedEmail: maskEmailAddress(user.email),
+      expiresInSeconds: EMAIL_OTP_TTL_SECONDS,
+      emailOtpToken,
+    };
+  }
+
+  private hashEmailOtp(userId: string, jti: string, code: string): string {
+    return createHmac('sha256', this.jwtAccessSecret)
+      .update(`${userId}:${jti}:${code}`)
+      .digest('hex');
+  }
+
+  private async verifyEmailOtpChallenge(
+    expectedUserId: string,
+    emailOtpToken: string,
+    code: string,
+  ): Promise<boolean> {
+    const normalized = code.trim();
+    if (!/^\d{6}$/.test(normalized)) {
+      return false;
+    }
+
+    const nowMs = Date.now();
+    for (const [key, exp] of this.consumedEmailOtpJtis.entries()) {
+      if (exp <= nowMs) this.consumedEmailOtpJtis.delete(key);
+    }
+
+    let otpPayload: { sub: string; jti: string; otpHash: string; type: string };
+    try {
+      otpPayload = await this.jwtService.verifyAsync(emailOtpToken, {
+        secret: this.jwtAccessSecret,
+        audience: 'platform_email_otp',
+      });
+    } catch {
+      return false;
+    }
+
+    if (
+      otpPayload.type !== 'platform_email_otp' ||
+      otpPayload.sub !== expectedUserId ||
+      !otpPayload.jti ||
+      !otpPayload.otpHash
+    ) {
+      return false;
+    }
+
+    if (this.consumedEmailOtpJtis.has(otpPayload.jti)) {
+      return false;
+    }
+
+    const expectedHex = this.hashEmailOtp(expectedUserId, otpPayload.jti, normalized);
+    const actualBuf = Buffer.from(otpPayload.otpHash, 'hex');
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (
+      actualBuf.length !== expectedBuf.length ||
+      !timingSafeEqual(actualBuf, expectedBuf)
+    ) {
+      return false;
+    }
+
+    this.consumedEmailOtpJtis.set(
+      otpPayload.jti,
+      nowMs + EMAIL_OTP_TTL_SECONDS * 1000,
+    );
+    return true;
   }
 
   async refreshToken(

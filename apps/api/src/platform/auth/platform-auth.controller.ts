@@ -26,6 +26,7 @@ import type {
   PlatformLoginHistoryView,
   PlatformLoginResponse,
   PlatformLoginSuccess,
+  PlatformSend2faEmailResponse,
   PlatformSessionView,
   PlatformTotpSetupView,
   PlatformUserView,
@@ -38,6 +39,7 @@ import {
   PlatformConfirm2faDto,
   PlatformRefreshTokenDto,
   PlatformUpdateProfileDto,
+  SendPlatform2faEmailDto,
   Verify2faDto,
 } from './dto/verify-2fa.dto';
 import { PlatformAuthGuard } from './guards/platform-auth.guard';
@@ -96,6 +98,24 @@ export class PlatformAuthController {
     const result = await this.platformAuthService.verify2fa(dto, ip, userAgent);
     this.setRefreshCookie(res, result.refreshToken);
     return { data: result };
+  }
+
+  @Public()
+  @Post('send-2fa-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send a backup 6-digit 2FA OTP to the platform staff email address',
+    description:
+      'Fallback when the operator does not have access to their Authenticator App. Sends a 10-minute single-use code via Platform SMTP.',
+  })
+  @ApiResponse({ status: 200, description: 'Backup OTP email dispatched' })
+  async send2faEmail(
+    @Body() dto: SendPlatform2faEmailDto,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string | undefined,
+  ): Promise<ApiEnvelope<PlatformSend2faEmailResponse>> {
+    const data = await this.platformAuthService.send2faEmailOtp(dto, ip, userAgent);
+    return { data };
   }
 
   @Public()

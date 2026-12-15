@@ -14,11 +14,11 @@ import {
   getActiveAnnouncements,
   recordAnnouncementRead,
 } from '@/lib/announcements-api';
+import { subscribeRealtimeNotifications } from '@/lib/realtime-notifications';
 
 export function PlatformAnnouncementBanner() {
   const [items, setItems] = useState<TenantActiveAnnouncement[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
 
   const fetchAnnouncements = useCallback(async () => {
     try {
@@ -34,9 +34,23 @@ export function PlatformAnnouncementBanner() {
 
   useEffect(() => {
     fetchAnnouncements();
-    // Poll every 60 seconds
-    const interval = setInterval(fetchAnnouncements, 60000);
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchAnnouncements, 20000);
+    const unsubscribeRealtime = subscribeRealtimeNotifications((incoming) => {
+      if (incoming.eventType.startsWith('platform.')) {
+        void fetchAnnouncements();
+      }
+    });
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchAnnouncements();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      unsubscribeRealtime();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [fetchAnnouncements]);
 
   const current = items[currentIndex] || items[0];
@@ -77,19 +91,18 @@ export function PlatformAnnouncementBanner() {
   // Severity styling
   const isCritical = current.severity === 'critical';
   const isWarning = current.severity === 'warning';
-  const isInfo = current.severity === 'info';
 
   const containerClasses = isCritical
     ? 'bg-rose-600 text-white border-b border-rose-700 shadow-sm'
     : isWarning
-    ? 'bg-amber-500 text-amber-950 border-b border-amber-600 shadow-sm'
-    : 'bg-blue-600 text-white border-b border-blue-700 shadow-sm';
+      ? 'bg-amber-500 text-amber-950 border-b border-amber-600 shadow-sm'
+      : 'bg-blue-600 text-white border-b border-blue-700 shadow-sm';
 
   const badgeClasses = isCritical
     ? 'bg-rose-700/80 text-rose-100'
     : isWarning
-    ? 'bg-amber-600/30 text-amber-950'
-    : 'bg-blue-700/80 text-blue-100';
+      ? 'bg-amber-600/30 text-amber-950'
+      : 'bg-blue-700/80 text-blue-100';
 
   const buttonHoverClasses = isWarning
     ? 'hover:bg-amber-600/30 text-amber-950'
@@ -173,9 +186,8 @@ export function PlatformAnnouncementBanner() {
           </button>
         ) : (
           <span
-            className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded ${
-              isWarning ? 'bg-amber-600/20 text-amber-950' : 'bg-black/25 text-white'
-            }`}
+            className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded ${isWarning ? 'bg-amber-600/20 text-amber-950' : 'bg-black/25 text-white'
+              }`}
             title="This announcement is pinned by platform administrators and cannot be dismissed"
           >
             <Lock className="h-3 w-3" />

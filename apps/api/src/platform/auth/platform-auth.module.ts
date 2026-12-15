@@ -2,6 +2,7 @@ import { forwardRef, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { CryptoModule } from '../../crypto/crypto.module';
 import { PrismaModule } from '../../database/prisma.module';
+import { SettingsModule } from '../../settings/settings.module';
 import { PlatformAuditModule } from '../audit/platform-audit.module';
 import { PlatformPermissionsGuard } from './guards/platform-permissions.guard';
 import { PlatformAuthGuard } from './guards/platform-auth.guard';
@@ -13,6 +14,7 @@ import { TotpService } from './totp.service';
   imports: [
     PrismaModule,
     CryptoModule,
+    SettingsModule,
     forwardRef(() => PlatformAuditModule),
     JwtModule.register({
       secret:

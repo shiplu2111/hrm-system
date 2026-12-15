@@ -7,10 +7,22 @@ export class Verify2faDto {
   @IsNotEmpty({ message: 'MFA token is required' })
   mfaToken!: string;
 
-  @ApiProperty({ description: '6-digit TOTP code from authenticator app', example: '123456' })
+  @ApiProperty({ description: '6-digit TOTP or Email OTP code', example: '123456' })
   @IsString()
-  @Length(6, 6, { message: 'TOTP code must be exactly 6 digits' })
+  @Length(6, 6, { message: 'Verification code must be exactly 6 digits' })
   totpCode!: string;
+
+  @ApiPropertyOptional({ description: 'Signed email OTP challenge token (when verifying via backup email code)' })
+  @IsOptional()
+  @IsString()
+  emailOtpToken?: string;
+}
+
+export class SendPlatform2faEmailDto {
+  @ApiProperty({ description: 'Short-lived MFA challenge token issued during step 1 login' })
+  @IsString()
+  @IsNotEmpty({ message: 'MFA token is required' })
+  mfaToken!: string;
 }
 
 export class PlatformRefreshTokenDto {

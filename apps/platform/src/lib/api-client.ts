@@ -6,6 +6,7 @@ import type {
   PlatformLoginHistoryView,
   PlatformLoginResponse,
   PlatformLoginSuccess,
+  PlatformSend2faEmailResponse,
   PlatformSessionView,
   PlatformTenantSummary,
   PlatformTotpSetupView,
@@ -412,12 +413,17 @@ export async function platformLogin(
 export async function platformVerify2fa(
   mfaToken: string,
   totpCode: string,
+  emailOtpToken?: string,
 ): Promise<PlatformLoginSuccess> {
   try {
     const response = await fetch(`${API_BASE}/platform/auth/verify-2fa`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mfaToken, totpCode }),
+      body: JSON.stringify({
+        mfaToken,
+        totpCode,
+        ...(emailOtpToken ? { emailOtpToken } : {}),
+      }),
     });
 
     const payload = await response.json().catch(() => ({}));
@@ -450,6 +456,27 @@ export async function platformVerify2fa(
     }
     throw err;
   }
+}
+
+export async function sendPlatform2faEmailOtp(
+  mfaToken: string,
+): Promise<PlatformSend2faEmailResponse> {
+  const response = await fetch(`${API_BASE}/platform/auth/send-2fa-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mfaToken }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(
+      payload.error?.message ?? 'Failed to send verification code email',
+      response.status,
+      payload.error?.code,
+    );
+  }
+
+  return payload.data as PlatformSend2faEmailResponse;
 }
 
 export async function platformLogout(): Promise<void> {

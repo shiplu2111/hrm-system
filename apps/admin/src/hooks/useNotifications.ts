@@ -7,9 +7,10 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/lib/notifications-api';
+import { subscribeRealtimeNotifications } from '@/lib/realtime-notifications';
 import { ApiError } from '@/lib/tenant-api-client';
 
-const POLL_MS = 60_000;
+const POLL_MS = 15_000;
 
 /** `reloadKey` identifies the session; changing it drops loaded items and ignores in-flight responses. */
 export function useNotifications(
@@ -50,8 +51,30 @@ export function useNotifications(
     setLoading(true);
     void refresh();
     const timer = window.setInterval(() => void refresh(), POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [refresh, reloadKey]);
+
+    const unsubscribeRealtime = subscribeRealtimeNotifications((incoming) => {
+      if (activeKey.current !== reloadKey) return;
+      setItems((current) => {
+        if (current.some((item) => item.id === incoming.id)) {
+          return current;
+        }
+        return [incoming, ...current].slice(0, limit);
+      });
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(timer);
+      unsubscribeRealtime();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [limit, refresh, reloadKey]);
 
   const unreadCount = items.filter((n) => !n.readAt).length;
 

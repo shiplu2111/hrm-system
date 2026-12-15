@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,11 +13,17 @@ import {
   QrCode,
   Shield,
   ShieldAlert,
+  Smartphone,
   Sun,
 } from 'lucide-react';
 import type { PlatformLogin2faChallenge, PlatformLoginSuccess } from '@hrm/shared-types';
 import { isProductionMode } from '@hrm/portal-ui';
-import { platformLogin, platformVerify2fa, ApiError } from '@/lib/api-client';
+import {
+  platformLogin,
+  platformVerify2fa,
+  sendPlatform2faEmailOtp,
+  ApiError,
+} from '@/lib/api-client';
 
 interface PlatformLoginPageProps {
   onLoginSuccess: (bundle: PlatformLoginSuccess) => void;
@@ -39,7 +45,7 @@ function formatUserFacingError(err: unknown): { title: string; message: string; 
       return {
         title: 'Invalid Verification Code',
         message:
-          'The 6-digit TOTP code you entered is incorrect or has expired. Please ensure your device clock is synchronized and enter the latest code from your authenticator app.',
+          'The 6-digit code you entered is incorrect or expired. Use the latest code from your authenticator app or request a backup code by email.',
       };
     }
     if (err.code === 'INVALID_CREDENTIALS') {
@@ -79,6 +85,25 @@ export function PlatformLoginPage({
   const [loading, setLoading] = useState(false);
   const [errorInfo, setErrorInfo] = useState<{ title: string; message: string; isLockout?: boolean } | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [emailOtpToken, setEmailOtpToken] = useState<string | null>(null);
+  const [emailOtpMaskedEmail, setEmailOtpMaskedEmail] = useState<string | null>(null);
+  const [emailOtpSending, setEmailOtpSending] = useState(false);
+  const [emailOtpCooldown, setEmailOtpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (emailOtpCooldown <= 0) return;
+    const timer = setTimeout(() => setEmailOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [emailOtpCooldown]);
+
+  const reset2faChallengeState = () => {
+    setMfaChallenge(null);
+    setTotpCode('');
+    setEmailOtpToken(null);
+    setEmailOtpMaskedEmail(null);
+    setEmailOtpCooldown(0);
+    setErrorInfo(null);
+  };
 
   // Handle Step 1 or Direct 1-Step Login
   const handlePrimarySubmit = async (e: React.FormEvent) => {
@@ -90,6 +115,9 @@ export function PlatformLoginPage({
       const response = await platformLogin(email.trim(), password, totpCode || undefined);
 
       if ('requires2fa' in response && response.requires2fa) {
+        setEmailOtpToken(null);
+        setEmailOtpMaskedEmail(null);
+        setEmailOtpCooldown(0);
         setMfaChallenge(response);
       } else if ('accessToken' in response && response.accessToken) {
         onLoginSuccess(response as PlatformLoginSuccess);
@@ -110,12 +138,33 @@ export function PlatformLoginPage({
     setLoading(true);
 
     try {
-      const result = await platformVerify2fa(mfaChallenge.mfaToken, totpCode.trim());
+      const result = await platformVerify2fa(
+        mfaChallenge.mfaToken,
+        totpCode.trim(),
+        emailOtpToken || undefined,
+      );
       onLoginSuccess(result);
     } catch (err) {
       setErrorInfo(formatUserFacingError(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSendEmailOtp = async () => {
+    if (!mfaChallenge?.mfaToken || emailOtpSending || emailOtpCooldown > 0) return;
+    setErrorInfo(null);
+    setEmailOtpSending(true);
+    try {
+      const res = await sendPlatform2faEmailOtp(mfaChallenge.mfaToken);
+      setEmailOtpToken(res.emailOtpToken);
+      setEmailOtpMaskedEmail(res.maskedEmail);
+      setTotpCode('');
+      setEmailOtpCooldown(45);
+    } catch (err) {
+      setErrorInfo(formatUserFacingError(err));
+    } finally {
+      setEmailOtpSending(false);
     }
   };
 
@@ -183,7 +232,9 @@ export function PlatformLoginPage({
               {mfaChallenge?.setupRequired
                 ? 'Scan the QR code or enter the secret in your authenticator'
                 : mfaChallenge
-                  ? 'Enter the 6-digit TOTP code from your authenticator app'
+                  ? emailOtpToken
+                    ? 'Enter the 6-digit verification code sent to your email'
+                    : 'Open Google Authenticator / Microsoft Authenticator / Authy for your 6-digit code'
                   : 'Platform staff identity layer · Mandatory 2FA enforced'}
             </p>
           </div>
@@ -356,10 +407,7 @@ export function PlatformLoginPage({
 
               <button
                 type="button"
-                onClick={() => {
-                  setMfaChallenge(null);
-                  setTotpCode('');
-                }}
+                onClick={reset2faChallengeState}
                 className="w-full text-xs text-slate-400 hover:text-white transition-colors text-center pt-1"
               >
                 &larr; Back to password login
@@ -370,9 +418,33 @@ export function PlatformLoginPage({
           {/* 3. 2FA VERIFICATION SCREEN (ACTIVE ENROLLMENT) */}
           {mfaChallenge && !mfaChallenge.setupRequired && (
             <form onSubmit={handleVerify2fa} className="space-y-4 animate-fade-in">
+              {emailOtpToken && emailOtpMaskedEmail ? (
+                <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-emerald-200 flex items-start gap-2.5">
+                  <Mail className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 leading-relaxed">
+                    <div className="font-bold text-white">Backup Code Sent to {emailOtpMaskedEmail}</div>
+                    <div className="text-[11px] text-emerald-200/90">
+                      Check your inbox (and Spam/Junk folder) for a 6-digit verification code. Valid for 10 minutes.
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-700/80 text-xs text-slate-300 flex items-start gap-2.5">
+                  <Smartphone className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 leading-relaxed">
+                    <div className="font-bold text-white">Authenticator App Verification Required</div>
+                    <div className="text-[11px] text-slate-400">
+                      Open <strong className="text-slate-200">Google Authenticator, Microsoft Authenticator, or Authy</strong> on your device to get the current 6-digit TOTP code. Codes are not emailed automatically unless you request a backup code below.
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                  6-Digit Security Code
+                  {emailOtpToken
+                    ? 'Email Verification Code (6 Digits)'
+                    : 'Authenticator App Code (6 Digits)'}
                 </label>
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-amber-400" />
@@ -398,16 +470,48 @@ export function PlatformLoginPage({
                 <CheckCircle2 className="h-4 w-4" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setMfaChallenge(null);
-                  setTotpCode('');
-                }}
-                className="w-full text-xs text-slate-400 hover:text-white transition-colors text-center pt-1"
-              >
-                &larr; Back to password login
-              </button>
+              <div className="pt-2 border-t border-slate-800/80 space-y-2 text-center">
+                <button
+                  type="button"
+                  onClick={handleSendEmailOtp}
+                  disabled={emailOtpSending || emailOtpCooldown > 0}
+                  className="w-full h-9 rounded-xl border border-slate-700/80 bg-slate-950/60 hover:bg-slate-800/80 disabled:opacity-50 text-xs font-semibold text-amber-300 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>
+                    {emailOtpSending
+                      ? 'Sending Verification Email...'
+                      : emailOtpCooldown > 0
+                        ? `Resend Email Code (${emailOtpCooldown}s)`
+                        : emailOtpToken
+                          ? 'Resend 6-Digit Code to Email'
+                          : 'Lost Authenticator Access? Send Code to Email'}
+                  </span>
+                </button>
+
+                {emailOtpToken && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmailOtpToken(null);
+                      setEmailOtpMaskedEmail(null);
+                      setTotpCode('');
+                      setErrorInfo(null);
+                    }}
+                    className="w-full text-[11px] text-slate-400 hover:text-amber-300 transition-colors"
+                  >
+                    Use Authenticator App code instead
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={reset2faChallengeState}
+                  className="w-full text-xs text-slate-400 hover:text-white transition-colors pt-1"
+                >
+                  &larr; Back to password login
+                </button>
+              </div>
             </form>
           )}
 

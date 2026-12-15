@@ -165,6 +165,18 @@ export type PlatformLoginResponse = PlatformLoginSuccess | PlatformLogin2faChall
 export interface PlatformVerify2faRequest {
   mfaToken: string;
   totpCode: string;
+  emailOtpToken?: string;
+}
+
+export interface PlatformSend2faEmailRequest {
+  mfaToken: string;
+}
+
+export interface PlatformSend2faEmailResponse {
+  sent: boolean;
+  maskedEmail: string;
+  expiresInSeconds: number;
+  emailOtpToken: string;
 }
 
 export interface PlatformSessionView {

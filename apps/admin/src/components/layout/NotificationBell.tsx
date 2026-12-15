@@ -1,4 +1,5 @@
-import { Bell, ListFilter, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, ListFilter, Loader2, X } from 'lucide-react';
 import type { InAppNotificationRecord } from '@hrm/shared-types';
 import { useAppTranslation } from '@hrm/i18n';
 import { PermissionGate } from '@hrm/portal-ui';
@@ -15,6 +16,7 @@ import {
   NOTIFICATION_TONE_DOT,
   notificationToneForEvent,
 } from '@/lib/notification-links';
+import { subscribeRealtimeNotifications } from '@/lib/realtime-notifications';
 
 export function NotificationBell({
   items,
@@ -37,9 +39,30 @@ export function NotificationBell({
   const { canView } = usePageAccess();
   const { t } = useAppTranslation();
   const canOpenNotificationsPage = canView('my-notifications');
+  const [liveToast, setLiveToast] = useState<InAppNotificationRecord | null>(null);
+
+  useEffect(() => {
+    let hideTimer: number | null = null;
+    const unsubscribe = subscribeRealtimeNotifications((incoming) => {
+      setLiveToast(incoming);
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+      }
+      hideTimer = window.setTimeout(() => {
+        setLiveToast((current) => (current?.id === incoming.id ? null : current));
+      }, 8000);
+    });
+    return () => {
+      unsubscribe();
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+      }
+    };
+  }, []);
 
   return (
-    <Dropdown
+    <>
+      <Dropdown
       width="w-80"
       onOpenChange={(open) => {
         if (open) onOpen();
@@ -155,5 +178,47 @@ export function NotificationBell({
         </>
       )}
     </Dropdown>
+
+      {liveToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="live-notification-toast"
+          className="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] rounded-2xl border border-base surface shadow-elevated p-3.5 flex items-start gap-3 animate-scale-in"
+        >
+          <span
+            className={`mt-1.5 h-2.5 w-2.5 rounded-full shrink-0 ${
+              NOTIFICATION_TONE_DOT[notificationToneForEvent(liveToast.eventType)]
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const target = liveToast;
+              setLiveToast(null);
+              onSelect(target);
+            }}
+            className="flex-1 min-w-0 text-left"
+          >
+            <div className="text-xs font-semibold text-primary leading-snug">
+              {liveToast.title}
+            </div>
+            {liveToast.body && (
+              <div className="text-[11px] text-secondary mt-0.5 line-clamp-2">
+                {liveToast.body}
+              </div>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLiveToast(null)}
+            aria-label="Dismiss notification toast"
+            className="text-muted hover:text-primary p-1 rounded-lg hover:bg-[rgb(var(--bg-hover))]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </>
   );
 }
