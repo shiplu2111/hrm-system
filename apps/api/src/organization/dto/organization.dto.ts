@@ -1,10 +1,13 @@
 import {
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -275,6 +278,75 @@ export class UpdateCompanyDto {
   @IsOptional()
   @IsString()
   numberFormat?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  legalName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  industry?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  companySize?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1800)
+  @Max(2100)
+  foundedYear?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  website?: string | null;
+}
+
+export class CreateLocationDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(160)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  address?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  timezone?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isHq?: boolean;
+}
+
+export class UpdateLocationDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(160)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  address?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  timezone?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isHq?: boolean;
 }
 
 export class UpdateTenantDto {

@@ -271,7 +271,7 @@ export function FeatureDetailTemplate({ spec, dict }: FeatureDetailTemplateProps
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {relatedSpecs.map((rel) => {
               const RelIcon = FEATURE_ICON_MAP[rel.slug] ?? Users;
-              const relComingSoon = rel.phaseStatus === 'coming_soon';
+              const relComingSoon = (rel.phaseStatus as string) === 'coming_soon';
               return (
                 <FeatureCard
                   key={rel.slug}

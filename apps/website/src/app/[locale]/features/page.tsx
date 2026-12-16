@@ -44,7 +44,7 @@ export default async function FeaturesOverviewPage({
   const allPages = Object.values(dict.features.pages);
 
   const livePages = allPages.filter((p) => p.phaseStatus === 'live');
-  const upcomingPages = allPages.filter((p) => p.phaseStatus === 'coming_soon');
+  const upcomingPages = allPages.filter((p) => (p.phaseStatus as string) === 'coming_soon');
 
   return (
     <>

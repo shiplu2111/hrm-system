@@ -1,21 +1,34 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { AuditAction, Prisma } from '@prisma/client';
+import type {
+  CompanyBranchRecord,
+  CompanyProfileRecord,
+} from '@hrm/shared-types';
+import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../database/prisma.service';
+import { buildStorageKey } from '../storage/storage-key.util';
+import { StorageService } from '../storage/storage.service';
 import { CompanyScopeService } from './company-scope.service';
 import type {
   CreateCostCentreDto,
   CreateDepartmentDto,
   CreateDesignationDto,
   CreateJobLevelDto,
+  CreateLocationDto,
   CreateNamedEntityDto,
+  UpdateCompanyDto,
   UpdateCostCentreDto,
   UpdateDepartmentDto,
   UpdateDesignationDto,
   UpdateJobLevelDto,
+  UpdateLocationDto,
   UpdateNamedEntityDto,
 } from './dto/organization.dto';
 
@@ -33,6 +46,8 @@ export class OrganizationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly companyScope: CompanyScopeService,
+    @Optional() private readonly storageService?: StorageService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   // --- Departments (hierarchical) ---
@@ -610,24 +625,457 @@ export class OrganizationService {
 
   // --- Organization / Company / Tenant Updates ---
 
-  async updateCompany(companyId: string, data: { name?: string; timezone?: string; dateFormat?: string; numberFormat?: string }) {
+  async getCompanyProfile(companyId: string): Promise<CompanyProfileRecord> {
     await this.companyScope.assertCompanyInTenant(companyId);
-    return this.prisma.unscoped.company.update({
+    const row = await this.prisma.unscoped.company.findFirst({
+      where: { id: companyId },
+      select: {
+        id: true,
+        name: true,
+        legalName: true,
+        industry: true,
+        companySize: true,
+        foundedYear: true,
+        website: true,
+        logoStorageKey: true,
+        timezone: true,
+        countryId: true,
+        financialYearStart: true,
+        updatedAt: true,
+      },
+    });
+    if (!row) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Company not found' });
+    }
+    return this.toCompanyProfile(row);
+  }
+
+  async updateCompany(
+    companyId: string,
+    data: UpdateCompanyDto,
+    user?: AuthenticatedUser,
+  ) {
+    const scope = await this.companyScope.assertCompanyInTenant(companyId);
+    const updated = await this.prisma.unscoped.company.update({
       where: { id: companyId },
       data: {
         ...(data.name?.trim() ? { name: data.name.trim() } : {}),
-        ...(data.timezone ? { timezone: data.timezone } : {}),
-        ...(data.dateFormat ? { dateFormat: data.dateFormat } : {}),
-        ...(data.numberFormat ? { numberFormat: data.numberFormat } : {}),
+        ...(data.timezone !== undefined ? { timezone: data.timezone || null } : {}),
+        ...(data.dateFormat !== undefined ? { dateFormat: data.dateFormat || null } : {}),
+        ...(data.numberFormat !== undefined ? { numberFormat: data.numberFormat || null } : {}),
+        ...(data.legalName !== undefined ? { legalName: data.legalName?.trim() || null } : {}),
+        ...(data.industry !== undefined ? { industry: data.industry?.trim() || null } : {}),
+        ...(data.companySize !== undefined ? { companySize: data.companySize?.trim() || null } : {}),
+        ...(data.foundedYear !== undefined ? { foundedYear: data.foundedYear } : {}),
+        ...(data.website !== undefined ? { website: data.website?.trim() || null } : {}),
       },
       select: {
         id: true,
         name: true,
+        legalName: true,
+        industry: true,
+        companySize: true,
+        foundedYear: true,
+        website: true,
+        logoStorageKey: true,
         timezone: true,
         dateFormat: true,
         numberFormat: true,
+        countryId: true,
+        financialYearStart: true,
+        updatedAt: true,
       },
     });
+
+    if (user && this.auditService) {
+      await this.auditService.log({
+        tenantId: scope.tenantId,
+        userId: user.id,
+        action: AuditAction.update,
+        module: 'company_profile',
+        recordId: companyId,
+        newValue: {
+          name: updated.name,
+          legalName: updated.legalName,
+          industry: updated.industry,
+          companySize: updated.companySize,
+          foundedYear: updated.foundedYear,
+          website: updated.website,
+        },
+      });
+    }
+
+    return {
+      ...this.toCompanyProfile(updated),
+      dateFormat: updated.dateFormat,
+      numberFormat: updated.numberFormat,
+    };
+  }
+
+  async uploadCompanyLogo(
+    companyId: string,
+    file: { buffer: Buffer; mimetype: string; originalname: string; size: number } | undefined,
+    user: AuthenticatedUser,
+  ): Promise<CompanyProfileRecord> {
+    if (!file || !file.buffer?.length) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Logo file is required',
+      });
+    }
+    if (file.size > 1024 * 1024) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Logo file must be 1MB or smaller',
+      });
+    }
+    const detected = this.detectAllowedLogoFormat(file.buffer);
+    if (!detected) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Logo must be a valid PNG, JPEG, or WebP image',
+      });
+    }
+    if (!this.storageService) {
+      throw new BadRequestException({
+        code: 'STORAGE_UNAVAILABLE',
+        message: 'File storage service is not configured',
+      });
+    }
+
+    const scope = await this.companyScope.assertCompanyInTenant(companyId);
+    const existing = await this.prisma.unscoped.company.findFirst({
+      where: { id: companyId },
+      select: { logoStorageKey: true },
+    });
+
+    const key = buildStorageKey(
+      scope.tenantId,
+      'company-logos',
+      companyId,
+      `logo.${detected.ext}`,
+    );
+
+    await this.storageService.upload(
+      key,
+      file.buffer,
+      {
+        contentType: detected.mimeType,
+        size: file.buffer.byteLength,
+        originalName: file.originalname || `logo.${detected.ext}`,
+      },
+      scope.tenantId,
+    );
+
+    const updated = await this.prisma.unscoped.company.update({
+      where: { id: companyId },
+      data: { logoStorageKey: key },
+      select: {
+        id: true,
+        name: true,
+        legalName: true,
+        industry: true,
+        companySize: true,
+        foundedYear: true,
+        website: true,
+        logoStorageKey: true,
+        timezone: true,
+        countryId: true,
+        financialYearStart: true,
+        updatedAt: true,
+      },
+    });
+
+    if (existing?.logoStorageKey && existing.logoStorageKey !== key) {
+      await this.storageService.delete(existing.logoStorageKey).catch(() => undefined);
+    }
+
+    if (this.auditService) {
+      await this.auditService.log({
+        tenantId: scope.tenantId,
+        userId: user.id,
+        action: AuditAction.update,
+        module: 'company_profile',
+        recordId: companyId,
+        newValue: { logoUpdated: true, mimeType: detected.mimeType },
+      });
+    }
+
+    return this.toCompanyProfile(updated);
+  }
+
+  async readCompanyLogo(companyId: string): Promise<{ buffer: Buffer; mimeType: string }> {
+    await this.companyScope.assertCompanyInTenant(companyId);
+    const row = await this.prisma.unscoped.company.findFirst({
+      where: { id: companyId },
+      select: { logoStorageKey: true },
+    });
+    if (!row?.logoStorageKey || !this.storageService) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Company logo not found' });
+    }
+    const exists = await this.storageService.exists(row.logoStorageKey);
+    if (!exists) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Company logo not found' });
+    }
+    const { buffer, meta } = await this.storageService.read(row.logoStorageKey);
+    return {
+      buffer,
+      mimeType: meta.contentType || 'image/png',
+    };
+  }
+
+  // --- Company Branches / Locations CRUD ---
+
+  async listLocations(companyId: string): Promise<CompanyBranchRecord[]> {
+    await this.companyScope.assertCompanyInTenant(companyId);
+    const rows = await this.prisma.unscoped.location.findMany({
+      where: { companyId },
+      orderBy: [{ isHq: 'desc' }, { name: 'asc' }],
+      include: {
+        _count: {
+          select: {
+            employees: { where: { deletedAt: null } },
+          },
+        },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      companyId: row.companyId,
+      name: row.name,
+      address: row.address ?? null,
+      timezone: row.timezone ?? null,
+      isHq: row.isHq,
+      employeeCount: row._count.employees,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  async createLocation(
+    companyId: string,
+    dto: CreateLocationDto,
+    user?: AuthenticatedUser,
+  ): Promise<CompanyBranchRecord> {
+    const scope = await this.companyScope.assertCompanyInTenant(companyId);
+    const name = dto.name.trim();
+    if (!name) {
+      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'Branch name is required' });
+    }
+
+    const created = await this.prisma.unscoped.$transaction(async (tx) => {
+      if (dto.isHq) {
+        await tx.location.updateMany({
+          where: { companyId, isHq: true },
+          data: { isHq: false },
+        });
+      }
+      return tx.location.create({
+        data: {
+          companyId,
+          name,
+          address: dto.address?.trim() || null,
+          timezone: dto.timezone?.trim() || null,
+          isHq: Boolean(dto.isHq),
+        },
+        include: {
+          _count: {
+            select: {
+              employees: { where: { deletedAt: null } },
+            },
+          },
+        },
+      });
+    });
+
+    if (user && this.auditService) {
+      await this.auditService.log({
+        tenantId: scope.tenantId,
+        userId: user.id,
+        action: AuditAction.create,
+        module: 'company_branch',
+        recordId: created.id,
+        newValue: { name: created.name, address: created.address, isHq: created.isHq },
+      });
+    }
+
+    return {
+      id: created.id,
+      companyId: created.companyId,
+      name: created.name,
+      address: created.address ?? null,
+      timezone: created.timezone ?? null,
+      isHq: created.isHq,
+      employeeCount: created._count.employees,
+      createdAt: created.createdAt.toISOString(),
+      updatedAt: created.updatedAt.toISOString(),
+    };
+  }
+
+  async updateLocation(
+    companyId: string,
+    locationId: string,
+    dto: UpdateLocationDto,
+    user?: AuthenticatedUser,
+  ): Promise<CompanyBranchRecord> {
+    const scope = await this.companyScope.assertCompanyInTenant(companyId);
+    const existing = await this.prisma.unscoped.location.findFirst({
+      where: { id: locationId, companyId },
+    });
+    if (!existing) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Branch not found' });
+    }
+
+    const updated = await this.prisma.unscoped.$transaction(async (tx) => {
+      if (dto.isHq === true) {
+        await tx.location.updateMany({
+          where: { companyId, isHq: true, id: { not: locationId } },
+          data: { isHq: false },
+        });
+      }
+      return tx.location.update({
+        where: { id: locationId },
+        data: {
+          ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+          ...(dto.address !== undefined ? { address: dto.address?.trim() || null } : {}),
+          ...(dto.timezone !== undefined ? { timezone: dto.timezone?.trim() || null } : {}),
+          ...(dto.isHq !== undefined ? { isHq: dto.isHq } : {}),
+        },
+        include: {
+          _count: {
+            select: {
+              employees: { where: { deletedAt: null } },
+            },
+          },
+        },
+      });
+    });
+
+    if (user && this.auditService) {
+      await this.auditService.log({
+        tenantId: scope.tenantId,
+        userId: user.id,
+        action: AuditAction.update,
+        module: 'company_branch',
+        recordId: updated.id,
+        oldValue: { name: existing.name, address: existing.address, isHq: existing.isHq },
+        newValue: { name: updated.name, address: updated.address, isHq: updated.isHq },
+      });
+    }
+
+    return {
+      id: updated.id,
+      companyId: updated.companyId,
+      name: updated.name,
+      address: updated.address ?? null,
+      timezone: updated.timezone ?? null,
+      isHq: updated.isHq,
+      employeeCount: updated._count.employees,
+      createdAt: updated.createdAt.toISOString(),
+      updatedAt: updated.updatedAt.toISOString(),
+    };
+  }
+
+  async deleteLocation(
+    companyId: string,
+    locationId: string,
+    user?: AuthenticatedUser,
+  ): Promise<void> {
+    const scope = await this.companyScope.assertCompanyInTenant(companyId);
+    const existing = await this.prisma.unscoped.location.findFirst({
+      where: { id: locationId, companyId },
+      include: {
+        _count: {
+          select: {
+            employees: { where: { deletedAt: null } },
+          },
+        },
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Branch not found' });
+    }
+    if (existing.isHq) {
+      throw new ConflictException({
+        code: 'CONFLICT',
+        message: 'Headquarters branch cannot be deleted directly. Assign another branch as HQ first.',
+      });
+    }
+    if (existing._count.employees > 0) {
+      throw new ConflictException({
+        code: 'CONFLICT',
+        message: 'Cannot delete branch while active employees are assigned to it.',
+      });
+    }
+
+    await this.deleteOrConflict(
+      () => this.prisma.unscoped.location.delete({ where: { id: locationId } }),
+      'Branch is still referenced by attendance, roster, or recruitment records',
+    );
+
+    if (user && this.auditService) {
+      await this.auditService.log({
+        tenantId: scope.tenantId,
+        userId: user.id,
+        action: AuditAction.delete,
+        module: 'company_branch',
+        recordId: locationId,
+        oldValue: { name: existing.name, address: existing.address },
+      });
+    }
+  }
+
+  private toCompanyProfile(row: {
+    id: string;
+    name: string;
+    legalName: string | null;
+    industry: string | null;
+    companySize: string | null;
+    foundedYear: number | null;
+    website: string | null;
+    logoStorageKey: string | null;
+    timezone: string | null;
+    countryId: string;
+    financialYearStart: number;
+    updatedAt: Date;
+  }): CompanyProfileRecord {
+    return {
+      id: row.id,
+      name: row.name,
+      legalName: row.legalName ?? null,
+      industry: row.industry ?? null,
+      companySize: row.companySize ?? null,
+      foundedYear: row.foundedYear ?? null,
+      website: row.website ?? null,
+      hasLogo: Boolean(row.logoStorageKey),
+      logoVersion: row.logoStorageKey ? row.updatedAt.toISOString() : null,
+      timezone: row.timezone ?? null,
+      countryId: row.countryId,
+      financialYearStart: row.financialYearStart,
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  private detectAllowedLogoFormat(
+    buf: Buffer,
+  ): { ext: 'png' | 'jpg' | 'webp'; mimeType: string } | null {
+    if (buf.length < 12) return null;
+    // PNG: 89 50 4E 47
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+      return { ext: 'png', mimeType: 'image/png' };
+    }
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      return { ext: 'jpg', mimeType: 'image/jpeg' };
+    }
+    // WebP: RIFF....WEBP
+    if (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return { ext: 'webp', mimeType: 'image/webp' };
+    }
+    return null;
   }
 
   async updateCurrentTenant(tenantId: string, data: { name?: string }) {

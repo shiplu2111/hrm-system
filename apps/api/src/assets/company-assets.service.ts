@@ -7,6 +7,7 @@ import {
   Optional,
   forwardRef,
 } from '@nestjs/common';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import {
   AssetAssignmentStatus,
   AssetStatus,
@@ -166,7 +167,9 @@ export class CompanyAssetsService {
             : null,
           purchaseValue:
             dto.purchaseValue != null ? new Prisma.Decimal(dto.purchaseValue) : null,
-          currency: dto.currency?.trim().toUpperCase() || 'AUD',
+          currency:
+            dto.currency?.trim().toUpperCase() ||
+            (await resolveCompanyOrPlatformCurrency(this.prisma, companyId)),
           notes: dto.notes?.trim() || null,
           status: AssetStatus.available,
         },

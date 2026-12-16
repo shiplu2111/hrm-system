@@ -249,6 +249,8 @@ export interface PlatformTenantSummary {
   isSandbox?: boolean;
   sandboxTemplate?: string | null;
   sandboxExpiresAt?: string | null;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
   lastResetAt?: string | null;
   demoLeadName?: string | null;
   demoLeadEmail?: string | null;

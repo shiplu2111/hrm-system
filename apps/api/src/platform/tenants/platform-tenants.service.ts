@@ -62,6 +62,19 @@ export class PlatformTenantsService {
           },
           take: 1,
         },
+        users: {
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+          select: {
+            email: true,
+            employee: {
+              select: {
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+        },
         _count: {
           select: {
             companies: true,
@@ -81,6 +94,18 @@ export class PlatformTenantsService {
       };
 
       const primaryCompany = t.companies?.[0];
+      const primaryUser = (
+        t as typeof t & {
+          users?: Array<{
+            email: string;
+            employee?: { firstName: string; lastName: string } | null;
+          }>;
+        }
+      ).users?.[0];
+      const ownerName = primaryUser?.employee
+        ? `${primaryUser.employee.firstName} ${primaryUser.employee.lastName}`.trim()
+        : (t.demoLeadName ?? null);
+      const ownerEmail = primaryUser?.email ?? t.demoLeadEmail ?? null;
       const countryName = primaryCompany?.country?.name ?? meta.country ?? 'Global';
       const countryCode = primaryCompany?.country?.isoCode ?? 'GLB';
       const lastActivity = t.updatedAt
@@ -116,6 +141,8 @@ export class PlatformTenantsService {
         lastResetAt: t.lastResetAt ? t.lastResetAt.toISOString() : null,
         demoLeadName: t.demoLeadName,
         demoLeadEmail: t.demoLeadEmail,
+        ownerName,
+        ownerEmail,
         suspensionMode: t.suspensionMode,
         suspensionReason: t.suspensionReason,
         suspendedAt: t.suspendedAt ? t.suspendedAt.toISOString() : null,

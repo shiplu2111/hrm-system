@@ -58,6 +58,7 @@ export * from './branding';
 export * from './compliance-calendar';
 export * from './platform-templates';
 export * from './platform-staff';
+export * from './platform-isolation';
 export * from './signup';
 export * from './leads';
 export * from './platform-exchange-rates';

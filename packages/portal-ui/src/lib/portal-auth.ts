@@ -419,6 +419,48 @@ export async function portalChangePassword(
   return data.user;
 }
 
+export async function getPortalSsoStatus(
+  tenantSubdomain?: string,
+): Promise<{ enabled: boolean; protocol?: 'oidc' | 'saml'; providerName?: string }> {
+  const qs = tenantSubdomain
+    ? `?tenantSubdomain=${encodeURIComponent(tenantSubdomain)}`
+    : '';
+  const response = await fetch(`${API_BASE}/auth/sso/status${qs}`, {
+    credentials: 'include',
+  });
+  if (!response.ok) return { enabled: false };
+  const payload = (await response.json().catch(() => ({}))) as ApiEnvelope<{
+    enabled: boolean;
+    protocol?: 'oidc' | 'saml';
+    providerName?: string;
+  }>;
+  return payload.data ?? { enabled: false };
+}
+
+export async function beginPortalSso(input: {
+  tenantSubdomain?: string;
+  redirectUri?: string;
+}): Promise<{ authorizeUrl: string; protocol: 'oidc' | 'saml' }> {
+  const params = new URLSearchParams();
+  if (input.tenantSubdomain) params.set('tenantSubdomain', input.tenantSubdomain);
+  if (input.redirectUri) params.set('redirectUri', input.redirectUri);
+  const response = await fetch(`${API_BASE}/auth/sso/authorize?${params.toString()}`, {
+    credentials: 'include',
+  });
+  const payload = (await response.json().catch(() => ({}))) as
+    | ApiEnvelope<{ authorizeUrl: string; protocol: 'oidc' | 'saml' }>
+    | ApiErrorBody;
+  if (!response.ok) {
+    const errBody = payload as ApiErrorBody;
+    throw new ApiError(
+      errBody.error?.message ?? 'Failed to start SSO sign-in',
+      response.status,
+      errBody.error?.code,
+    );
+  }
+  return (payload as ApiEnvelope<{ authorizeUrl: string; protocol: 'oidc' | 'saml' }>).data;
+}
+
 export async function forgotPortalPassword(
   input: ForgotPasswordRequest,
 ): Promise<ForgotPasswordResponse> {

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { listCountries, listStates } from '@/lib/platform-countries-api';
+import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 import { ComplianceCalendarEditor } from '@/components/compliance-calendar/ComplianceCalendarEditor';
 
 const ISO_FLAGS: Record<string, string> = {
@@ -40,12 +41,17 @@ export function ComplianceCalendarPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await listCountries();
+      const [data, defaults] = await Promise.all([
+        listCountries(),
+        getPlatformRegionalDefaults().catch(() => null),
+      ]);
       setCountries(data);
       if (data.length > 0 && !selectedCountryId) {
-        // Prefer Australia if available or default to first country
-        const au = data.find((c) => c.isoCode.toUpperCase() === 'AUS' || c.isoCode.toUpperCase() === 'AU');
-        setSelectedCountryId(au ? au.id : data[0].id);
+        const preferredIso = defaults?.defaultCountryIso?.toUpperCase();
+        const preferred = preferredIso
+          ? data.find((c) => c.isoCode.toUpperCase() === preferredIso)
+          : undefined;
+        setSelectedCountryId(preferred ? preferred.id : data[0].id);
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to load countries');

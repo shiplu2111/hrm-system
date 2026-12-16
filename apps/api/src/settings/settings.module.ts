@@ -9,6 +9,8 @@ import { SmtpSettingsController } from './smtp-settings.controller';
 import { SmtpSettingsService } from './smtp-settings.service';
 import { BrandingService } from './branding.service';
 import { BrandingController } from './branding.controller';
+import { TenantHubSettingsController } from './tenant-hub-settings.controller';
+import { TenantHubSettingsService } from './tenant-hub-settings.service';
 
 @Module({
   imports: [
@@ -17,8 +19,22 @@ import { BrandingController } from './branding.controller';
     AuditModule,
     CustomDomainsModule,
   ],
-  controllers: [SmtpSettingsController, BrandingController],
-  providers: [SmtpSettingsService, MailService, BrandingService],
-  exports: [SmtpSettingsService, MailService, BrandingService],
+  controllers: [
+    SmtpSettingsController,
+    BrandingController,
+    TenantHubSettingsController,
+  ],
+  providers: [
+    SmtpSettingsService,
+    MailService,
+    BrandingService,
+    TenantHubSettingsService,
+  ],
+  exports: [
+    SmtpSettingsService,
+    MailService,
+    BrandingService,
+    TenantHubSettingsService,
+  ],
 })
 export class SettingsModule {}

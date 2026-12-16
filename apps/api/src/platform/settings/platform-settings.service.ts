@@ -14,6 +14,7 @@ import type {
   PlatformBillingSettings,
   PlatformEmailSettings,
   PlatformPushSettings,
+  PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
   PlatformStorageDriverKind,
   PlatformStorageSettings,
@@ -27,6 +28,7 @@ import type {
   UpdatePlatformBillingSettingsInput,
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
+  UpdatePlatformRegionalDefaultsInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
 } from '@hrm/shared-types';
@@ -106,12 +108,13 @@ export class PlatformSettingsService {
   // ==========================================================================
 
   async getAllSettings(): Promise<PlatformAllSettingsView> {
-    const [email, sms, push, storage, billing] = await Promise.all([
+    const [email, sms, push, storage, billing, regionalDefaults] = await Promise.all([
       this.getEmailSettings(),
       this.getSmsSettings(),
       this.getPushSettings(),
       this.getStorageSettings(),
       this.getBillingSettings(),
+      this.getRegionalDefaults(),
     ]);
 
     return {
@@ -120,6 +123,7 @@ export class PlatformSettingsService {
       push,
       storage,
       billing,
+      regionalDefaults,
     };
   }
 
@@ -1010,6 +1014,91 @@ export class PlatformSettingsService {
       accountSid: config.accountSid,
       authToken: config.authTokenEnc ? '[encrypted_secret]' : null,
       fromNumber: config.fromNumber,
+    };
+  }
+
+  // ==========================================================================
+  // 6. Regional & Localization Defaults
+  // ==========================================================================
+
+  async getRegionalDefaults(): Promise<PlatformRegionalDefaultsSettings> {
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.country_config,
+          key: 'regional_defaults',
+        },
+      },
+    });
+
+    const val = (row?.value ?? {}) as Record<string, unknown>;
+    return {
+      defaultCountryIso:
+        typeof val.defaultCountryIso === 'string' && val.defaultCountryIso.trim()
+          ? val.defaultCountryIso.trim().toUpperCase()
+          : 'AUS',
+      defaultCurrencyCode:
+        typeof val.defaultCurrencyCode === 'string' && val.defaultCurrencyCode.trim()
+          ? val.defaultCurrencyCode.trim().toUpperCase()
+          : 'AUD',
+      defaultLanguage:
+        typeof val.defaultLanguage === 'string' && val.defaultLanguage.trim()
+          ? val.defaultLanguage.trim().toLowerCase()
+          : 'en',
+      updatedAt: row?.updatedAt?.toISOString() ?? null,
+    };
+  }
+
+  async updateRegionalDefaults(
+    input: UpdatePlatformRegionalDefaultsInput,
+    staffId: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<PlatformRegionalDefaultsSettings> {
+    const previous = await this.getRegionalDefaults();
+    const payload = {
+      defaultCountryIso: input.defaultCountryIso.trim().toUpperCase(),
+      defaultCurrencyCode: input.defaultCurrencyCode.trim().toUpperCase(),
+      defaultLanguage: input.defaultLanguage.trim().toLowerCase(),
+    };
+
+    const saved = await this.prisma.unscoped.platformSetting.upsert({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.country_config,
+          key: 'regional_defaults',
+        },
+      },
+      create: {
+        category: PlatformSettingCategory.country_config,
+        key: 'regional_defaults',
+        value: payload as any,
+        updatedBy: staffId,
+      },
+      update: {
+        value: payload as any,
+        updatedBy: staffId,
+      },
+    });
+
+    await this.auditService.log({
+      userId: staffId,
+      action: 'platform_setting.update',
+      module: 'platform_settings',
+      recordId: 'regional_defaults',
+      reason: 'Updated platform default country, currency, and language',
+      oldValue: {
+        defaultCountryIso: previous.defaultCountryIso,
+        defaultCurrencyCode: previous.defaultCurrencyCode,
+        defaultLanguage: previous.defaultLanguage,
+      },
+      newValue: payload,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    return {
+      ...payload,
+      updatedAt: saved.updatedAt.toISOString(),
     };
   }
 

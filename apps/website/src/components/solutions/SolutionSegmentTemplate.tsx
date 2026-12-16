@@ -137,7 +137,7 @@ export function SolutionSegmentTemplate({ spec, dict }: SolutionSegmentTemplateP
                 icon={<Icon className="w-5 h-5" aria-hidden="true" />}
                 title={cap.title}
                 description={cap.description}
-                badge={{ label: cap.moduleRefs, tone: 'secondary' }}
+                badge={cap.moduleRefs ? { label: cap.moduleRefs, tone: 'secondary' } : undefined}
                 bullets={cap.bullets}
               />
             ))}
@@ -158,7 +158,7 @@ export function SolutionSegmentTemplate({ spec, dict }: SolutionSegmentTemplateP
             {spec.relatedFeatures.map((rel) => {
               const featSpec = dict.features.pages[rel.slug];
               const FeatIcon = FEATURE_ICON_MAP[rel.slug];
-              const isComingSoon = featSpec.phaseStatus === 'coming_soon';
+              const isComingSoon = (featSpec.phaseStatus as string) === 'coming_soon';
 
               return (
                 <FeatureCard

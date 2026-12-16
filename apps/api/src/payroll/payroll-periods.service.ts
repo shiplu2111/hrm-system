@@ -40,16 +40,17 @@ export class PayrollPeriodsService {
         companyId,
         ...(query.status ? { status: query.status } : {}),
       },
+      include: { paySchedule: { select: { name: true } } },
       orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
     });
     const summaries = await this.summaries(rows.map((row) => row.id));
-    return rows.map((row) => this.toRecord(row, summaries.get(row.id)));
+    return rows.map((row) => this.toRecord(row, summaries.get(row.id), row.paySchedule?.name ?? null));
   }
 
   async get(companyId: string, periodId: string): Promise<PayrollPeriodRecord> {
     const row = await this.findOrThrow(companyId, periodId);
     const summaries = await this.summaries([row.id]);
-    return this.toRecord(row, summaries.get(row.id));
+    return this.toRecord(row, summaries.get(row.id), row.paySchedule?.name ?? null);
   }
 
   async create(
@@ -61,17 +62,32 @@ export class PayrollPeriodsService {
     const startDate = parseDateOnly(dto.startDate, 'startDate');
     const endDate = parseDateOnly(dto.endDate, 'endDate');
     const paymentDate = parseDateOnly(dto.paymentDate, 'paymentDate');
+    const cutOffDate = dto.cutOffDate ? parseDateOnly(dto.cutOffDate, 'cutOffDate') : null;
     this.assertDates(startDate, endDate, paymentDate);
+
+    if (dto.payScheduleId) {
+      const schedule = await this.prisma.unscoped.paySchedule.findFirst({
+        where: { id: dto.payScheduleId, tenantId: company.tenantId, companyId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!schedule) {
+        throw new NotFoundException({ code: 'NOT_FOUND', message: 'Pay schedule not found' });
+      }
+    }
 
     const row = await this.prisma.unscoped.$transaction(async (tx) => {
       const created = await tx.payrollPeriod.create({
         data: {
           companyId,
+          payScheduleId: dto.payScheduleId ?? null,
+          name: dto.name?.trim() || null,
           startDate,
           endDate,
+          cutOffDate,
           paymentDate,
           status: PayrollPeriodStatus.draft,
         },
+        include: { paySchedule: { select: { name: true } } },
       });
       await this.auditService.log(
         {
@@ -87,7 +103,7 @@ export class PayrollPeriodsService {
       return created;
     });
 
-    return this.toRecord(row, summarizePeriodRuns([]));
+    return this.toRecord(row, summarizePeriodRuns([]), row.paySchedule?.name ?? null);
   }
 
   async update(
@@ -115,6 +131,12 @@ export class PayrollPeriodsService {
     const paymentDate = dto.paymentDate
       ? parseDateOnly(dto.paymentDate, 'paymentDate')
       : existing.paymentDate;
+    const cutOffDate =
+      dto.cutOffDate === undefined
+        ? existing.cutOffDate
+        : dto.cutOffDate === null
+          ? null
+          : parseDateOnly(dto.cutOffDate, 'cutOffDate');
     this.assertDates(startDate, endDate, paymentDate);
 
     const datesChanged =
@@ -141,10 +163,14 @@ export class PayrollPeriodsService {
       const updated = await tx.payrollPeriod.update({
         where: { id: periodId },
         data: {
+          ...(dto.payScheduleId !== undefined ? { payScheduleId: dto.payScheduleId } : {}),
+          ...(dto.name !== undefined ? { name: dto.name ? dto.name.trim() : null } : {}),
           ...(dto.startDate !== undefined ? { startDate } : {}),
           ...(dto.endDate !== undefined ? { endDate } : {}),
+          ...(dto.cutOffDate !== undefined ? { cutOffDate } : {}),
           ...(dto.paymentDate !== undefined ? { paymentDate } : {}),
         },
+        include: { paySchedule: { select: { name: true } } },
       });
       await this.auditService.log(
         {
@@ -162,7 +188,7 @@ export class PayrollPeriodsService {
     });
 
     const summaries = await this.summaries([row.id]);
-    return this.toRecord(row, summaries.get(row.id));
+    return this.toRecord(row, summaries.get(row.id), row.paySchedule?.name ?? null);
   }
 
   private assertDates(startDate: Date, endDate: Date, paymentDate: Date): void {
@@ -221,6 +247,7 @@ export class PayrollPeriodsService {
     await this.companyScope.assertCompanyInTenant(companyId);
     const row = await this.prisma.unscoped.payrollPeriod.findFirst({
       where: { id: periodId, companyId },
+      include: { paySchedule: { select: { name: true } } },
     });
     if (!row) {
       throw new NotFoundException({
@@ -231,12 +258,20 @@ export class PayrollPeriodsService {
     return row;
   }
 
-  private toRecord(row: PayrollPeriod, summary?: PayrollPeriodSummary): PayrollPeriodRecord {
+  private toRecord(
+    row: PayrollPeriod,
+    summary?: PayrollPeriodSummary,
+    payScheduleName?: string | null,
+  ): PayrollPeriodRecord {
     return {
       id: row.id,
       companyId: row.companyId,
+      payScheduleId: row.payScheduleId ?? null,
+      payScheduleName: payScheduleName ?? null,
+      name: row.name ?? null,
       startDate: formatDateOnly(row.startDate),
       endDate: formatDateOnly(row.endDate),
+      cutOffDate: row.cutOffDate ? formatDateOnly(row.cutOffDate) : null,
       paymentDate: formatDateOnly(row.paymentDate),
       status: row.status,
       ...(summary ? { summary } : {}),

@@ -32,7 +32,10 @@ export interface AccountingGlProvider {
   /** Invalidates the grant at the provider so a disconnected app can't keep posting. */
   revokeRefreshToken(refreshToken: string): Promise<void>;
 
-  listOrganizations(accessToken: string): Promise<AccountingOrgConnection[]>;
+  listOrganizations(
+    accessToken: string,
+    externalTenantIdHint?: string,
+  ): Promise<AccountingOrgConnection[]>;
 
   pushManualJournal(input: {
     accessToken: string;

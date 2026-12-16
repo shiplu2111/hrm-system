@@ -84,7 +84,7 @@ export const featuresBn: DeepPartial<typeof featuresEn> = {
       headline: 'প্রার্থী ট্র্যাকিং ও ডিজিটাল প্রি-বোর্ডিং চেকলিস্ট',
       summary:
         'চাকরির আবেদন ব্যবস্থাপনা, সাক্ষাৎকারের ধাপ এবং নতুন কর্মচারী যোগদানের চেকলিস্ট এক জায়গায়।',
-      phaseBadge: 'শীঘ্রই আসছে · ফেজ ২',
+      phaseBadge: 'লাইভ',
     },
     workflows: {
       title: 'ওয়ার্কফ্লো ও অনুমোদন অটোমেশন',
@@ -92,7 +92,7 @@ export const featuresBn: DeepPartial<typeof featuresEn> = {
       headline: 'কাস্টম বহু-ধাপের অনুমোদন ও শর্তসাপেক্ষ পেরোল নিয়ম নির্মাতা',
       summary:
         'ছুটি, ওভারটাইম এবং বেতন অনুমোদনের জন্য শর্তসাপেক্ষ রাউটিং ও ভিজ্যুয়াল ফর্মুলা নির্মাতা।',
-      phaseBadge: 'শীঘ্রই আসছে · ফেজ ২',
+      phaseBadge: 'লাইভ',
     },
   },
 };

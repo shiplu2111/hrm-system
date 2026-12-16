@@ -5,6 +5,8 @@ import { SettingsModule } from '../settings/settings.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
+import { SsoController } from './sso.controller';
+import { SsoService } from './sso.service';
 
 @Module({
   imports: [
@@ -12,8 +14,8 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.register({}),
     forwardRef(() => SettingsModule),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService, JwtModule],
+  controllers: [AuthController, SsoController],
+  providers: [AuthService, SsoService, JwtStrategy],
+  exports: [AuthService, SsoService, JwtModule],
 })
 export class AuthModule {}

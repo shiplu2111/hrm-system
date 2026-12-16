@@ -42,10 +42,15 @@ export function formatContractorDate(value: string): string {
   });
 }
 
-export function formatContractorMoney(amount: string | number, currency = 'AUD'): string {
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
+
+export function formatContractorMoney(
+  amount: string | number,
+  currency = getDefaultCurrencyCode(),
+): string {
   const numeric = typeof amount === 'number' ? amount : Number(amount);
   if (Number.isNaN(numeric)) return `${currency} ${amount}`;
-  return new Intl.NumberFormat('en-AU', {
+  return new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency,
     maximumFractionDigits: 2,

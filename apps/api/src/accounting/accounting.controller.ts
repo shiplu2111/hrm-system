@@ -17,6 +17,7 @@ import { RequirePermission } from '../rbac/require-permission.decorator';
 import { AccountingConnectionService } from './accounting-connection.service';
 import { AccountingService } from './accounting.service';
 import { ContractorAccountingService } from './contractor-accounting.service';
+import { buildTallyVoucherXml } from './providers/tally-gl.provider';
 import {
   BulkUpsertGlContractorMappingsDto,
   BulkUpsertGlPayrollMappingsDto,
@@ -299,6 +300,76 @@ export class AccountingController {
   ) {
     return {
       data: await this.connectionService.disconnect(companyId, 'xero', user),
+    };
+  }
+
+  @Post('companies/:companyId/accounting/quickbooks/connect')
+  @RequirePermission('payroll', 'edit')
+  async beginQuickBooksConnect(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.connectionService.beginQuickBooksConnect(companyId, user),
+    };
+  }
+
+  @Delete('companies/:companyId/accounting/quickbooks/disconnect')
+  @RequirePermission('payroll', 'edit')
+  async disconnectQuickBooks(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.connectionService.disconnect(companyId, 'quickbooks', user),
+    };
+  }
+
+  @Post('companies/:companyId/accounting/tally/connect')
+  @RequirePermission('payroll', 'edit')
+  async connectTally(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() body: { companyName: string; serverUrl?: string },
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.connectionService.connectTally(companyId, body, user),
+    };
+  }
+
+  @Delete('companies/:companyId/accounting/tally/disconnect')
+  @RequirePermission('payroll', 'edit')
+  async disconnectTally(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.connectionService.disconnect(companyId, 'tally', user),
+    };
+  }
+
+  @Get('companies/:companyId/payroll-periods/:periodId/tally-xml')
+  @RequirePermission('payroll', 'view')
+  async exportTallyXml(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('periodId', ParseUUIDPipe) periodId: string,
+  ) {
+    const preview = await this.accountingService.previewJournalForPeriod(
+      companyId,
+      periodId,
+    );
+    const tallyConn = await this.connectionService.getConnection(companyId, 'tally');
+    const companyName = tallyConn?.externalOrgName || 'Default Company';
+    const referenceNumber = `HRM-PR-${periodId.slice(0, 8).toUpperCase()}`;
+    return {
+      data: {
+        filename: `tally-journal-${periodId.slice(0, 8)}.xml`,
+        xml: buildTallyVoucherXml({
+          companyName,
+          journal: preview,
+          referenceNumber,
+        }),
+      },
     };
   }
 

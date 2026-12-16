@@ -354,7 +354,7 @@ export default async function HomePage({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {dict.home.modules.groups.map((mod) => {
               const IconComponent = MODULE_ICONS[mod.id as keyof typeof MODULE_ICONS] || BarChart3;
-              const isComingSoon = mod.status === 'coming_soon';
+              const isComingSoon = (mod.status as string) === 'coming_soon';
               return (
                 <FeatureCard
                   key={mod.id}
@@ -363,8 +363,10 @@ export default async function HomePage({
                   description={mod.description}
                   badge={
                     isComingSoon && 'badge' in mod
-                      ? { label: mod.badge, tone: 'warning' }
-                      : { label: mod.refs, tone: 'secondary' }
+                      ? { label: String(mod.badge), tone: 'warning' }
+                      : mod.refs
+                        ? { label: mod.refs, tone: 'secondary' }
+                        : undefined
                   }
                 />
               );
@@ -390,9 +392,11 @@ export default async function HomePage({
                     <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-600 text-white font-mono text-sm font-bold">
                       {step.number}
                     </span>
-                    <span className="text-2xs font-mono font-medium text-[rgb(var(--text-muted))]">
-                      {step.refs}
-                    </span>
+                    {step.refs ? (
+                      <span className="text-2xs font-mono font-medium text-[rgb(var(--text-muted))]">
+                        {step.refs}
+                      </span>
+                    ) : null}
                   </div>
                   <h3 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2.5">
                     {step.title}

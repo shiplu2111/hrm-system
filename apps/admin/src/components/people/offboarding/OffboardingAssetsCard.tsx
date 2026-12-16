@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ExternalLink, Package, Undo2 } from 'lucide-react';
 import {
@@ -34,7 +35,7 @@ export function OffboardingAssetsCard({
   const returned = assets.filter((asset) => asset.status === 'returned');
   const active = offboarding.status !== 'cancelled';
   const outstandingValue = outstanding.reduce((sum, a) => sum + Number(a.purchaseValue ?? 0), 0);
-  const currency = outstanding.find((a) => a.purchaseValue)?.currency ?? 'AUD';
+  const currency = outstanding.find((a) => a.purchaseValue)?.currency ?? getDefaultCurrencyCode();
 
   const [returning, setReturning] = useState<OffboardingAssetRecord | null>(null);
 

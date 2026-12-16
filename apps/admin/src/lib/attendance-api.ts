@@ -1,9 +1,17 @@
 import type {
   AttendanceCaptureInput,
+  AttendanceCapturePolicyRecord,
   AttendanceCorrectionStatus,
   AttendanceDayRecord,
+  AttendanceDeviceRecord,
+  AttendanceDevicesListResponse,
+  AttendanceDeviceStatus,
+  AttendanceDeviceType,
   AttendancePhase,
   CompanyAttendanceCorrectionItem,
+  CreateAttendanceDeviceRequest,
+  UpdateAttendanceCapturePolicyRequest,
+  UpdateAttendanceDeviceRequest,
 } from '@hrm/shared-types';
 import { tenantApiRequest } from './tenant-api-client';
 
@@ -224,5 +232,112 @@ export function rejectAttendanceCorrection(
   return tenantApiRequest<CompanyAttendanceCorrectionItem>(
     `/attendance/corrections/${correctionId}/reject`,
     { method: 'POST', body: JSON.stringify(comment ? { comment } : {}) },
+  );
+}
+
+export function listAttendanceDevices(
+  companyId: string,
+  params?: {
+    deviceType?: AttendanceDeviceType;
+    status?: AttendanceDeviceStatus;
+    search?: string;
+  },
+): Promise<AttendanceDevicesListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.deviceType) qs.set('deviceType', params.deviceType);
+  if (params?.status) qs.set('status', params.status);
+  if (params?.search?.trim()) qs.set('search', params.search.trim());
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return tenantApiRequest<AttendanceDevicesListResponse>(
+    `/companies/${companyId}/attendance-devices${suffix}`,
+  );
+}
+
+export function createAttendanceDevice(
+  companyId: string,
+  input: CreateAttendanceDeviceRequest,
+): Promise<AttendanceDeviceRecord> {
+  return tenantApiRequest<AttendanceDeviceRecord>(
+    `/companies/${companyId}/attendance-devices`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function updateAttendanceDevice(
+  companyId: string,
+  deviceId: string,
+  input: UpdateAttendanceDeviceRequest,
+): Promise<AttendanceDeviceRecord> {
+  return tenantApiRequest<AttendanceDeviceRecord>(
+    `/companies/${companyId}/attendance-devices/${deviceId}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+  );
+}
+
+export function pingAttendanceDeviceHeartbeat(
+  companyId: string,
+  deviceId: string,
+): Promise<AttendanceDeviceRecord> {
+  return tenantApiRequest<AttendanceDeviceRecord>(
+    `/companies/${companyId}/attendance-devices/${deviceId}/heartbeat`,
+    { method: 'POST' },
+  );
+}
+
+export interface BiometricIngestResult {
+  deviceId: string;
+  processedCount: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedDuplicates: number;
+  anomalyCount: number;
+  unmatchedEmployees: string[];
+}
+
+export function ingestBiometricDevicePunches(
+  companyId: string,
+  deviceId: string,
+  input: {
+    punches?: Array<{
+      employeeNumber?: string;
+      employeeId?: string;
+      punchTime: string;
+      punchType?: 'in' | 'out' | 'auto';
+      localId?: string;
+    }>;
+    zktecoRaw?: string;
+  },
+): Promise<BiometricIngestResult> {
+  return tenantApiRequest<BiometricIngestResult>(
+    `/companies/${companyId}/attendance-devices/${deviceId}/ingest-punches`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function deleteAttendanceDevice(
+  companyId: string,
+  deviceId: string,
+): Promise<{ id: string; deleted: boolean }> {
+  return tenantApiRequest<{ id: string; deleted: boolean }>(
+    `/companies/${companyId}/attendance-devices/${deviceId}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function getAttendanceCapturePolicy(
+  companyId: string,
+): Promise<AttendanceCapturePolicyRecord> {
+  return tenantApiRequest<AttendanceCapturePolicyRecord>(
+    `/companies/${companyId}/attendance-capture-policy`,
+  );
+}
+
+export function updateAttendanceCapturePolicy(
+  companyId: string,
+  input: UpdateAttendanceCapturePolicyRequest,
+): Promise<AttendanceCapturePolicyRecord> {
+  return tenantApiRequest<AttendanceCapturePolicyRecord>(
+    `/companies/${companyId}/attendance-capture-policy`,
+    { method: 'PUT', body: JSON.stringify(input) },
   );
 }

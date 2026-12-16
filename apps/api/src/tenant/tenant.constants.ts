@@ -10,6 +10,9 @@ export const TENANT_SCOPED_MODELS = new Set([
   'NotificationDelivery',
   'PushDeviceToken',
   'Holiday',
+  'PaySchedule',
+  'AttendanceDevice',
+  'AttendanceCapturePolicy',
 ]);
 
 export const CLIENT_TENANT_FIELD_NAMES = [

@@ -15,7 +15,9 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import {
   ApiError,
+  beginPortalSso,
   forgotPortalPassword,
+  getPortalSsoStatus,
   resetPortalPassword,
   type PortalKind,
 } from '../lib/portal-auth';
@@ -133,7 +135,52 @@ export function PortalLoginPage({
   const [tenant, setTenant] = useState(() => resolveInitialTenant(meta.defaultTenant, isProd));
   const [needsTenantSelection, setNeedsTenantSelection] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return new URLSearchParams(window.location.search).get('sso_error') || null;
+    } catch {
+      return null;
+    }
+  });
+  const [ssoInfo, setSsoInfo] = useState<{
+    enabled: boolean;
+    protocol?: 'oidc' | 'saml';
+    providerName?: string;
+  }>({ enabled: false });
+  const [ssoLoading, setSsoLoading] = useState(false);
+
+  useEffect(() => {
+    if (!meta.tenantRequired) return;
+    let active = true;
+    const sub = tenant.trim() || extractTenantSubdomainFromHost() || '';
+    if (!sub) {
+      setSsoInfo({ enabled: false });
+      return;
+    }
+    void getPortalSsoStatus(sub).then((res) => {
+      if (active) setSsoInfo(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [meta.tenantRequired, tenant]);
+
+  const handleSsoSignIn = async () => {
+    setSsoLoading(true);
+    setError(null);
+    try {
+      const sub = tenant.trim() || extractTenantSubdomainFromHost() || undefined;
+      const { authorizeUrl } = await beginPortalSso({
+        tenantSubdomain: sub,
+        redirectUri: window.location.origin + '/',
+      });
+      window.location.assign(authorizeUrl);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to start Enterprise SSO');
+      setSsoLoading(false);
+    }
+  };
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -378,6 +425,28 @@ export function PortalLoginPage({
                 'Sign in'
               )}
             </Button>
+
+            {meta.tenantRequired && ssoInfo.enabled && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                disabled={ssoLoading || loading}
+                onClick={() => void handleSsoSignIn()}
+              >
+                {ssoLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Redirecting to SSO…
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="h-4 w-4" />
+                    Sign in with {ssoInfo.providerName || 'Enterprise SSO'}
+                  </>
+                )}
+              </Button>
+            )}
 
             {/* Quick Demo Fill Buttons (local development only) */}
             {!isProd && (

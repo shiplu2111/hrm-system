@@ -20,6 +20,7 @@ import type {
   PlatformBillingSettings,
   PlatformEmailSettings,
   PlatformPushSettings,
+  PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
   PlatformStorageSettings,
   TestBillingResult,
@@ -28,6 +29,7 @@ import type {
   TestSmsResult,
   TestStorageResult,
 } from '@hrm/shared-types';
+import { Public } from '../../common/decorators/public.decorator';
 import { SkipTenantScope } from '../../common/decorators/skip-tenant-scope.decorator';
 import { PlatformAuthGuard } from '../auth/guards/platform-auth.guard';
 import { PlatformPermissionsGuard } from '../auth/guards/platform-permissions.guard';
@@ -39,6 +41,7 @@ import {
   UpdatePlatformBillingSettingsDto,
   UpdatePlatformEmailSettingsDto,
   UpdatePlatformPushSettingsDto,
+  UpdatePlatformRegionalDefaultsDto,
   UpdatePlatformSmsSettingsDto,
   UpdatePlatformStorageSettingsDto,
 } from './dto/platform-settings.dto';
@@ -278,5 +281,54 @@ export class PlatformSettingsController {
     this.assertPlatformAdminOrOwner(req);
     const data = await this.settingsService.testBillingConnection();
     return { data };
+  }
+
+  // ==========================================================================
+  // 6. Regional & Localization Defaults
+  // ==========================================================================
+
+  @Get('regional-defaults')
+  @RequirePlatformPermission('setting', 'view')
+  @ApiOperation({ summary: 'Get platform default country, currency, and language' })
+  async getRegionalDefaults(
+    @Req() req: Request,
+  ): Promise<ApiEnvelope<PlatformRegionalDefaultsSettings>> {
+    this.assertPlatformAdminOrOwner(req);
+    const data = await this.settingsService.getRegionalDefaults();
+    return { data };
+  }
+
+  @Patch('regional-defaults')
+  @RequirePlatformPermission('setting', 'manage')
+  @ApiOperation({ summary: 'Update platform default country, currency, and language' })
+  async updateRegionalDefaults(
+    @Req() req: Request,
+    @Body() dto: UpdatePlatformRegionalDefaultsDto,
+  ): Promise<ApiEnvelope<PlatformRegionalDefaultsSettings>> {
+    const user = this.assertPlatformAdminOrOwner(req);
+    const data = await this.settingsService.updateRegionalDefaults(
+      dto,
+      user.id,
+      this.extractMeta(req),
+    );
+    return { data };
+  }
+}
+
+@ApiTags('public-regional-defaults')
+@SkipTenantScope()
+@Controller('public')
+export class PlatformRegionalDefaultsPublicController {
+  constructor(private readonly settingsService: PlatformSettingsService) {}
+
+  @Public()
+  @Get('regional-defaults')
+  @ApiOperation({
+    summary: 'Publicly readable platform default country, currency, and language',
+  })
+  async getPublicRegionalDefaults(): Promise<
+    ApiEnvelope<PlatformRegionalDefaultsSettings>
+  > {
+    return { data: await this.settingsService.getRegionalDefaults() };
   }
 }

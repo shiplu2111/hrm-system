@@ -2,9 +2,13 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
+import { PlatformSettingCategory } from '@prisma/client';
 import crypto from 'node:crypto';
 import Stripe from 'stripe';
+import { FieldEncryptionService } from '../../crypto/field-encryption.service';
+import { PrismaService } from '../../database/prisma.service';
 import type {
   ChargeInput,
   ChargeResult,
@@ -17,27 +21,77 @@ import type {
 @Injectable()
 export class StripePaymentProvider implements PaymentProvider {
   private readonly logger = new Logger(StripePaymentProvider.name);
-  private stripe: Stripe | null = null;
+  private envStripe: Stripe | null = null;
 
-  constructor() {
+  constructor(
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly encryption?: FieldEncryptionService,
+  ) {
     const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
     if (secretKey) {
-      this.stripe = new Stripe(secretKey, {
+      this.envStripe = new Stripe(secretKey, {
         apiVersion: '2025-02-24.acacia' as any,
       });
       this.logger.log('Stripe client initialized with configured STRIPE_SECRET_KEY');
+    } else if (this.isSandboxFallbackAllowed()) {
+      this.logger.warn(
+        'STRIPE_SECRET_KEY not set. Sandbox fallback active in test/explicit sandbox mode.',
+      );
     } else {
       this.logger.warn(
-        'STRIPE_SECRET_KEY not set. Running in deterministic mock/sandbox payment mode.',
+        'STRIPE_SECRET_KEY not set and no sandbox fallback enabled. Configure Stripe in Platform Settings.',
       );
     }
   }
 
+  private isSandboxFallbackAllowed(): boolean {
+    if (process.env.STRIPE_SANDBOX_FALLBACK === 'true') return true;
+    return process.env.NODE_ENV === 'test' && process.env.STRIPE_STRICT_MODE !== 'true';
+  }
+
+  private async resolveStripeClient(): Promise<Stripe | null> {
+    if (this.envStripe) return this.envStripe;
+
+    if (this.prisma) {
+      const row = await this.prisma.unscoped.platformSetting.findUnique({
+        where: {
+          category_key: {
+            category: PlatformSettingCategory.billing,
+            key: 'default',
+          },
+        },
+      });
+      const val = row?.value as { secretKeyEnc?: string | null } | null | undefined;
+      if (val?.secretKeyEnc && this.encryption) {
+        try {
+          const decrypted = this.encryption.decrypt(val.secretKeyEnc).trim();
+          if (decrypted) {
+            return new Stripe(decrypted, {
+              apiVersion: '2025-02-24.acacia' as any,
+            });
+          }
+        } catch (err: any) {
+          this.logger.error(`Failed to decrypt stored Stripe secret key: ${err?.message}`);
+        }
+      }
+    }
+
+    return null;
+  }
+
   async createCustomer(input: CreateCustomerInput): Promise<CustomerResult> {
-    if (!this.stripe) {
+    const stripe = await this.resolveStripeClient();
+    if (!stripe) {
+      if (!this.isSandboxFallbackAllowed()) {
+        throw new BadRequestException({
+          code: 'PAYMENT_GATEWAY_NOT_CONFIGURED',
+          message:
+            'Stripe payment gateway is not configured. Configure Stripe credentials in Platform Settings.',
+        });
+      }
       const mockCustomerId = `cus_mock_${input.tenantId.replace(/-/g, '').slice(0, 16)}`;
       this.logger.debug(
-        `[Mock Payment] Created customer ${mockCustomerId} for tenant ${input.tenantId}`,
+        `[Sandbox Payment] Created customer ${mockCustomerId} for tenant ${input.tenantId}`,
       );
       return {
         customerId: mockCustomerId,
@@ -46,7 +100,7 @@ export class StripePaymentProvider implements PaymentProvider {
     }
 
     try {
-      const customer = await this.stripe.customers.create({
+      const customer = await stripe.customers.create({
         email: input.email,
         name: input.name,
         payment_method: input.paymentMethodId,
@@ -78,9 +132,22 @@ export class StripePaymentProvider implements PaymentProvider {
   async charge(input: ChargeInput): Promise<ChargeResult> {
     // Money as integer minor units for gateway transmission (e.g. 49.00 USD -> 4900 cents)
     const amountMinor = Math.round(input.amount * 100);
+    const stripe = await this.resolveStripeClient();
 
-    if (!this.stripe) {
-      // Deterministic mock behavior: if customerId starts with 'cus_fail_', simulate failure
+    if (!stripe) {
+      if (!this.isSandboxFallbackAllowed()) {
+        return {
+          success: false,
+          status: 'failed',
+          amount: input.amount,
+          currency: input.currency.toUpperCase(),
+          errorCode: 'gateway_not_configured',
+          errorMessage:
+            'Stripe payment gateway is not configured. Configure Stripe credentials in Platform Settings.',
+        };
+      }
+
+      // Deterministic sandbox behavior in test mode
       if (input.customerId?.includes('fail') || input.paymentMethodId?.includes('fail')) {
         return {
           success: false,
@@ -94,7 +161,7 @@ export class StripePaymentProvider implements PaymentProvider {
 
       const mockPaymentId = `pi_mock_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       this.logger.debug(
-        `[Mock Payment] Charged ${input.amount} ${input.currency} (Idempotency: ${input.idempotencyKey}) -> ${mockPaymentId}`,
+        `[Sandbox Payment] Charged ${input.amount} ${input.currency} (Idempotency: ${input.idempotencyKey}) -> ${mockPaymentId}`,
       );
       return {
         success: true,
@@ -106,7 +173,7 @@ export class StripePaymentProvider implements PaymentProvider {
     }
 
     try {
-      const paymentIntent = await this.stripe.paymentIntents.create(
+      const paymentIntent = await stripe.paymentIntents.create(
         {
           amount: amountMinor,
           currency: input.currency.toLowerCase(),
@@ -158,9 +225,9 @@ export class StripePaymentProvider implements PaymentProvider {
     signature: string,
     secret: string,
   ): WebhookEventPayload {
-    if (this.stripe) {
+    if (this.envStripe) {
       try {
-        const event = this.stripe.webhooks.constructEvent(rawPayload, signature, secret);
+        const event = this.envStripe.webhooks.constructEvent(rawPayload, signature, secret);
         return {
           id: event.id,
           type: event.type,

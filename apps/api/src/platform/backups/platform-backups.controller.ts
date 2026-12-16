@@ -339,19 +339,11 @@ export class PlatformBackupsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
   ) {
-    const payload = {
-      archiveId: id,
-      format: 'hrm_tenant_archive_v1',
-      generatedAt: new Date().toISOString(),
-      metadata: {
-        securityCompliance: 'SECURITY.md §9 & SYSTEM_SETTINGS.md §5',
-        encryption: 'AES-256',
-      },
-      exportStatus: 'verified',
-    };
+    const { buffer, filename, contentType } =
+      await this.backupsService.getDataRequestArchive(id);
 
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename="tenant-export-${id}.json"`);
-    res.send(JSON.stringify(payload, null, 2));
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   }
 }

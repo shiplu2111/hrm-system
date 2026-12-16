@@ -3505,7 +3505,7 @@ export function getDefaultPublicHolidaysForCountry(
   isoCode: string,
   year: number = 2025,
 ): PublicHolidayRulePayload {
-  const normIso = (isoCode || 'AUS').toUpperCase();
+  const normIso = (isoCode || '').toUpperCase();
 
   switch (normIso) {
     case 'AUS': {

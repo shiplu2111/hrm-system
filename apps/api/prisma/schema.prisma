@@ -246,6 +246,9 @@ model Tenant {
   rateLimitOverride             TenantRateLimitOverride?
   restoreRequests               RestoreRequest[]
   dataRequests                  DataRequest[]
+  paySchedules                  PaySchedule[]
+  attendanceDevices             AttendanceDevice[]
+  attendanceCapturePolicies     AttendanceCapturePolicy[]
 
   @@map("tenants")
 }
@@ -512,6 +515,12 @@ model Company {
   defaultLanguage     String?  @map("default_language") @db.VarChar(8)
   dateFormat          String?  @map("date_format") @db.VarChar(20)
   numberFormat        String?  @map("number_format") @db.VarChar(20)
+  legalName           String?  @map("legal_name") @db.VarChar(200)
+  industry            String?  @db.VarChar(80)
+  companySize         String?  @map("company_size") @db.VarChar(40)
+  foundedYear         Int?     @map("founded_year") @db.SmallInt
+  website             String?  @db.VarChar(255)
+  logoStorageKey      String?  @map("logo_storage_key") @db.VarChar(500)
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -599,6 +608,9 @@ model Company {
   contractorContractMilestones  ContractorContractMilestone[]
   contractorJournalExports      ContractorJournalExport[]
   complianceEventNotices        ComplianceEventNotice[]
+  paySchedules                  PaySchedule[]
+  attendanceDevices             AttendanceDevice[]
+  attendanceCapturePolicy       AttendanceCapturePolicy?
 
   @@index([tenantId])
   @@index([countryId])
@@ -618,6 +630,7 @@ model Location {
   lat             Decimal? @db.Decimal(10, 7)
   lng             Decimal? @db.Decimal(10, 7)
   geofenceRadiusM Int?     @map("geofence_radius_m")
+  isHq            Boolean  @default(false) @map("is_hq")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -628,8 +641,9 @@ model Location {
   employees       Employee[]       @relation("EmployeeWorkLocation")
   rosters         Roster[]
   holidays        Holiday[]
-  jobRequisitions JobRequisition[]
-  offerLetters    OfferLetter[]
+  jobRequisitions   JobRequisition[]
+  offerLetters      OfferLetter[]
+  attendanceDevices AttendanceDevice[]
 
   @@index([companyId])
   @@map("locations")
@@ -712,8 +726,8 @@ model EmploymentType {
 
   company         Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
   employees       Employee[]
-  jobRequisitions JobRequisition[]
-  offerLetters    OfferLetter[]
+  jobRequisitions   JobRequisition[]
+  offerLetters      OfferLetter[]
 
   @@index([companyId])
   @@map("employment_types")
@@ -795,6 +809,7 @@ model Employee {
   confirmationDate DateTime?        @map("confirmation_date") @db.Date
   workLocationId   String?          @map("work_location_id") @db.Uuid
   costCentreId     String?          @map("cost_centre_id") @db.Uuid
+  payScheduleId    String?          @map("pay_schedule_id") @db.Uuid
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
   deletedAt        DateTime?        @map("deleted_at")
@@ -808,6 +823,7 @@ model Employee {
   directReports                 Employee[]                     @relation("EmployeeManager")
   workLocation                  Location?                      @relation("EmployeeWorkLocation", fields: [workLocationId], references: [id], onDelete: Restrict)
   costCentre                    CostCentre?                    @relation("EmployeeCostCentre", fields: [costCentreId], references: [id], onDelete: Restrict)
+  paySchedule                   PaySchedule?                   @relation(fields: [payScheduleId], references: [id], onDelete: SetNull)
   documents                     EmployeeDocument[]
   lifecycleEvents               EmployeeLifecycleEvent[]
   attendanceRecords             AttendanceRecord[]
@@ -865,6 +881,7 @@ model Employee {
   receivedShiftSwaps            ShiftSwapRequest[]             @relation("ShiftSwapTarget")
   overtimeRequests              OvertimeRequest[]
   dataRequests                  DataRequest[]
+  attendanceDevices             AttendanceDevice[]
 
   @@unique([tenantId, employeeNumber])
   @@index([tenantId])
@@ -875,6 +892,7 @@ model Employee {
   @@index([managerId])
   @@index([workLocationId])
   @@index([costCentreId])
+  @@index([payScheduleId])
   @@map("employees")
 }
 
@@ -2547,6 +2565,22 @@ enum PayrollPeriodStatus {
   @@map("payroll_period_status")
 }
 
+enum PayScheduleFrequency {
+  monthly
+  bi_weekly
+  weekly
+  semi_monthly
+
+  @@map("pay_schedule_frequency")
+}
+
+enum PayScheduleStatus {
+  active
+  inactive
+
+  @@map("pay_schedule_status")
+}
+
 enum PayrollRunStatus {
   draft
   calculated
@@ -2581,17 +2615,50 @@ model SalaryStructure {
   @@map("salary_structures")
 }
 
+model PaySchedule {
+  id             String               @id @default(uuid()) @db.Uuid
+  tenantId       String               @map("tenant_id") @db.Uuid
+  companyId      String               @map("company_id") @db.Uuid
+  name           String               @db.VarChar(160)
+  frequency      PayScheduleFrequency @default(monthly)
+  cutOffRule     String               @map("cut_off_rule") @db.VarChar(60)
+  cutOffDay      Int?                 @map("cut_off_day") @db.SmallInt
+  paymentDayRule String               @map("payment_day_rule") @db.VarChar(60)
+  paymentDay     Int?                 @map("payment_day") @db.SmallInt
+  currency       String               @db.VarChar(3)
+  autoProcess    Boolean              @default(true) @map("auto_process")
+  isDefault      Boolean              @default(false) @map("is_default")
+  status         PayScheduleStatus    @default(active)
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  deletedAt      DateTime?            @map("deleted_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employees      Employee[]
+  payrollPeriods PayrollPeriod[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([tenantId, companyId, status])
+  @@map("pay_schedules")
+}
+
 model PayrollPeriod {
-  id          String              @id @default(uuid()) @db.Uuid
-  companyId   String              @map("company_id") @db.Uuid
-  startDate   DateTime            @map("start_date") @db.Date
-  endDate     DateTime            @map("end_date") @db.Date
-  paymentDate DateTime            @map("payment_date") @db.Date
-  status      PayrollPeriodStatus @default(draft)
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   DateTime            @updatedAt @map("updated_at")
+  id            String              @id @default(uuid()) @db.Uuid
+  companyId     String              @map("company_id") @db.Uuid
+  payScheduleId String?             @map("pay_schedule_id") @db.Uuid
+  name          String?             @db.VarChar(160)
+  startDate     DateTime            @map("start_date") @db.Date
+  endDate       DateTime            @map("end_date") @db.Date
+  cutOffDate    DateTime?           @map("cut_off_date") @db.Date
+  paymentDate   DateTime            @map("payment_date") @db.Date
+  status        PayrollPeriodStatus @default(draft)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
 
   company               Company                @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  paySchedule           PaySchedule?           @relation(fields: [payScheduleId], references: [id], onDelete: SetNull)
   payrollRuns           PayrollRun[]
   payrollAdjustments    PayrollAdjustment[]
   paymentBatches        PaymentBatch[]
@@ -2600,6 +2667,7 @@ model PayrollPeriod {
 
   @@index([companyId])
   @@index([companyId, startDate])
+  @@index([payScheduleId])
   @@map("payroll_periods")
 }
 
@@ -7552,4 +7620,70 @@ model CmsSiteSetting {
 
   @@index([isPublic])
   @@map("cms_site_settings")
+}
+
+enum AttendanceDeviceType {
+  laptop
+  mobile
+  tablet
+  terminal
+}
+
+enum AttendanceDeviceStatus {
+  active
+  revoked
+}
+
+model AttendanceDevice {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  tenantId             String                 @map("tenant_id") @db.Uuid
+  companyId            String                 @map("company_id") @db.Uuid
+  employeeId           String?                @map("employee_id") @db.Uuid
+  locationId           String?                @map("location_id") @db.Uuid
+  deviceName           String                 @map("device_name") @db.VarChar(160)
+  deviceType           AttendanceDeviceType   @default(terminal) @map("device_type")
+  deviceIdentifier     String?                @map("device_identifier") @db.VarChar(120)
+  deviceTokenEncrypted String?                @map("device_token_encrypted") @db.Text
+  locationLabel        String?                @map("location_label") @db.VarChar(160)
+  lastSeenAt           DateTime?              @map("last_seen_at")
+  suspicious           Boolean                @default(false)
+  status               AttendanceDeviceStatus @default(active)
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+  deletedAt            DateTime?              @map("deleted_at")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employee Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([tenantId, companyId, status])
+  @@index([employeeId])
+  @@index([locationId])
+  @@map("attendance_devices")
+}
+
+model AttendanceCapturePolicy {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  companyId             String   @unique @map("company_id") @db.Uuid
+  channelsJson          Json     @map("channels_json")
+  singleDevicePolicy    Boolean  @default(true) @map("single_device_policy")
+  blockMockLocation     Boolean  @default(true) @map("block_mock_location")
+  requireSelfieGlobal   Boolean  @default(true) @map("require_selfie_global")
+  offlineSyncAllowed    Boolean  @default(true) @map("offline_sync_allowed")
+  biometricThresholdPct Int      @default(92) @map("biometric_threshold_pct")
+  qrExpirySeconds       Int      @default(15) @map("qr_expiry_seconds")
+  gpsToleranceMeters    Int      @default(25) @map("gps_tolerance_meters")
+  updatedBy             String?  @map("updated_by") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("attendance_capture_policies")
 }

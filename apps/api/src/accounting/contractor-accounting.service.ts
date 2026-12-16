@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import {
   PayrollJournalExportStatus,
   Prisma,
@@ -349,7 +350,9 @@ export class ContractorAccountingService {
       (sum, inv) => sum.plus(inv.amount),
       parseMoney('0'),
     );
-    const currency = invoices[0]?.currency ?? 'AUD';
+    const currency =
+      invoices[0]?.currency ??
+      (await resolveCompanyOrPlatformCurrency(this.prisma, companyId));
     const year = paidAt.getUTCFullYear();
     const count = await this.prisma.unscoped.contractorPaymentBatch.count({
       where: {

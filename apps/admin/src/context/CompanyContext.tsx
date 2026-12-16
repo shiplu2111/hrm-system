@@ -11,6 +11,10 @@ import type { CompanySummary } from '@hrm/shared-types';
 import { listCompanies } from '@/lib/organization-api';
 import { ApiError } from '@/lib/tenant-api-client';
 import { useTenant } from '@/context/TenantContext';
+import {
+  prefetchPlatformRegionalDefaults,
+  setActiveCompanyCurrency,
+} from '@/lib/platform-regional-defaults';
 
 const COMPANY_KEY = 'hrm_selected_company_id';
 
@@ -73,6 +77,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    void prefetchPlatformRegionalDefaults();
     void refresh();
   }, [refresh, tenantKey]);
 
@@ -85,6 +90,10 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   // between the switch and the reload effect.
   const current = state.tenantKey === tenantKey ? state : EMPTY_STATE;
   const company = current.companies.find((c) => c.id === current.companyId) ?? null;
+
+  useEffect(() => {
+    setActiveCompanyCurrency(null);
+  }, [company?.id]);
 
   return (
     <CompanyContext.Provider

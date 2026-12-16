@@ -79,7 +79,7 @@ export const solutionsEn = {
       category: 'company_size',
       categoryLabel: 'Company Size',
       title: 'Small Business',
-      eyebrow: 'Solution · Small Business (Modules §03, §04, §16, §37)',
+      eyebrow: 'Solution · Small Business',
       headline: 'Replace Spreadsheets with Structured HR, Attendance & Payroll from Day One',
       summary:
         'Start with Free or Starter tiers tailored for lean teams—centralize employee records, automate leave tracking, import staff via Excel/CSV, and deliver accurate monthly payslips without an engineering team.',
@@ -99,7 +99,7 @@ export const solutionsEn = {
           title: 'Validated Bulk Import & Core Employee Records',
           description:
             'Upload staff profiles, emergency contacts, bank and tax IDs (masked in read views), and start dates cleanly instead of entering records one by one.',
-          moduleRefs: 'Modules §04, §37',
+          moduleRefs: '',
           bullets: [
             'Bulk employee and attendance import with row-level validation.',
             'Track employment status from probation through confirmation.',
@@ -111,7 +111,7 @@ export const solutionsEn = {
           title: 'Automated Leave Balances & Reproducible Pay Runs',
           description:
             'Eliminate manual end-of-month deduction math. Approved unpaid leave and overtime flow straight into monthly payroll simulation and PDF payslips.',
-          moduleRefs: 'Modules §13, §18, §19',
+          moduleRefs: '',
           bullets: [
             'Pre-commit payroll simulation previews net pay before finalizing.',
             'Auto-generated itemized PDF/email payslips and bank transfer files.',
@@ -123,7 +123,7 @@ export const solutionsEn = {
           title: 'Employee Self-Service Without Extra Admin Overhead',
           description:
             'Employees check shift times, preview live leave balances, and download payslips directly on web (My Space) or mobile.',
-          moduleRefs: 'Modules §24, §32',
+          moduleRefs: '',
           bullets: [
             'Strict OWN_SCOPE permissions keep employee logins isolated to their own records.',
             'Automated notifications when leave is approved or payslips are ready.',
@@ -149,7 +149,7 @@ export const solutionsEn = {
       category: 'company_size',
       categoryLabel: 'Company Size',
       title: 'Growing Teams',
-      eyebrow: 'Solution · Growing Teams (Modules §03, §05, §38, §40)',
+      eyebrow: 'Solution · Growing Teams',
       headline: 'Scale Headcount with Hierarchical Departments, Manager Approvals & Granular RBAC',
       summary:
         'As headcount expands, enforce structured reporting lines, nested departments, probation confirmations, salary revisions, and scoped manager permissions across teams.',
@@ -169,7 +169,7 @@ export const solutionsEn = {
           title: 'Flexible Org Charts, Departments & Custom Job Grades',
           description:
             'Configure company-specific designations, job levels (e.g. L1 through Executive), custom employment types, and manager reporting lines with vacant position tracking.',
-          moduleRefs: 'Modules §03',
+          moduleRefs: '',
           bullets: [
             'Unlimited parent/child department nesting and team assignments.',
             'Cost centre tagging aligned with salary and department reporting.',
@@ -181,7 +181,7 @@ export const solutionsEn = {
           title: 'Granular Role Permissions & Manager Data Scoping',
           description:
             'Separate HR Admin, Payroll Admin, Manager, and Employee access with module-level permissions (view, create, edit, delete, approve, finalize) and reporting-line scoping.',
-          moduleRefs: 'Modules §40',
+          moduleRefs: '',
           bullets: [
             'Built-in roles plus custom company roles tailored to your org.',
             'Team-scoped managers only view and approve direct/indirect reports.',
@@ -193,7 +193,7 @@ export const solutionsEn = {
           title: 'Employee Lifecycle Tracking & Scheduled HR Reports',
           description:
             'Record promotions, transfers, salary revisions, probation confirmations, and full & final settlements while receiving scheduled headcount and turnover reports.',
-          moduleRefs: 'Modules §05, §38',
+          moduleRefs: '',
           bullets: [
             'Document expiry and probation-ending automated reminders.',
             'Scheduled weekly/monthly email summaries for turnover, headcount, and payroll costs.',
@@ -219,7 +219,7 @@ export const solutionsEn = {
       category: 'company_size',
       categoryLabel: 'Company Size',
       title: 'Multi-Branch Organizations',
-      eyebrow: 'Solution · Multi-Branch (Modules §02, §03, §14, §33)',
+      eyebrow: 'Solution · Multi-Branch',
       headline: 'Centralize Governance Across Branches, States & Regions Without Losing Local Rules',
       summary:
         'Manage multiple offices, stores, or regional entities under one tenant—inheriting state tax rules, branch holiday calendars, location geofences, and cost-centre payroll reporting.',
@@ -239,7 +239,7 @@ export const solutionsEn = {
           title: 'State/Province & Branch-Level Rule Resolution',
           description:
             'Share core company salary structures while respecting state/province statutory overrides, local public holidays, and branch attendance rules automatically.',
-          moduleRefs: 'Modules §02, §14',
+          moduleRefs: '',
           bullets: [
             'Supports country, state/province, company, and branch-specific holiday calendars.',
             'Attendance, shifts, and dashboards resolve against each branch’s configured timezone.',
@@ -251,7 +251,7 @@ export const solutionsEn = {
           title: 'Per-Branch Geofencing & Device Policy Support',
           description:
             'Configure unique GPS coordinates and radius policies for each office or warehouse, paired with registered mobile device binding per site (biometric terminal connectors coming soon).',
-          moduleRefs: 'Modules §10, §33',
+          moduleRefs: '',
           bullets: [
             'Warn or block clock-ins occurring outside assigned branch boundaries.',
             'Consistent attendance status normalization across manual, mobile, and hardware devices.',
@@ -262,7 +262,7 @@ export const solutionsEn = {
           title: 'Branch & Cost-Centre Payroll Reporting',
           description:
             'Compare labor costs, overtime trends, and absence rates across locations on unified Admin Dashboards and exportable registers.',
-          moduleRefs: 'Modules §38, §39',
+          moduleRefs: '',
           bullets: [
             'Payroll registers and activity summaries segmented by cost centre and location.',
             'Granular RBAC lets Branch Managers oversee only their assigned site.',
@@ -288,7 +288,7 @@ export const solutionsEn = {
       category: 'workforce_type',
       categoryLabel: 'Workforce & Industry',
       title: 'Shift-Based Operations',
-      eyebrow: 'Solution · Shift Workforces (Modules §10, §12, §15, §24)',
+      eyebrow: 'Solution · Shift Workforces',
       headline: 'Coordinate Fixed, Rotating, Split & Overnight Shifts with Accurate Overtime Math',
       summary:
         'Built for manufacturing plants, healthcare teams, retail stores, and hospitality operations—manage shift masters, grace periods, breaks, shift swaps, and weekday/weekend/night overtime multipliers.',
@@ -308,7 +308,7 @@ export const solutionsEn = {
           title: 'Comprehensive Shift Templates & Grace Periods',
           description:
             'Configure start/end times, paid or unpaid breaks, late arrival grace windows, minimum working hours, and weekend/early-leave rules per shift.',
-          moduleRefs: 'Modules §12',
+          moduleRefs: '',
           bullets: [
             'Assign employees to shifts across dates and locations cleanly.',
             'Handle overnight and split shifts without double-counting calendar boundaries.',
@@ -320,7 +320,7 @@ export const solutionsEn = {
           title: 'Break Tracking & Multi-Rate Overtime Caps',
           description:
             'Automatically detect overtime above shift hours or require approval requests, applying separate multipliers for weekday, weekend, holiday, and night work.',
-          moduleRefs: 'Modules §10, §15',
+          moduleRefs: '',
           bullets: [
             'Net working hours exclude unpaid breaks automatically before overtime runs.',
             'Enforce daily, weekly, or monthly maximum overtime caps.',
@@ -332,7 +332,7 @@ export const solutionsEn = {
           title: '14-Day Roster Visibility & Shift Swap Approvals',
           description:
             'Workers check upcoming shifts on mobile or My Space and submit shift-swap requests that route through supervisor approval.',
-          moduleRefs: 'Modules §12, §24, §32',
+          moduleRefs: '',
           bullets: [
             'Employees see the next 14 days of rostered shifts at a glance.',
             'Push reminders notify workers prior to shift start and break end.',
@@ -358,7 +358,7 @@ export const solutionsEn = {
       category: 'workforce_type',
       categoryLabel: 'Workforce & Industry',
       title: 'Field & Distributed Workforces',
-      eyebrow: 'Solution · Field Teams (PRD §3 & Modules §10, §32, §33)',
+      eyebrow: 'Solution · Field Teams',
       headline: 'Offline-First Mobile Clock-In & Geofenced Verification for Teams on the Move',
       summary:
         'Keep field technicians, delivery teams, site engineers, and remote crews clocking in reliably—even in dead zones—with local UUID queueing, GPS geofencing, and device registration.',
@@ -378,11 +378,11 @@ export const solutionsEn = {
           title: 'True Offline-First Mobile Sync Without Duplicates',
           description:
             'Employees clock in/out, log breaks, inspect rosters, and draft leave requests offline. On reconnect, records sync idempotently via client UUIDs with clock-skew checks.',
-          moduleRefs: 'PRD §3 · Modules §32',
+          moduleRefs: '',
           bullets: [
             'Server-side UNIQUE(employee_id, local_id) guarantees zero duplicate records.',
             'Server timestamp remains authoritative; significant device clock skew flags anomalies.',
-            'Always-visible sync queue status inside the mobile app (UI Guidelines §6).',
+            'Always-visible sync queue status inside the mobile app.',
           ],
         },
         {
@@ -390,7 +390,7 @@ export const solutionsEn = {
           title: 'GPS Geofencing & Registered Device Security',
           description:
             'Define site coordinates and allowed radii to block or warn on out-of-zone punches, and register authorized employee smartphones to curb credential sharing.',
-          moduleRefs: 'Modules §33',
+          moduleRefs: '',
           bullets: [
             'Bind allowed mobile devices per employee and detect suspicious multi-device logins.',
             'Supports GPS coordinates, radius warning/blocking thresholds, and authorized device binding (biometric/QR terminal gateways coming soon).',
@@ -402,7 +402,7 @@ export const solutionsEn = {
           title: 'From Field Punch to Locked Payroll Without Re-Entry',
           description:
             'Once synced and approved, regular hours, overtime, and attendance exceptions feed directly into payroll calculation and mobile payslips.',
-          moduleRefs: 'Modules §18, §19, §32',
+          moduleRefs: '',
           bullets: [
             'Workers receive itemized payslips protected by scoped self-service session authentication and PDF access controls.',
             'Admins monitor absent, late, and working-now field counts in real time.',

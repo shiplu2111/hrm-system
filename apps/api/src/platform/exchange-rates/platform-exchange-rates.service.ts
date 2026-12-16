@@ -18,6 +18,7 @@ import type {
   ResolvedPlatformExchangeRate,
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
+import { resolvePlatformRegionalDefaults } from '../settings/regional-defaults.helper';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 import {
   CreatePlatformExchangeRateDto,
@@ -284,10 +285,12 @@ export class PlatformExchangeRatesService implements OnModuleInit {
    * Rate-history table for a specific currency pair (never overwritten, full audit log)
    */
   async getPairHistory(
-    baseCurrency: string,
+    baseCurrency: string | undefined,
     quoteCurrency: string,
   ): Promise<PlatformExchangeRateRecord[]> {
-    const base = baseCurrency.toUpperCase();
+    const base = baseCurrency
+      ? baseCurrency.toUpperCase()
+      : (await resolvePlatformRegionalDefaults(this.prisma)).defaultCurrencyCode;
     const quote = quoteCurrency.toUpperCase();
 
     const records = await this.prisma.unscoped.platformExchangeRate.findMany({
@@ -309,11 +312,13 @@ export class PlatformExchangeRatesService implements OnModuleInit {
    * Used as the platform fallback when tenants have not defined a custom override.
    */
   async resolveRate(
-    baseCurrency: string,
+    baseCurrency: string | undefined,
     quoteCurrency: string,
     asOfDate?: Date | string,
   ): Promise<ResolvedPlatformExchangeRate> {
-    const base = baseCurrency.toUpperCase();
+    const base = baseCurrency
+      ? baseCurrency.toUpperCase()
+      : (await resolvePlatformRegionalDefaults(this.prisma)).defaultCurrencyCode;
     const quote = quoteCurrency.toUpperCase();
     const targetDateStr = asOfDate
       ? typeof asOfDate === 'string'
@@ -592,7 +597,9 @@ export class PlatformExchangeRatesService implements OnModuleInit {
       throw new BadRequestException(`Provider "${providerId}" was not found or is unavailable`);
     }
 
-    const base = (dto.baseCurrency || 'AUD').toUpperCase();
+    const base = dto.baseCurrency
+      ? dto.baseCurrency.toUpperCase()
+      : (await resolvePlatformRegionalDefaults(this.prisma)).defaultCurrencyCode;
     const fetched = await provider.fetchStandardRates(base, dto.quoteCurrencies);
 
     const savedRecords: PlatformExchangeRateRecord[] = [];

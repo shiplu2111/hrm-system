@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import {
   ExpenseClaimStatus,
   Prisma,
@@ -198,7 +199,9 @@ export class ExpenseClaimsService {
         referenceNumber,
         expenseDate,
         amount: new Prisma.Decimal(dto.amount),
-        currency: dto.currency?.trim().toUpperCase() ?? 'AUD',
+        currency:
+          dto.currency?.trim().toUpperCase() ??
+          (await resolveCompanyOrPlatformCurrency(this.prisma, companyId)),
         description: dto.description || null,
         status: ExpenseClaimStatus.draft,
       },

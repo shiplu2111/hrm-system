@@ -3,7 +3,7 @@ export const countriesEn = {
     metaTitle: 'Solutions by Country — Multi-Country Payroll & Compliance',
     metaDescription:
       'Explore active countries supported by MONO-HR, including payroll currencies, supported pay frequencies, and configurable statutory compliance categories.',
-    eyebrow: 'Global Country Framework · Modules §02',
+    eyebrow: 'Global Country Framework',
     title: 'Country-Configurable Payroll, Attendance & Statutory Compliance',
     subtitle:
       'Every active country runs on the same deterministic core—configured with local currencies, pay schedules, statutory frameworks, and public holiday calendars.',

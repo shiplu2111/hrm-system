@@ -5,6 +5,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../database/prisma.service';
+import { resolvePlatformRegionalDefaults } from '../platform/settings/regional-defaults.helper';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { convertQuoteToBase } from './exchange-rate.utils';
 
@@ -68,7 +69,7 @@ export class CurrencyPayrollService {
       },
     });
     if (!company) {
-      return 'AUD';
+      return (await resolvePlatformRegionalDefaults(this.prisma)).defaultCurrencyCode;
     }
     return (
       company.payrollBaseCurrency?.toUpperCase() ??
@@ -100,7 +101,7 @@ export class CurrencyPayrollService {
       select: { companyId: true },
     });
     if (!employee) {
-      return 'AUD';
+      return (await resolvePlatformRegionalDefaults(this.prisma)).defaultCurrencyCode;
     }
     return this.resolveCompanyBaseCurrency(employee.companyId);
   }

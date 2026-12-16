@@ -240,8 +240,12 @@ export type PayrollPeriodStatus = 'draft' | 'open' | 'processing' | 'closed';
 export interface PayrollPeriodRecord {
   id: string;
   companyId: string;
+  payScheduleId?: string | null;
+  payScheduleName?: string | null;
+  name?: string | null;
   startDate: string;
   endDate: string;
+  cutOffDate?: string | null;
   paymentDate: string;
   status: PayrollPeriodStatus;
   /** Present on list and detail responses. */
@@ -264,15 +268,186 @@ export interface PayrollPeriodSummary {
 }
 
 export interface CreatePayrollPeriodRequest {
+  payScheduleId?: string;
+  name?: string;
   startDate: string;
   endDate: string;
+  cutOffDate?: string;
   paymentDate: string;
 }
 
 export interface UpdatePayrollPeriodRequest {
+  payScheduleId?: string | null;
+  name?: string | null;
   startDate?: string;
   endDate?: string;
+  cutOffDate?: string | null;
   paymentDate?: string;
+}
+
+export type PayScheduleFrequency = 'monthly' | 'bi_weekly' | 'weekly' | 'semi_monthly';
+
+export type PayScheduleStatus = 'active' | 'inactive';
+
+export interface PayScheduleRecord {
+  id: string;
+  tenantId: string;
+  companyId: string;
+  name: string;
+  frequency: PayScheduleFrequency;
+  cutOffRule: string;
+  cutOffDay: number | null;
+  paymentDayRule: string;
+  paymentDay: number | null;
+  currency: string;
+  autoProcess: boolean;
+  isDefault: boolean;
+  status: PayScheduleStatus;
+  employeesCount: number;
+  nextCutOffDate: string | null;
+  nextPayDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayScheduleOverview {
+  activeSchedulesCount: number;
+  totalSchedulesCount: number;
+  coveredEmployeesCount: number;
+  totalActiveEmployeesCount: number;
+  nextCutOffDate: string | null;
+  nextCutOffScheduleName: string | null;
+  nextPayDate: string | null;
+  nextPayScheduleName: string | null;
+  defaultCurrency: string;
+}
+
+export interface PaySchedulesListResponse {
+  schedules: PayScheduleRecord[];
+  overview: PayScheduleOverview;
+}
+
+export interface CreatePayScheduleRequest {
+  name: string;
+  frequency: PayScheduleFrequency;
+  cutOffRule: string;
+  cutOffDay?: number | null;
+  paymentDayRule: string;
+  paymentDay?: number | null;
+  currency?: string;
+  autoProcess?: boolean;
+  isDefault?: boolean;
+  status?: PayScheduleStatus;
+  assignAllActiveEmployees?: boolean;
+  employeeIds?: string[];
+}
+
+export interface UpdatePayScheduleRequest {
+  name?: string;
+  frequency?: PayScheduleFrequency;
+  cutOffRule?: string;
+  cutOffDay?: number | null;
+  paymentDayRule?: string;
+  paymentDay?: number | null;
+  currency?: string;
+  autoProcess?: boolean;
+  isDefault?: boolean;
+  status?: PayScheduleStatus;
+  assignAllActiveEmployees?: boolean;
+  employeeIds?: string[];
+}
+
+export type PayrollFormulaRuleCategory =
+  | 'Overtime'
+  | 'Allowance'
+  | 'Bonus'
+  | 'Deduction'
+  | 'Tax Exemption';
+
+export type PayrollFormulaRuleStatus = 'active' | 'inactive';
+
+export type PayrollFormulaRuleScope = 'company' | 'country';
+
+export interface PayrollFormulaRuleRecord {
+  id: string;
+  scope: PayrollFormulaRuleScope;
+  companyId: string | null;
+  countryId: string | null;
+  countryName: string | null;
+  countryIsoCode: string | null;
+  name: string;
+  category: PayrollFormulaRuleCategory;
+  version: string;
+  conditionText: string;
+  actionText: string;
+  elseText: string | null;
+  formulaAst: import('./payroll-formula').PayFormulaRule;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  status: PayrollFormulaRuleStatus;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PayrollFormulaRulesListResponse {
+  rules: PayrollFormulaRuleRecord[];
+  defaultCurrency: string;
+  companyCountryIso: string | null;
+  variables: readonly import('./payroll-formula').PayFormulaRefPath[];
+}
+
+export interface CreatePayrollFormulaRuleRequest {
+  name: string;
+  category: PayrollFormulaRuleCategory;
+  conditionText?: string;
+  actionText: string;
+  elseText?: string | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  status?: PayrollFormulaRuleStatus;
+}
+
+export interface UpdatePayrollFormulaRuleRequest {
+  name?: string;
+  category?: PayrollFormulaRuleCategory;
+  conditionText?: string;
+  actionText?: string;
+  elseText?: string | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+  status?: PayrollFormulaRuleStatus;
+}
+
+export interface PayrollFormulaSandboxInputs {
+  workedHours?: number;
+  daysWorked?: number;
+  hourlyRate?: number;
+  standardHours?: number;
+  otMultiplier?: number;
+  attendanceStatus?: string;
+  unpaidDays?: number;
+  basicSalary?: number;
+  grossEarnings?: number;
+  workingDaysInPeriod?: number;
+  installmentAmount?: number;
+  remainingBalance?: number;
+  activeCount?: number;
+}
+
+export interface EvaluatePayrollFormulaRequest {
+  conditionText?: string;
+  actionText: string;
+  elseText?: string | null;
+  inputs?: PayrollFormulaSandboxInputs;
+}
+
+export interface EvaluatePayrollFormulaResult {
+  conditionMet: boolean | null;
+  branch: 'then' | 'else' | 'default';
+  amount: string;
+  currency: string;
+  formulaAst: import('./payroll-formula').PayFormulaRule;
 }
 
 export interface PayrollEmployeeRef {
@@ -419,7 +594,9 @@ export interface PaymentBatchItemRecord {
   id: string;
   payrollRunId: string;
   employeeId: string;
+  employeeNumber?: string;
   employeeName?: string;
+  maskedBankAccount?: string | null;
   amount: string;
   status: PaymentBatchItemStatus;
   transactionReference: string | null;
@@ -430,6 +607,10 @@ export interface PaymentBatchRecord {
   id: string;
   companyId: string;
   payrollPeriodId: string;
+  periodName?: string | null;
+  periodStartDate?: string;
+  periodEndDate?: string;
+  currency?: string;
   referenceNumber: string;
   status: PaymentBatchStatus;
   totalAmount: string;
@@ -442,6 +623,11 @@ export interface PaymentBatchRecord {
   items?: PaymentBatchItemRecord[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CreatePaymentBatchRequest {
+  payrollPeriodId: string;
+  payrollRunIds?: string[];
 }
 
 export interface PaymentBatchTransitionResult {
@@ -585,4 +771,76 @@ export interface PayrollAdjustmentRecord {
   appliedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CompanyTaxBracketTier {
+  from: number;
+  to: number | null;
+  ratePercent: number;
+  fixedAmount: number;
+}
+
+export interface CompanyTaxRegimeOption {
+  key: string;
+  label: string;
+  brackets: CompanyTaxBracketTier[];
+}
+
+export interface CompanyStatutoryTaxSummary {
+  countryId: string;
+  countryName: string;
+  countryIsoCode: string;
+  currency: string;
+  taxYear: number | null;
+  sourceLabel: string;
+  effectiveFrom: string | null;
+  brackets: CompanyTaxBracketTier[];
+  regimes: CompanyTaxRegimeOption[];
+}
+
+export interface EmployeeTaxExemptionsBreakdown {
+  deductions80COrRetirement: string;
+  housingExemption: string;
+  medicalExemption: string;
+  otherExemptions: string;
+}
+
+export type TaxProfileVerificationStatus = 'verified' | 'pending' | 'unconfigured';
+
+export interface CompanyEmployeeTaxProfileRow {
+  employeeId: string;
+  employeeNumber: string;
+  employeeName: string;
+  departmentName: string | null;
+  hasProfile: boolean;
+  maskedTaxId: string;
+  maskedBankAccount: string;
+  taxRegime: string;
+  projectedAnnualGross: string;
+  exemptionsBreakdown: EmployeeTaxExemptionsBreakdown;
+  totalExemptions: string;
+  taxableIncome: string;
+  annualTaxLiability: string;
+  monthlyWithholding: string;
+  currency: string;
+  verificationStatus: TaxProfileVerificationStatus;
+  updatedAt: string | null;
+}
+
+export interface CompanyTaxProfilesOverviewResponse {
+  companyId: string;
+  companyName: string;
+  currency: string;
+  statutory: CompanyStatutoryTaxSummary;
+  employees: CompanyEmployeeTaxProfileRow[];
+}
+
+export interface UpdateCompanyEmployeeTaxDeclarationRequest {
+  taxIdNumber?: string | null;
+  taxRegime?: string;
+  deductions80COrRetirement?: number;
+  housingExemption?: number;
+  medicalExemption?: number;
+  otherExemptions?: number;
+  verificationStatus?: 'verified' | 'pending';
 }

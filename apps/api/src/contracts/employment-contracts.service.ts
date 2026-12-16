@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import {
   EmploymentContractStatus,
   Prisma,
@@ -143,7 +144,9 @@ export class EmploymentContractsService {
             : null,
         payRate: dto.payRate != null ? new Prisma.Decimal(dto.payRate) : null,
         payFrequency: dto.payFrequency ?? null,
-        currency: dto.currency ?? 'AUD',
+        currency:
+          dto.currency ??
+          (await resolveCompanyOrPlatformCurrency(this.prisma, companyId)),
         leaveEntitlementDays:
           dto.leaveEntitlementDays != null
             ? new Prisma.Decimal(dto.leaveEntitlementDays)

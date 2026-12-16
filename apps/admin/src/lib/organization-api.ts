@@ -1,6 +1,9 @@
 import type {
+  CompanyBranchRecord,
+  CompanyProfileRecord,
   CompanySummary,
   CostCentreRecord,
+  CreateCompanyBranchRequest,
   DepartmentRecord,
   DepartmentTreeNode,
   DesignationRecord,
@@ -13,8 +16,14 @@ import type {
   SaveSetupWorkScheduleInput,
   SaveSetupBrandingInput,
   CompleteTenantSetupInput,
+  UpdateCompanyBranchRequest,
+  UpdateCompanyProfileRequest,
 } from '@hrm/shared-types';
-import { tenantApiRequest } from './tenant-api-client';
+import {
+  ApiError,
+  getTenantAccessToken,
+  tenantApiRequest,
+} from './tenant-api-client';
 
 function companyPath(companyId: string, resource: string): string {
   return `/organization/companies/${companyId}/${resource}`;
@@ -262,13 +271,106 @@ export function deleteCostCentre(companyId: string, id: string): Promise<void> {
   );
 }
 
+export function getCompanyProfile(companyId: string): Promise<CompanyProfileRecord> {
+  return tenantApiRequest<CompanyProfileRecord>(
+    `/organization/companies/${companyId}/profile`,
+  );
+}
+
 export function updateCompany(
   companyId: string,
-  input: { name?: string; timezone?: string; dateFormat?: string; numberFormat?: string },
-): Promise<{ id: string; name: string }> {
-  return tenantApiRequest<{ id: string; name: string }>(
+  input: UpdateCompanyProfileRequest & {
+    timezone?: string;
+    dateFormat?: string;
+    numberFormat?: string;
+  },
+): Promise<CompanyProfileRecord> {
+  return tenantApiRequest<CompanyProfileRecord>(
     `/organization/companies/${companyId}`,
     { method: 'PATCH', body: JSON.stringify(input) },
+  );
+}
+
+export async function uploadCompanyLogo(
+  companyId: string,
+  file: File,
+): Promise<CompanyProfileRecord> {
+  const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+  const token = getTenantAccessToken();
+  const form = new FormData();
+  form.append('file', file);
+
+  const response = await fetch(`${apiBase}/organization/companies/${companyId}/logo`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    data?: CompanyProfileRecord;
+    error?: { code?: string; message?: string };
+  };
+
+  if (!response.ok || !payload.data) {
+    throw new ApiError(
+      payload.error?.message ?? `Logo upload failed (${response.status})`,
+      response.status,
+      payload.error?.code,
+    );
+  }
+
+  return payload.data;
+}
+
+export async function fetchCompanyLogoObjectUrl(
+  companyId: string,
+): Promise<string | null> {
+  const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+  const token = getTenantAccessToken();
+  const response = await fetch(`${apiBase}/organization/companies/${companyId}/logo`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) return null;
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+}
+
+export function listCompanyBranches(
+  companyId: string,
+): Promise<CompanyBranchRecord[]> {
+  return tenantApiRequest<CompanyBranchRecord[]>(
+    companyPath(companyId, 'locations'),
+  );
+}
+
+export function createCompanyBranch(
+  companyId: string,
+  input: CreateCompanyBranchRequest,
+): Promise<CompanyBranchRecord> {
+  return tenantApiRequest<CompanyBranchRecord>(
+    companyPath(companyId, 'locations'),
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function updateCompanyBranch(
+  companyId: string,
+  locationId: string,
+  input: UpdateCompanyBranchRequest,
+): Promise<CompanyBranchRecord> {
+  return tenantApiRequest<CompanyBranchRecord>(
+    `${companyPath(companyId, 'locations')}/${locationId}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+  );
+}
+
+export function deleteCompanyBranch(
+  companyId: string,
+  locationId: string,
+): Promise<void> {
+  return tenantApiRequest<void>(
+    `${companyPath(companyId, 'locations')}/${locationId}`,
+    { method: 'DELETE' },
   );
 }
 

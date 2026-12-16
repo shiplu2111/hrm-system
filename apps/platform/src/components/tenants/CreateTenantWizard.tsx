@@ -29,6 +29,7 @@ import type {
   TenantProvisioningResult,
 } from '@hrm/shared-types';
 import { listCountries } from '@/lib/platform-countries-api';
+import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 import { provisionPlatformTenant } from '@/lib/api-client';
 import { Toggle } from '@/components/ui/Toggle';
 
@@ -229,8 +230,11 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
   useEffect(() => {
     let isMounted = true;
     setIsLoadingCountries(true);
-    listCountries()
-      .then((data) => {
+    Promise.all([
+      listCountries(),
+      getPlatformRegionalDefaults().catch(() => null),
+    ])
+      .then(([data, defaults]) => {
         if (isMounted && data && data.length > 0) {
           const sorted = [...data].sort((a, b) => {
             if (a.status === 'active' && b.status !== 'active') return -1;
@@ -238,11 +242,12 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
             return a.name.localeCompare(b.name);
           });
           setCountries(sorted);
+          const platformDefault = defaults?.defaultCountryIso
+            ? sorted.find((c) => c.isoCode.toUpperCase() === defaults.defaultCountryIso.toUpperCase())
+            : undefined;
           const firstActive = sorted.find((c) => c.status === 'active') ?? sorted[0];
-          const currentMatch = sorted.find((c) => c.isoCode === selectedCountryCode);
-          if (!currentMatch || currentMatch.status !== 'active') {
-            setSelectedCountryCode(firstActive.isoCode);
-          }
+          const preferred = platformDefault ?? firstActive;
+          setSelectedCountryCode(preferred.isoCode);
         }
       })
       .catch(() => {

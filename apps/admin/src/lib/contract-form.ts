@@ -4,6 +4,7 @@ import type {
   OvertimeRule,
   PayFrequency,
 } from '@hrm/shared-types';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import type {
   CreateEmploymentContractInput,
   UpdateEmploymentContractInput,
@@ -47,7 +48,7 @@ export function emptyTermsForm(overrides: Partial<ContractTermsForm> = {}): Cont
     workingHoursPerWeek: '40',
     payRate: '',
     payFrequency: 'monthly',
-    currency: 'AUD',
+    currency: getDefaultCurrencyCode(),
     leaveEntitlementDays: '25',
     overtimeType: 'multiplier_after_weekly_hours',
     overtimeThreshold: '40',

@@ -6,6 +6,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { Decimal } from '@prisma/client/runtime/library';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import type { ContractorPaymentBatch } from '@prisma/client';
 import type { ContractorPaymentBatchRecord } from '@hrm/shared-types';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -64,7 +65,9 @@ export class ContractorPaymentBatchesService {
       (sum, invoice) => sum.plus(invoice.amount),
       new Decimal(0),
     );
-    const currency = invoices[0]?.currency ?? 'AUD';
+    const currency =
+      invoices[0]?.currency ??
+      (await resolveCompanyOrPlatformCurrency(this.prisma, companyId));
     const year = new Date().getUTCFullYear();
     const count = await this.prisma.unscoped.contractorPaymentBatch.count({
       where: {

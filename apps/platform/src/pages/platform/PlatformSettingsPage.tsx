@@ -11,6 +11,7 @@ import {
   Database,
   Eye,
   EyeOff,
+  Globe,
   HardDrive,
   Info,
   Key,
@@ -28,6 +29,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type {
+  CountrySummary,
   PlatformAllSettingsView,
   PlatformBillingSettings,
   PlatformEmailProviderKind,
@@ -53,11 +55,13 @@ import {
   updatePlatformBillingSettings,
   updatePlatformEmailSettings,
   updatePlatformPushSettings,
+  updatePlatformRegionalDefaults,
   updatePlatformSmsSettings,
   updatePlatformStorageSettings,
 } from '@/lib/platform-settings-api';
+import { listCountries } from '@/lib/platform-countries-api';
 
-type TabKey = 'email' | 'sms' | 'push' | 'storage' | 'billing';
+type TabKey = 'email' | 'sms' | 'push' | 'storage' | 'billing' | 'regional';
 
 export function PlatformSettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('email');
@@ -143,6 +147,14 @@ export function PlatformSettingsPage() {
   const [testingBilling, setTestingBilling] = useState(false);
   const [testBillingResult, setTestBillingResult] = useState<TestBillingResult | null>(null);
 
+  // 6. Regional & Localization Defaults
+  const [countries, setCountries] = useState<CountrySummary[]>([]);
+  const [regionalForm, setRegionalForm] = useState({
+    defaultCountryIso: 'AUS',
+    defaultCurrencyCode: 'AUD',
+    defaultLanguage: 'en',
+  });
+
   useEffect(() => {
     loadAllSettings();
   }, []);
@@ -151,7 +163,18 @@ export function PlatformSettingsPage() {
     try {
       setLoading(true);
       setErrorMsg(null);
-      const res: PlatformAllSettingsView = await getPlatformAllSettings();
+      const [res, countryList] = await Promise.all([
+        getPlatformAllSettings(),
+        listCountries().catch(() => [] as CountrySummary[]),
+      ]);
+      setCountries(countryList);
+      if (res.regionalDefaults) {
+        setRegionalForm({
+          defaultCountryIso: res.regionalDefaults.defaultCountryIso,
+          defaultCurrencyCode: res.regionalDefaults.defaultCurrencyCode,
+          defaultLanguage: res.regionalDefaults.defaultLanguage,
+        });
+      }
       setEmailSettings(res.email);
       setSmsSettings(res.sms);
       setPushSettings(res.push);
@@ -579,6 +602,19 @@ export function PlatformSettingsPage() {
           {billingSettings?.configured && (
             <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('regional')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'regional'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+            }`}
+        >
+          <Globe className="h-4 w-4" />
+          <span>Regional &amp; Defaults</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
         </button>
       </div>
 
@@ -1839,6 +1875,152 @@ export function PlatformSettingsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* =====================================================================
+          TAB 6: REGIONAL & LOCALIZATION DEFAULTS
+         ===================================================================== */}
+      {activeTab === 'regional' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSaving(true);
+            setErrorMsg(null);
+            setSaveSuccessMsg(null);
+            try {
+              const updated = await updatePlatformRegionalDefaults(regionalForm);
+              setRegionalForm({
+                defaultCountryIso: updated.defaultCountryIso,
+                defaultCurrencyCode: updated.defaultCurrencyCode,
+                defaultLanguage: updated.defaultLanguage,
+              });
+              setSaveSuccessMsg(
+                `Platform regional defaults updated (${updated.defaultCountryIso} / ${updated.defaultCurrencyCode} / ${updated.defaultLanguage}).`,
+              );
+            } catch (err) {
+              setErrorMsg(
+                err instanceof Error
+                  ? err.message
+                  : 'Failed to update platform regional defaults',
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 max-w-3xl"
+        >
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Globe className="h-4 w-4 text-indigo-500" />
+              <span>Platform Global Country, Currency &amp; Language Defaults</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              New tenant provisioning, exchange rate base fallbacks, and portal formatting resolve from these defaults whenever a company has not specified its own override.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Default Country
+              </label>
+              <select
+                value={regionalForm.defaultCountryIso}
+                onChange={(e) => {
+                  const iso = e.target.value;
+                  const matched = countries.find((c) => c.isoCode === iso);
+                  setRegionalForm((prev) => ({
+                    ...prev,
+                    defaultCountryIso: iso,
+                    ...(matched?.currency ? { defaultCurrencyCode: matched.currency } : {}),
+                  }));
+                }}
+                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100"
+              >
+                {countries.length > 0 ? (
+                  countries.map((c) => (
+                    <option key={c.id} value={c.isoCode}>
+                      {c.name} ({c.isoCode})
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="AUS">Australia (AUS)</option>
+                    <option value="BD">Bangladesh (BD)</option>
+                    <option value="SGP">Singapore (SGP)</option>
+                    <option value="USA">United States (USA)</option>
+                  </>
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Default Currency
+              </label>
+              <select
+                value={regionalForm.defaultCurrencyCode}
+                onChange={(e) =>
+                  setRegionalForm((prev) => ({
+                    ...prev,
+                    defaultCurrencyCode: e.target.value,
+                  }))
+                }
+                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100"
+              >
+                {Array.from(
+                  new Set([
+                    regionalForm.defaultCurrencyCode,
+                    ...countries.map((c) => c.currency),
+                    'AUD',
+                    'BDT',
+                    'USD',
+                    'SGD',
+                    'GBP',
+                    'EUR',
+                    'AED',
+                  ]),
+                )
+                  .filter(Boolean)
+                  .map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Default Language
+              </label>
+              <select
+                value={regionalForm.defaultLanguage}
+                onChange={(e) =>
+                  setRegionalForm((prev) => ({
+                    ...prev,
+                    defaultLanguage: e.target.value,
+                  }))
+                }
+                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100"
+              >
+                <option value="en">English (en)</option>
+                <option value="bn">বাংলা / Bengali (bn)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{saving ? 'Saving...' : 'Save Regional Defaults'}</span>
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );

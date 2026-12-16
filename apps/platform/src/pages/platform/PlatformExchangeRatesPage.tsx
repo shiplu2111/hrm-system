@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 import {
   AlertCircle,
   AlertTriangle,
@@ -93,8 +94,9 @@ export function PlatformExchangeRatesPage() {
     setSyncing(true);
     setErrorMsg(null);
     try {
+      const defaults = await getPlatformRegionalDefaults().catch(() => null);
       const res = await syncPlatformExchangeRates({
-        baseCurrency: 'AUD',
+        baseCurrency: defaults?.defaultCurrencyCode || 'USD',
       });
       setActionSuccessMsg(
         `Successfully synchronized ${res.syncedCount} benchmark rates from Platform FX Feed. Rates are recorded with effective dates and never overwritten.`,
@@ -161,7 +163,13 @@ export function PlatformExchangeRatesPage() {
             </button>
             <button
               type="button"
-              onClick={() => setOverrideModalPair({ base: 'AUD', quote: 'USD' })}
+              onClick={async () => {
+                const defaults = await getPlatformRegionalDefaults().catch(() => null);
+                setOverrideModalPair({
+                  base: defaults?.defaultCurrencyCode || 'USD',
+                  quote: 'USD',
+                });
+              }}
               className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-amber-500/30"
             >
               <Edit3 className="w-4 h-4" />

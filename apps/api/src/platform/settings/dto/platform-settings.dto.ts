@@ -19,6 +19,7 @@ import type {
   UpdatePlatformBillingSettingsInput,
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
+  UpdatePlatformRegionalDefaultsInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
 } from '@hrm/shared-types';
@@ -208,4 +209,23 @@ export class UpdatePlatformBillingSettingsDto implements UpdatePlatformBillingSe
   @IsString()
   @IsNotEmpty()
   currency: string;
+}
+
+export class UpdatePlatformRegionalDefaultsDto
+  implements UpdatePlatformRegionalDefaultsInput
+{
+  @ApiProperty({ description: 'Default country ISO code (2 or 3 letters)', example: 'BD' })
+  @IsString()
+  @IsNotEmpty()
+  defaultCountryIso: string;
+
+  @ApiProperty({ description: 'Default currency code (ISO 3-letter)', example: 'BDT' })
+  @IsString()
+  @IsNotEmpty()
+  defaultCurrencyCode: string;
+
+  @ApiProperty({ description: 'Default language code (BCP 47)', example: 'en' })
+  @IsString()
+  @IsNotEmpty()
+  defaultLanguage: string;
 }

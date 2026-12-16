@@ -187,6 +187,23 @@ export interface TestBillingResult {
 }
 
 // ============================================================================
+// 6. Regional & Localization Defaults
+// ============================================================================
+
+export interface PlatformRegionalDefaultsSettings {
+  defaultCountryIso: string;
+  defaultCurrencyCode: string;
+  defaultLanguage: string;
+  updatedAt?: string | null;
+}
+
+export interface UpdatePlatformRegionalDefaultsInput {
+  defaultCountryIso: string;
+  defaultCurrencyCode: string;
+  defaultLanguage: string;
+}
+
+// ============================================================================
 // Aggregate Settings View
 // ============================================================================
 
@@ -196,4 +213,5 @@ export interface PlatformAllSettingsView {
   push: PlatformPushSettings;
   storage: PlatformStorageSettings;
   billing: PlatformBillingSettings;
+  regionalDefaults?: PlatformRegionalDefaultsSettings;
 }

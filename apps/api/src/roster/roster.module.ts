@@ -3,6 +3,8 @@ import { PrismaModule } from '../database/prisma.module';
 import { LocaleModule } from '../locale/locale.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { WorkflowModule } from '../workflow/workflow.module';
+import { CalendarSyncController } from './calendar-sync.controller';
+import { CalendarSyncService } from './calendar-sync.service';
 import { HolidaysController } from './holidays.controller';
 import { HolidaysService } from './holidays.service';
 import { OtRulesController } from './ot-rules.controller';
@@ -22,6 +24,7 @@ import { ShiftsService } from './shifts.service';
     RostersController,
     HolidaysController,
     RosterRequestsController,
+    CalendarSyncController,
   ],
   providers: [
     ShiftsService,
@@ -29,6 +32,7 @@ import { ShiftsService } from './shifts.service';
     RostersService,
     HolidaysService,
     RosterRequestsService,
+    CalendarSyncService,
   ],
   exports: [
     ShiftsService,
@@ -36,6 +40,7 @@ import { ShiftsService } from './shifts.service';
     RostersService,
     HolidaysService,
     RosterRequestsService,
+    CalendarSyncService,
   ],
 })
 export class RosterModule {}

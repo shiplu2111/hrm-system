@@ -33,6 +33,7 @@ import { Input, Label, Select, Textarea } from '@/components/ui/Form';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar } from '@/components/ui/Toggle';
 import { useCompany } from '@/context/CompanyContext';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { useNav } from '@/context/NavContext';
 import { createCompanyAsset, listAssetAssignments, listCompanyAssets } from '@/lib/assets-api';
 import {
@@ -506,7 +507,7 @@ export function AssetManagementPage() {
                 variant="secondary"
                 onClick={() => {
                   setCreateError(null);
-                  setNewAsset({ ...EMPTY_NEW_ASSET, currency: assets[0]?.currency ?? 'AUD' });
+                  setNewAsset({ ...EMPTY_NEW_ASSET, currency: assets[0]?.currency ?? getDefaultCurrencyCode() });
                   setCreateOpen(true);
                 }}
               >

@@ -57,6 +57,9 @@ import type {
   UpdatePlatformAnnouncementInput,
 } from '@hrm/shared-types';
 import { usePlatformAuth } from '@/context/PlatformAuthContext';
+import { usePlatformTenant } from '@/context/PlatformTenantContext';
+import { listPlatformPlans } from '@/lib/plans-api';
+import { listCountries } from '@/lib/platform-countries-api';
 import {
   archivePlatformAnnouncement,
   createPlatformAnnouncement,
@@ -72,32 +75,60 @@ import {
 
 type FilterStatus = 'all' | 'published' | 'scheduled' | 'expired' | 'draft' | 'archived';
 
-const AVAILABLE_PLANS = [
-  { id: 'trial', label: 'Trial', color: 'slate' },
-  { id: 'starter', label: 'Starter', color: 'blue' },
-  { id: 'professional', label: 'Professional', color: 'indigo' },
-  { id: 'enterprise', label: 'Enterprise', color: 'purple' },
-];
+interface TargetPlanOption {
+  id: string;
+  label: string;
+}
 
-const AVAILABLE_COUNTRIES = [
-  { code: 'BD', name: 'Bangladesh', flag: '🇧🇩' },
-  { code: 'AU', name: 'Australia', flag: '🇦🇺' },
-  { code: 'US', name: 'United States', flag: '🇺🇸' },
-  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
-  { code: 'CA', name: 'Canada', flag: '🇨🇦' },
-  { code: 'IN', name: 'India', flag: '🇮🇳' },
-];
+interface TargetCountryOption {
+  code: string;
+  name: string;
+}
 
-const SAMPLE_TENANTS = [
-  { id: '10000000-0000-4000-8000-000000000001', name: 'MONO Bangladesh Ltd', plan: 'enterprise', country: 'BD', subdomain: 'MONO' },
-  { id: '10000000-0000-4000-8000-000000000002', name: 'Acme Australia Pty', plan: 'professional', country: 'AU', subdomain: 'acme-au' },
-  { id: '10000000-0000-4000-8000-000000000003', name: 'Globex Software US', plan: 'starter', country: 'US', subdomain: 'globex' },
-];
+interface SimulatorTenantOption {
+  id: string;
+  name: string;
+  plan: string;
+  country: string;
+  subdomain: string;
+}
 
 export function PlatformAnnouncementsPage() {
   const { user } = usePlatformAuth();
+  const { tenants: contextTenants } = usePlatformTenant();
   const isPlatformManager =
     user?.roleName === 'Platform Owner' || user?.roleName === 'Platform Admin';
+
+  const [availablePlans, setAvailablePlans] = useState<TargetPlanOption[]>([]);
+  const [availableCountries, setAvailableCountries] = useState<TargetCountryOption[]>([]);
+
+  const availableTenants: SimulatorTenantOption[] = contextTenants.map((t) => ({
+    id: t.id,
+    name: t.name,
+    plan: (t.plan || 'starter').toLowerCase(),
+    country: t.countryCode || '',
+    subdomain: t.subdomain,
+  }));
+
+  useEffect(() => {
+    Promise.all([
+      listPlatformPlans().catch(() => []),
+      listCountries().catch(() => []),
+    ]).then(([plans, countries]) => {
+      setAvailablePlans(
+        plans.map((p) => ({
+          id: p.code.toLowerCase(),
+          label: p.name,
+        })),
+      );
+      setAvailableCountries(
+        countries.map((c) => ({
+          code: c.isoCode,
+          name: c.name,
+        })),
+      );
+    });
+  }, []);
 
   const [announcements, setAnnouncements] = useState<
     Array<PlatformAnnouncement & { active: boolean; stats: PlatformAnnouncementStats }>
@@ -194,7 +225,7 @@ export function PlatformAnnouncementsPage() {
   const [simulatedPlan, setSimulatedPlan] = useState('enterprise');
   const [simulatedCountry, setSimulatedCountry] = useState('BD');
   const [simulatedRole, setSimulatedRole] = useState('Company Owner');
-  const [simulatedTenantId, setSimulatedTenantId] = useState(SAMPLE_TENANTS[0].id);
+  const [simulatedTenantId, setSimulatedTenantId] = useState('');
   const [tenantPreviewResult, setTenantPreviewResult] = useState<TenantPreviewResult | null>(null);
   const [previewSimulatedDismissed, setPreviewSimulatedDismissed] = useState(false);
 
@@ -448,19 +479,21 @@ export function PlatformAnnouncementsPage() {
   };
 
   const openTenantPreviewForExisting = (item: PlatformAnnouncement) => {
+    const first = availableTenants[0];
     setActivePreviewAnnouncement(item);
-    setSimulatedTenantId(SAMPLE_TENANTS[0].id);
-    setSimulatedPlan(SAMPLE_TENANTS[0].plan);
-    setSimulatedCountry(SAMPLE_TENANTS[0].country);
+    setSimulatedTenantId(first?.id ?? '');
+    setSimulatedPlan(first?.plan ?? availablePlans[0]?.id ?? 'enterprise');
+    setSimulatedCountry(first?.country ?? availableCountries[0]?.code ?? '');
     setSimulatedRole('Company Owner');
     setTenantPreviewModalOpen(true);
   };
 
   const openTenantPreviewForCurrentDraft = () => {
+    const first = availableTenants[0];
     setActivePreviewAnnouncement(null);
-    setSimulatedTenantId(SAMPLE_TENANTS[0].id);
-    setSimulatedPlan(formData.targetPlans[0] || 'enterprise');
-    setSimulatedCountry(formData.targetCountries[0] || 'BD');
+    setSimulatedTenantId(first?.id ?? '');
+    setSimulatedPlan(formData.targetPlans[0] || first?.plan || availablePlans[0]?.id || 'enterprise');
+    setSimulatedCountry(formData.targetCountries[0] || first?.country || availableCountries[0]?.code || '');
     setSimulatedRole(formData.rolesOnly ? 'Company Owner' : 'Employee');
     setTenantPreviewModalOpen(true);
   };
@@ -1226,7 +1259,7 @@ export function PlatformAnnouncementsPage() {
                           Select Targeted Plans:
                         </span>
                         <div className="flex flex-wrap gap-2">
-                          {AVAILABLE_PLANS.map((plan) => {
+                          {availablePlans.map((plan) => {
                             const checked = formData.targetPlans.includes(plan.id);
                             return (
                               <button
@@ -1257,7 +1290,7 @@ export function PlatformAnnouncementsPage() {
                           Select Targeted Countries:
                         </span>
                         <div className="flex flex-wrap gap-2">
-                          {AVAILABLE_COUNTRIES.map((ct) => {
+                          {availableCountries.map((ct) => {
                             const checked = formData.targetCountries.includes(ct.code);
                             return (
                               <button
@@ -1274,7 +1307,7 @@ export function PlatformAnnouncementsPage() {
                                     : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
                                   }`}
                               >
-                                {ct.flag} {ct.code} - {ct.name}
+                                {ct.code} - {ct.name}
                               </button>
                             );
                           })}
@@ -1658,7 +1691,7 @@ export function PlatformAnnouncementsPage() {
                     value={simulatedTenantId}
                     onChange={(e) => {
                       setSimulatedTenantId(e.target.value);
-                      const t = SAMPLE_TENANTS.find((item) => item.id === e.target.value);
+                      const t = availableTenants.find((item) => item.id === e.target.value);
                       if (t) {
                         setSimulatedPlan(t.plan);
                         setSimulatedCountry(t.country);
@@ -1666,11 +1699,15 @@ export function PlatformAnnouncementsPage() {
                     }}
                     className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
-                    {SAMPLE_TENANTS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.plan.toUpperCase()} • {t.country})
-                      </option>
-                    ))}
+                    {availableTenants.length === 0 ? (
+                      <option value="">No tenants available</option>
+                    ) : (
+                      availableTenants.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.plan.toUpperCase()}{t.country ? ` • ${t.country}` : ''})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
@@ -1682,7 +1719,7 @@ export function PlatformAnnouncementsPage() {
                     onChange={(e) => setSimulatedPlan(e.target.value)}
                     className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 capitalize"
                   >
-                    {AVAILABLE_PLANS.map((p) => (
+                    {availablePlans.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.label}
                       </option>
@@ -1698,7 +1735,7 @@ export function PlatformAnnouncementsPage() {
                     onChange={(e) => setSimulatedCountry(e.target.value)}
                     className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   >
-                    {AVAILABLE_COUNTRIES.map((c) => (
+                    {availableCountries.map((c) => (
                       <option key={c.code} value={c.code}>
                         {c.code} ({c.name})
                       </option>
@@ -2182,7 +2219,7 @@ export function PlatformAnnouncementsPage() {
 
                 {pushForm.audienceType === 'by_plan' && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {AVAILABLE_PLANS.map((plan) => {
+                    {availablePlans.map((plan) => {
                       const active = pushForm.targetPlans.includes(plan.id);
                       return (
                         <button
@@ -2210,7 +2247,7 @@ export function PlatformAnnouncementsPage() {
 
                 {pushForm.audienceType === 'by_country' && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {AVAILABLE_COUNTRIES.map((country) => {
+                    {availableCountries.map((country) => {
                       const active = pushForm.targetCountries.includes(country.code);
                       return (
                         <button
@@ -2229,7 +2266,7 @@ export function PlatformAnnouncementsPage() {
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500'
                             }`}
                         >
-                          {country.flag} {country.name}
+                          {country.name}
                         </button>
                       );
                     })}

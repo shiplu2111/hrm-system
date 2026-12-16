@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { resolveCompanyOrPlatformCurrency } from '../platform/settings/regional-defaults.helper';
 import type { ContractorContract, ContractorContractMilestone } from '@prisma/client';
 import type {
   ContractorContractMilestoneRecord,
@@ -138,7 +139,9 @@ export class ContractorContractsService {
           annualValue: dto.annualValue ? parseMoney(dto.annualValue) : null,
           fixedFeeAmount: dto.fixedFeeAmount ? parseMoney(dto.fixedFeeAmount) : null,
           hourlyRate: dto.hourlyRate ? parseMoney(dto.hourlyRate) : null,
-          currency: dto.currency?.toUpperCase() ?? 'AUD',
+          currency:
+            dto.currency?.toUpperCase() ??
+            (await resolveCompanyOrPlatformCurrency(this.prisma, companyId)),
           paymentStructure,
           paymentTerms: dto.paymentTerms ?? 'net_30',
           billingFrequency:

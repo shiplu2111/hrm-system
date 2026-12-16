@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import type {
   ContractorBillingFrequency,
@@ -55,7 +56,7 @@ export function ContractorContractModal({
     useState<ContractorBillingFrequency>('monthly');
   const [fixedFeeAmount, setFixedFeeAmount] = useState('');
   const [hourlyRate, setHourlyRate] = useState('');
-  const [currency, setCurrency] = useState('AUD');
+  const [currency, setCurrency] = useState(() => getDefaultCurrencyCode());
   const [autoRenewal, setAutoRenewal] = useState(false);
   const [ownerEmployeeId, setOwnerEmployeeId] = useState('');
   const [scopeDescription, setScopeDescription] = useState('');
@@ -74,7 +75,7 @@ export function ContractorContractModal({
     setBillingFrequency('monthly');
     setFixedFeeAmount('');
     setHourlyRate('');
-    setCurrency('AUD');
+    setCurrency(getDefaultCurrencyCode());
     setAutoRenewal(false);
     setOwnerEmployeeId('');
     setScopeDescription('');
@@ -137,7 +138,7 @@ export function ContractorContractModal({
         annualValue:
           paymentStructure === 'fixed_project_fee' ? fixedFeeAmount.trim() : undefined,
         hourlyRate: paymentStructure === 'hourly_invoice' ? hourlyRate.trim() : undefined,
-        currency: currency.trim().toUpperCase() || 'AUD',
+        currency: currency.trim().toUpperCase() || getDefaultCurrencyCode(),
         paymentStructure,
         paymentTerms,
         billingFrequency: paymentStructure === 'milestone' ? 'milestone' : billingFrequency,

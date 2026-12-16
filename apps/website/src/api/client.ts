@@ -216,9 +216,18 @@ class PublicApiClient {
           },
         };
       } catch {
+        let fallbackCurrency = 'USD';
+        try {
+          const def = await this.request<{ defaultCurrencyCode?: string }>(
+            '/public/regional-defaults',
+          );
+          if (def?.defaultCurrencyCode) fallbackCurrency = def.defaultCurrencyCode;
+        } catch {
+          // Keep USD fallback if API is unreachable
+        }
         return {
           currencies: [],
-          meta: { detectedCountry: null, defaultCurrency: 'USD' },
+          meta: { detectedCountry: null, defaultCurrency: fallbackCurrency },
         };
       }
     },

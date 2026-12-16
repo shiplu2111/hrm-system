@@ -12,6 +12,8 @@ import { ContractorAccountingService } from './contractor-accounting.service';
 import { GlCostCentreMappingService } from './gl-cost-centre-mapping.service';
 import { GlExportStatusService } from './gl-export-status.service';
 import { AccountingGlProviderFactory } from './providers/accounting-gl-provider.factory';
+import { QuickBooksGlProvider } from './providers/quickbooks-gl.provider';
+import { TallyGlProvider } from './providers/tally-gl.provider';
 import { XeroGlProvider } from './providers/xero-gl.provider';
 
 @Module({
@@ -30,6 +32,8 @@ import { XeroGlProvider } from './providers/xero-gl.provider';
     GlCostCentreMappingService,
     GlExportStatusService,
     XeroGlProvider,
+    QuickBooksGlProvider,
+    TallyGlProvider,
     AccountingGlProviderFactory,
   ],
   exports: [AccountingService, ContractorAccountingService, AccountingSyncQueueService],

@@ -68,7 +68,7 @@ export interface AuthTokenBundle {
   user: AuthenticatedUser;
 }
 
-interface RefreshContext {
+export interface RefreshContext {
   userAgent?: string;
   ipAddress?: string;
 }
@@ -138,6 +138,58 @@ export class AuthService {
       }
       this.assertTenantActive(userTenant.status, userTenant.suspensionMode);
     }
+
+    await this.prisma.unscoped.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    return this.issueTokenBundle(user, context, generateTokenFamilyId());
+  }
+
+  async issueSsoSessionForEmail(
+    tenantId: string,
+    email: string,
+    context: RefreshContext,
+  ): Promise<AuthTokenBundle> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.unscoped.user.findFirst({
+      where: {
+        tenantId,
+        email: normalizedEmail,
+        isActive: true,
+      },
+      include: {
+        role: {
+          include: {
+            permissions: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException({
+        code: AUTH_ERROR_CODES.INVALID_CREDENTIALS,
+        message: `No active user found for SSO email "${normalizedEmail}" in this workspace.`,
+      });
+    }
+
+    const userTenant = await this.prisma.unscoped.tenant.findUnique({
+      where: { id: tenantId },
+      select: { status: true, suspensionMode: true },
+    });
+    if (!userTenant) {
+      throw new UnauthorizedException({
+        code: AUTH_ERROR_CODES.TENANT_NOT_FOUND,
+        message: 'Tenant not found',
+      });
+    }
+    this.assertTenantActive(userTenant.status, userTenant.suspensionMode);
 
     await this.prisma.unscoped.user.update({
       where: { id: user.id },

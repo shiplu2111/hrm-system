@@ -6,6 +6,7 @@ import {
   type LifecycleActor,
   type LifecycleEventType,
 } from '@hrm/shared-types';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import {
   ArrowRightLeft,
   Ban,
@@ -196,7 +197,7 @@ export function initialLifecycleForm(
     newCostCentreId: '',
     previousAmount: '',
     newAmount: '',
-    currency: 'AUD',
+    currency: getDefaultCurrencyCode(),
     reason: '',
     suspensionEndDate: '',
     exitType: '',

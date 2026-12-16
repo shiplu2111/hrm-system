@@ -32,9 +32,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { PlatformTenantStatus } from '@hrm/shared-types';
+import type { PlatformTenantStatus, PlatformTenantSummary } from '@hrm/shared-types';
 import { Toggle } from '@/components/ui/Toggle';
 import { usePlatformTenant } from '@/context/PlatformTenantContext';
+import { listCountries } from '@/lib/platform-countries-api';
 import { PermissionGate } from '@/components/rbac';
 import { CreateTenantWizard } from '@/components/tenants/CreateTenantWizard';
 import { TenantDetailView } from '@/components/tenants/TenantDetailView';
@@ -66,157 +67,33 @@ export interface Tenant {
   sandboxTemplate?: string | null;
 }
 
-export const initialTenants: Tenant[] = [
-  {
-    id: 'sandbox-apex-demo',
-    name: 'Apex Cloud Innovations (Demo)',
-    domain: 'apex-cloud-demo.monobd.io',
-    plan: 'Enterprise',
-    employees: 48,
-    status: 'Active',
-    isSandbox: true,
-    sandboxTemplate: 'tech_saas',
-    mrr: 0,
-    signup: 'Nov 01, 2026',
-    createdAt: '2026-11-01T10:00:00.000Z',
-    lastActivity: '2026-11-20T10:15:00.000Z',
-    health: 98,
-    region: 'North America',
-    country: 'United States',
-    countryCode: 'USA',
-    admin: 'Sophia Hayes',
-    email: 'admin@apex-cloud-demo.monobd.io',
-  },
-  {
-    id: 'sandbox-metromart-demo',
-    name: 'MetroMart Retail Group (Demo)',
-    domain: 'metromart-demo.monobd.io',
-    plan: 'Enterprise',
-    employees: 120,
-    status: 'Active',
-    isSandbox: true,
-    sandboxTemplate: 'retail_hospitality',
-    mrr: 0,
-    signup: 'Nov 05, 2026',
-    createdAt: '2026-11-05T14:00:00.000Z',
-    lastActivity: '2026-11-19T14:15:00.000Z',
-    health: 95,
-    region: 'Europe',
-    country: 'United Kingdom',
-    countryCode: 'GBR',
-    admin: 'Liam Carter',
-    email: 'admin@metromart-demo.monobd.io',
-  },
-  {
-    id: 'acme',
-    name: 'Acme Corporation',
-    domain: 'acme.monobd.io',
-    plan: 'Enterprise',
-    employees: 1248,
-    status: 'Active',
-    mrr: 4280,
-    signup: 'Jan 12, 2024',
-    createdAt: '2024-01-12T09:30:00.000Z',
-    lastActivity: '2026-11-19T14:20:00.000Z',
-    health: 94,
-    region: 'North America',
-    country: 'United States',
-    countryCode: 'USA',
-    admin: 'Olivia Martin',
-    email: 'olivia@acme.com',
-  },
-  {
-    id: 'techflow',
-    name: 'TechFlow Labs',
-    domain: 'techflow.monobd.io',
-    plan: 'Business',
-    employees: 684,
-    status: 'Active',
-    mrr: 2180,
-    signup: 'Mar 08, 2024',
-    createdAt: '2024-03-08T11:15:00.000Z',
-    lastActivity: '2026-11-19T10:45:00.000Z',
-    health: 88,
-    region: 'Asia Pacific',
-    country: 'Singapore',
-    countryCode: 'SGP',
-    admin: 'Ethan Lim',
-    email: 'ethan@techflow.io',
-  },
-  {
-    id: 'globex',
-    name: 'Globex Industries',
-    domain: 'globex.monobd.io',
-    plan: 'Enterprise',
-    employees: 2106,
-    status: 'Suspended',
-    suspensionMode: 'read_only',
-    mrr: 5950,
-    signup: 'Nov 21, 2023',
-    createdAt: '2023-11-21T08:00:00.000Z',
-    lastActivity: '2026-11-15T16:30:00.000Z',
-    health: 42,
-    region: 'Europe',
-    country: 'Germany',
-    countryCode: 'DEU',
-    admin: 'Mia Weber',
-    email: 'mia@globex.de',
-  },
-  {
-    id: 'northstar',
-    name: 'Northstar Retail',
-    domain: 'northstar.monobd.io',
-    plan: 'Business',
-    employees: 932,
-    status: 'Active',
-    mrr: 2780,
-    signup: 'Apr 17, 2024',
-    createdAt: '2024-04-17T14:00:00.000Z',
-    lastActivity: '2026-11-18T18:00:00.000Z',
-    health: 81,
-    region: 'Europe',
-    country: 'United Kingdom',
-    countryCode: 'GBR',
-    admin: 'Noah Clarke',
-    email: 'noah@northstar.co.uk',
-  },
-  {
-    id: 'vertex',
-    name: 'Vertex Health',
-    domain: 'vertex.monobd.io',
-    plan: 'Starter',
-    employees: 184,
-    status: 'Trial',
-    mrr: 0,
-    signup: 'Aug 19, 2026',
-    createdAt: '2026-08-19T12:00:00.000Z',
-    lastActivity: '2026-11-19T15:10:00.000Z',
-    health: 68,
-    region: 'Asia Pacific',
-    country: 'Australia',
-    countryCode: 'AUS',
-    admin: 'Ava Wilson',
-    email: 'ava@vertex.health',
-  },
-  {
-    id: 'orbit',
-    name: 'Orbit Logistics',
-    domain: 'orbit.monobd.io',
-    plan: 'Business',
-    employees: 516,
-    status: 'Cancelled',
-    mrr: 0,
-    signup: 'Sep 04, 2023',
-    createdAt: '2023-09-04T07:45:00.000Z',
-    lastActivity: '2026-09-10T11:20:00.000Z',
-    health: 24,
-    region: 'Middle East',
-    country: 'UAE',
-    countryCode: 'ARE',
-    admin: 'Omar Rahman',
-    email: 'omar@orbit.ae',
-  },
-];
+function mapPlatformTenant(ct: PlatformTenantSummary): Tenant {
+  const baseDomain = import.meta.env.VITE_APP_BASE_DOMAIN || 'monohr.io';
+  return {
+    id: ct.id,
+    name: ct.name,
+    domain: `${ct.subdomain}.${baseDomain}`,
+    plan: (ct.plan === 'Free' ? 'Starter' : ct.plan) as Tenant['plan'],
+    employees: ct.employeeCount ?? 0,
+    status: ct.status,
+    mrr: ct.mrr ?? 0,
+    signup: ct.createdAt ? new Date(ct.createdAt).toLocaleDateString() : '—',
+    createdAt: ct.createdAt,
+    lastActivity: ct.lastActivity ?? ct.createdAt,
+    health: ct.health ?? 90,
+    region: ct.region ?? 'Global',
+    country: ct.country ?? 'Global',
+    countryCode: ct.countryCode ?? 'GLB',
+    admin: ct.ownerName ?? ct.demoLeadName ?? 'Tenant Owner',
+    email: ct.ownerEmail ?? ct.demoLeadEmail ?? 'No owner email',
+    suspensionMode: ct.suspensionMode,
+    suspensionReason: ct.suspensionReason,
+    cancelReason: ct.cancelReason,
+    scheduledDeletionAt: ct.scheduledDeletionAt,
+    isSandbox: ct.isSandbox ?? false,
+    sandboxTemplate: ct.sandboxTemplate,
+  };
+}
 
 function statusTone(status: TenantStatus) {
   if (status === 'Active')
@@ -385,16 +262,26 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
     tenants: contextTenants,
     selectedTenant: contextSelectedTenant,
     setSelectedTenant: setContextSelectedTenant,
+    isLoading: tenantsLoading,
     refreshTenants,
   } = usePlatformTenant();
 
-  const [tenantsList, setTenantsList] = useState<Tenant[]>(initialTenants);
+  const [tenantsList, setTenantsList] = useState<Tenant[]>([]);
+  const [countryNames, setCountryNames] = useState<string[]>([]);
   const [viewState, setViewState] = useState<'list' | 'detail' | 'create'>(initialView);
-  const [selectedTenant, setSelectedTenant] = useState<Tenant>(initialTenants[0]);
+  const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
 
   useEffect(() => {
     setViewState(initialView);
   }, [initialView]);
+
+  useEffect(() => {
+    listCountries()
+      .then((rows) => {
+        setCountryNames(rows.map((c) => c.name).filter(Boolean));
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const targetTenantId = localStorage.getItem('hrm_platform_target_tenant');
@@ -412,22 +299,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
       } else if (contextTenants.length > 0) {
         const ct = contextTenants.find((c) => c.id === targetTenantId || c.subdomain === targetTenantId);
         if (ct) {
-          const mapped: Tenant = {
-            id: ct.id,
-            name: ct.name,
-            domain: `${ct.subdomain}.monobd.io`,
-            plan: 'Enterprise',
-            employees: 0,
-            status: 'Active',
-            mrr: 0,
-            signup: new Date().toLocaleDateString(),
-            health: 95,
-            region: 'Global',
-            country: 'Global',
-            admin: 'Tenant Admin',
-            email: `admin@${ct.subdomain}.com`,
-          };
-          setSelectedTenant(mapped);
+          setSelectedTenant(mapPlatformTenant(ct));
           setViewState('detail');
         }
       }
@@ -458,30 +330,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
 
   // Sync with context tenants when API returns them
   useEffect(() => {
-    if (contextTenants.length > 0) {
-      const mapped: Tenant[] = contextTenants.map((ct) => ({
-        id: ct.id,
-        name: ct.name,
-        domain: `${ct.subdomain}.monobd.io`,
-        plan: (ct.plan === 'Free' ? 'Starter' : ct.plan) as Tenant['plan'],
-        employees: ct.employeeCount ?? 0,
-        status: ct.status,
-        mrr: ct.mrr ?? 0,
-        signup: new Date(ct.createdAt).toLocaleDateString(),
-        createdAt: ct.createdAt,
-        lastActivity: ct.lastActivity ?? ct.createdAt,
-        health: ct.health ?? 90,
-        region: ct.region ?? 'Global',
-        country: ct.country ?? 'Global',
-        countryCode: ct.countryCode ?? 'GLB',
-        admin: 'Tenant Owner',
-        email: `admin@${ct.subdomain}.com`,
-        suspensionMode: ct.suspensionMode,
-        isSandbox: ct.isSandbox ?? false,
-        sandboxTemplate: ct.sandboxTemplate,
-      }));
-      setTenantsList(mapped);
-    }
+    setTenantsList(contextTenants.map(mapPlatformTenant));
   }, [contextTenants]);
 
   // Sync selectedTenant when contextSelectedTenant changes
@@ -504,23 +353,14 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
     setCurrentPage(1);
   }, [search, statusFilter, planFilter, countryFilter, datePreset, customFrom, customTo]);
 
-  // Available countries derived from loaded data + platform baselines
+  // Available countries derived from loaded tenants and /platform/countries
   const availableCountries = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(countryNames);
     tenantsList.forEach((t) => {
       if (t.country && t.country.trim()) set.add(t.country.trim());
     });
-    [
-      'United States',
-      'United Kingdom',
-      'Germany',
-      'Singapore',
-      'Australia',
-      'UAE',
-      'Bangladesh',
-    ].forEach((c) => set.add(c));
     return Array.from(set).sort();
-  }, [tenantsList]);
+  }, [tenantsList, countryNames]);
 
   // Check if any filters are currently active
   const hasActiveFilters =
@@ -730,7 +570,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
     );
   }
 
-  if (viewState === 'detail') {
+  if (viewState === 'detail' && selectedTenant) {
     return (
       <TenantDetailView
         tenant={selectedTenant}
@@ -1064,8 +904,12 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
           <span className="font-mono text-[11px]">aud: platform-admin</span>
         </div>
 
-        {/* Empty state when no matching tenants */}
-        {filteredAndSortedTenants.length === 0 ? (
+        {/* Loading / Empty state when no tenants */}
+        {tenantsLoading && tenantsList.length === 0 ? (
+          <div className="p-12 text-center space-y-2 text-sm text-secondary">
+            Loading tenant organizations...
+          </div>
+        ) : filteredAndSortedTenants.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <div className="h-12 w-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center">
               <Building2 className="h-6 w-6" />

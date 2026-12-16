@@ -28,7 +28,11 @@ import { StatusPill } from '@/components/ui/StatusPill';
 import { pathForPage } from '@/config/routes';
 import { useCompany } from '@/context/CompanyContext';
 import {
+  beginQuickBooksConnect,
   beginXeroConnect,
+  connectTally,
+  disconnectQuickBooks,
+  disconnectTally,
   disconnectXero,
   listAccountingConnections,
   listAccountingSyncJobs,
@@ -46,34 +50,39 @@ interface OAuthResult {
   companyId: string | null;
 }
 
-/** The API's Xero callback redirects here with `?xero=connected|error`. */
+/** The API's Xero/QuickBooks callback redirects here with `?xero=connected|error` or `?quickbooks=connected|error`. */
 function readOAuthResult(): OAuthResult | null {
   const params = new URLSearchParams(window.location.search);
-  const result = params.get('xero');
-  if (result === 'connected') {
-    const org = params.get('org');
-    return {
-      tone: 'success',
-      message: org
-        ? `Xero is connected to “${org}”. Payroll journals will post there after payroll is finalized.`
-        : 'Xero is connected. Payroll journals will post there after payroll is finalized.',
-      companyId: params.get('companyId'),
-    };
-  }
-  if (result === 'error') {
-    return {
-      tone: 'error',
-      message: `Xero was not connected. ${params.get('message') ?? 'Please try again.'}`,
-      companyId: null,
-    };
+  for (const [key, label] of [
+    ['xero', 'Xero'],
+    ['quickbooks', 'QuickBooks Online'],
+  ] as const) {
+    const result = params.get(key);
+    if (result === 'connected') {
+      const org = params.get('org');
+      return {
+        tone: 'success',
+        message: org
+          ? `${label} is connected to “${org}”. Payroll journals will post there after payroll is finalized.`
+          : `${label} is connected. Payroll journals will post there after payroll is finalized.`,
+        companyId: params.get('companyId'),
+      };
+    }
+    if (result === 'error') {
+      return {
+        tone: 'error',
+        message: `${label} was not connected. ${params.get('message') ?? 'Please try again.'}`,
+        companyId: null,
+      };
+    }
   }
   return null;
 }
 
 function stripOAuthParams() {
   const params = new URLSearchParams(window.location.search);
-  if (!params.has('xero')) return;
-  for (const key of ['xero', 'org', 'message', 'companyId']) params.delete(key);
+  if (!params.has('xero') && !params.has('quickbooks')) return;
+  for (const key of ['xero', 'quickbooks', 'org', 'message', 'companyId']) params.delete(key);
   const rest = params.toString();
   window.history.replaceState(
     window.history.state,
@@ -123,13 +132,20 @@ function ConnectionsContent({
   const canEdit = can('payroll', 'edit');
 
   const [connection, setConnection] = useState<AccountingConnectionRecord | null>(null);
+  const [qbConnection, setQbConnection] = useState<AccountingConnectionRecord | null>(null);
+  const [tallyConnection, setTallyConnection] = useState<AccountingConnectionRecord | null>(null);
   const [syncJobs, setSyncJobs] = useState<AccountingSyncJobRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Omit<OAuthResult, 'companyId'> | null>(initialNotice);
   const [connecting, setConnecting] = useState(false);
+  const [connectingQb, setConnectingQb] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [confirmDisconnectQb, setConfirmDisconnectQb] = useState(false);
+  const [tallyCompanyName, setTallyCompanyName] = useState('');
+  const [tallyServerUrl, setTallyServerUrl] = useState('');
+  const [savingTally, setSavingTally] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -139,9 +155,13 @@ function ConnectionsContent({
         listAccountingSyncJobs(companyId),
       ]);
       setConnection(connections.find((row) => row.provider === 'xero') ?? null);
-      setSyncJobs(jobs.filter((job) => job.provider === 'xero'));
+      setQbConnection(connections.find((row) => row.provider === 'quickbooks') ?? null);
+      const tally = connections.find((row) => row.provider === 'tally') ?? null;
+      setTallyConnection(tally);
+      if (tally?.externalOrgName) setTallyCompanyName(tally.externalOrgName);
+      setSyncJobs(jobs);
     } catch (err) {
-      setLoadError(err instanceof ApiError ? err.message : 'Could not load the Xero connection');
+      setLoadError(err instanceof ApiError ? err.message : 'Could not load accounting connections');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -175,6 +195,69 @@ function ConnectionsContent({
       message:
         'Xero is disconnected. Payroll journals will no longer sync automatically — you can still export them as CSV.',
     });
+  };
+
+  const handleConnectQuickBooks = async () => {
+    setConnectingQb(true);
+    setNotice(null);
+    try {
+      const { authorizeUrl } = await beginQuickBooksConnect(companyId);
+      window.location.assign(authorizeUrl);
+    } catch (err) {
+      setNotice({
+        tone: 'error',
+        message: err instanceof ApiError ? err.message : 'Could not start QuickBooks Online sign-in',
+      });
+      setConnectingQb(false);
+    }
+  };
+
+  const handleDisconnectQuickBooks = async () => {
+    const updated = await disconnectQuickBooks(companyId);
+    setQbConnection(updated);
+    setConfirmDisconnectQb(false);
+    setNotice({
+      tone: 'success',
+      message: 'QuickBooks Online is disconnected. You can reconnect at any time.',
+    });
+  };
+
+  const handleConnectTally = async () => {
+    if (!tallyCompanyName.trim()) {
+      setNotice({ tone: 'error', message: 'Enter your Tally company name first.' });
+      return;
+    }
+    setSavingTally(true);
+    setNotice(null);
+    try {
+      const updated = await connectTally(companyId, {
+        companyName: tallyCompanyName.trim(),
+        serverUrl: tallyServerUrl.trim() || undefined,
+      });
+      setTallyConnection(updated);
+      setNotice({
+        tone: 'success',
+        message: `Tally company “${updated.externalOrgName}” connected. Tally XML voucher export & sync are active.`,
+      });
+    } catch (err) {
+      setNotice({
+        tone: 'error',
+        message: err instanceof ApiError ? err.message : 'Could not save Tally configuration',
+      });
+    } finally {
+      setSavingTally(false);
+    }
+  };
+
+  const handleDisconnectTally = async () => {
+    setSavingTally(true);
+    try {
+      const updated = await disconnectTally(companyId);
+      setTallyConnection(updated);
+      setNotice({ tone: 'success', message: 'Tally connection removed.' });
+    } finally {
+      setSavingTally(false);
+    }
   };
 
   if (loading) {
@@ -251,23 +334,134 @@ function ConnectionsContent({
           <OtherProvider
             initial="Q"
             color="bg-emerald-500"
-            name="QuickBooks"
-            description="Direct sync with QuickBooks Online is planned. Until then, export the payroll journal as CSV and import it."
+            name="QuickBooks Online"
+            badge={
+              qbConnection?.status === 'connected'
+                ? 'Connected'
+                : qbConnection?.oauthConfigured
+                  ? 'OAuth 2.0 Ready'
+                  : 'OAuth 2.0'
+            }
+            badgeTone={qbConnection?.status === 'connected' ? 'success' : 'neutral'}
+            description={
+              qbConnection?.status === 'connected'
+                ? `Connected to “${qbConnection.externalOrgName ?? 'QuickBooks Company'}”. Payroll journals sync automatically when payroll is finalized.`
+                : qbConnection?.oauthConfigured
+                  ? 'Connect QuickBooks Online via OAuth 2.0 to push balanced payroll JournalEntry records automatically using your GL account mappings.'
+                  : 'QuickBooks Online OAuth 2.0 connector is ready. Set QUICKBOOKS_CLIENT_ID, QUICKBOOKS_CLIENT_SECRET, and QUICKBOOKS_REDIRECT_URI on the API server to authorize.'
+            }
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                {qbConnection?.status === 'connected' ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => navigate(pathForPage('accounting-exports'))}
+                    >
+                      <History className="h-4 w-4" /> Sync history
+                    </Button>
+                    {canEdit ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmDisconnectQb(true)}
+                      >
+                        <Unplug className="h-4 w-4" /> Disconnect
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    disabled={!canEdit || connectingQb || qbConnection?.oauthConfigured === false}
+                    onClick={() => void handleConnectQuickBooks()}
+                  >
+                    {connectingQb ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <PlugZap className="h-4 w-4" />
+                    )}
+                    Connect QuickBooks
+                  </Button>
+                )}
+              </div>
+            }
           />
           <OtherProvider
             initial="T"
             color="bg-indigo-500"
-            name="Tally"
-            description="Tally works through file import. Export the payroll journal as CSV and import it into Tally."
-            badge="CSV import"
+            name="Tally Prime / ERP 9"
+            badge={tallyConnection?.status === 'connected' ? 'Connected' : 'XML / HTTP Ready'}
+            badgeTone={tallyConnection?.status === 'connected' ? 'success' : 'neutral'}
+            description="Generate Tally-compatible Journal Voucher XML files or push directly to a Tally XML HTTP server (default port 9000) using your mapped GL ledger names."
             action={
-              <Button variant="secondary" size="sm" onClick={() => navigate(pathForPage('accounting'))}>
-                <FileSpreadsheet className="h-4 w-4" /> Payroll journal
-              </Button>
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={tallyCompanyName}
+                    onChange={(e) => setTallyCompanyName(e.target.value)}
+                    placeholder="Tally Company Name"
+                    disabled={!canEdit || savingTally}
+                    className="rounded-lg border border-base bg-surface px-3 py-1.5 text-xs text-primary placeholder:text-tertiary focus:outline-none"
+                  />
+                  <input
+                    type="url"
+                    value={tallyServerUrl}
+                    onChange={(e) => setTallyServerUrl(e.target.value)}
+                    placeholder="XML Server URL (optional, e.g. http://localhost:9000)"
+                    disabled={!canEdit || savingTally}
+                    className="rounded-lg border border-base bg-surface px-3 py-1.5 text-xs text-primary placeholder:text-tertiary focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canEdit ? (
+                    <Button
+                      size="sm"
+                      disabled={savingTally}
+                      onClick={() => void handleConnectTally()}
+                    >
+                      {savingTally ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Link2 className="h-4 w-4" />
+                      )}
+                      {tallyConnection?.status === 'connected' ? 'Update Tally' : 'Connect Tally'}
+                    </Button>
+                  ) : null}
+                  {tallyConnection?.status === 'connected' && canEdit ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={savingTally}
+                      onClick={() => void handleDisconnectTally()}
+                    >
+                      <Unplug className="h-4 w-4" /> Disconnect
+                    </Button>
+                  ) : null}
+                  <Button variant="secondary" size="sm" onClick={() => navigate(pathForPage('accounting'))}>
+                    <FileSpreadsheet className="h-4 w-4" /> Payroll journal &amp; XML
+                  </Button>
+                </div>
+              </div>
             }
           />
         </div>
       </section>
+
+      <ConfirmDialog
+        open={confirmDisconnectQb}
+        title="Disconnect QuickBooks Online?"
+        confirmLabel="Disconnect"
+        description={
+          <p>
+            Payroll journals will stop posting to QuickBooks Online automatically. Existing journals in QuickBooks remain intact.
+          </p>
+        }
+        onConfirm={handleDisconnectQuickBooks}
+        onClose={() => setConfirmDisconnectQb(false)}
+      />
 
       <ConfirmDialog
         open={confirmDisconnect}
@@ -547,7 +741,8 @@ function OtherProvider({
   color,
   name,
   description,
-  badge = 'Coming soon',
+  badge = 'Live',
+  badgeTone = 'neutral',
   action,
 }: {
   initial: string;
@@ -555,6 +750,7 @@ function OtherProvider({
   name: string;
   description: string;
   badge?: string;
+  badgeTone?: 'neutral' | 'success';
   action?: ReactNode;
 }) {
   return (
@@ -568,7 +764,7 @@ function OtherProvider({
           </div>
           <h3 className="text-sm font-semibold text-primary">{name}</h3>
         </div>
-        <Badge tone="neutral">{badge}</Badge>
+        <Badge tone={badgeTone}>{badge}</Badge>
       </div>
       <p className="mt-3 flex-1 text-xs text-secondary">{description}</p>
       {action ? <div className="mt-4">{action}</div> : null}

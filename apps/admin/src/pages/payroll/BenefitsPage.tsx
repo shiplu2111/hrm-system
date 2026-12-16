@@ -16,6 +16,7 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useCompany } from '@/context/CompanyContext';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { pathForPage } from '@/config/routes';
 import {
   BENEFIT_CATEGORY_LABELS,
@@ -49,9 +50,9 @@ function getPlanIcon(category: string) {
 }
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('en-AU', {
+  return new Intl.NumberFormat(undefined, {
     style: 'currency',
-    currency: 'AUD',
+    currency: getDefaultCurrencyCode(),
     maximumFractionDigits: 0,
   }).format(value);
 }

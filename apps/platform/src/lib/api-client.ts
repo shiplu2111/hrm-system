@@ -28,7 +28,6 @@ import type {
   SupportSessionStats,
   SupportSessionsQueryDto,
 } from '@hrm/shared-types';
-import { isProductionMode } from '@hrm/portal-ui';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const TOKEN_KEY = 'hrm_platform_access_token';
@@ -206,205 +205,36 @@ async function tryRefreshPlatformToken(): Promise<boolean> {
   }
 }
 
-export const SEEDED_MOCK_PLATFORM_USERS: Record<string, PlatformUserView> = {
-  'shiplujs2111@gmail.com': {
-    id: 'mock-owner-id',
-    email: 'shiplujs2111@gmail.com',
-    firstName: 'Platform',
-    lastName: 'Owner',
-    roleName: 'Platform Owner',
-    roleId: 'role-owner',
-    permissions: [{ module: 'platform', action: 'manage' }],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-  'billing.admin@monobd.io': {
-    id: 'mock-billing-id',
-    email: 'billing.admin@monobd.io',
-    firstName: 'Billing',
-    lastName: 'Admin',
-    roleName: 'Billing Admin',
-    roleId: 'role-billing',
-    permissions: [
-      { module: 'billing', action: 'view' },
-      { module: 'billing', action: 'create' },
-      { module: 'billing', action: 'edit' },
-      { module: 'billing', action: 'manage' },
-      { module: 'tenant', action: 'view' },
-      { module: 'audit', action: 'view' },
-      { module: 'platform', action: 'view' },
-    ],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-  'support.agent@monobd.io': {
-    id: 'mock-support-id',
-    email: 'support.agent@monobd.io',
-    firstName: 'Support',
-    lastName: 'Agent',
-    roleName: 'Support Agent',
-    roleId: 'role-support',
-    permissions: [
-      { module: 'support', action: 'view' },
-      { module: 'support', action: 'manage' },
-      { module: 'support', action: 'impersonate' },
-      { module: 'tenant', action: 'view' },
-      { module: 'platform', action: 'view' },
-    ],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-  'compliance.admin@monobd.io': {
-    id: 'mock-compliance-id',
-    email: 'compliance.admin@monobd.io',
-    firstName: 'Compliance',
-    lastName: 'Admin',
-    roleName: 'Compliance Admin',
-    roleId: 'role-compliance',
-    permissions: [
-      { module: 'compliance', action: 'view' },
-      { module: 'compliance', action: 'create' },
-      { module: 'compliance', action: 'edit' },
-      { module: 'compliance', action: 'manage' },
-      { module: 'country', action: 'view' },
-      { module: 'country', action: 'create' },
-      { module: 'country', action: 'edit' },
-      { module: 'country', action: 'manage' },
-      { module: 'audit', action: 'view' },
-      { module: 'platform', action: 'view' },
-    ],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-  'auditor@monobd.io': {
-    id: 'mock-auditor-id',
-    email: 'auditor@monobd.io',
-    firstName: 'Read-Only',
-    lastName: 'Auditor',
-    roleName: 'Read-Only Auditor',
-    roleId: 'role-auditor',
-    permissions: [
-      { module: 'audit', action: 'view' },
-      { module: 'platform', action: 'view' },
-      { module: 'tenant', action: 'view' },
-      { module: 'billing', action: 'view' },
-      { module: 'compliance', action: 'view' },
-      { module: 'country', action: 'view' },
-      { module: 'support', action: 'view' },
-    ],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-  'sales.rep@monobd.io': {
-    id: 'mock-sales-id',
-    email: 'sales.rep@monobd.io',
-    firstName: 'Sales',
-    lastName: 'Rep',
-    roleName: 'Sales',
-    roleId: 'role-sales',
-    permissions: [
-      { module: 'leads', action: 'view' },
-      { module: 'leads', action: 'edit' },
-      { module: 'leads', action: 'manage' },
-      { module: 'platform', action: 'view' },
-    ],
-    isActive: true,
-    totpEnabled: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    lastLoginAt: '2026-03-01T12:00:00.000Z',
-  },
-};
-
-/**
- * Step 1 Login: Initiates platform login.
- * If 2FA is required, returns challenge with `requires2fa: true, mfaToken: "..."`.
- * If 1-step login was used with valid totpCode, stores tokens and returns success.
- */
 export async function platformLogin(
   email: string,
   password: string,
   totpCode?: string,
 ): Promise<PlatformLoginResponse> {
-  try {
-    const response = await fetch(`${API_BASE}/platform/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, totpCode }),
-    });
+  const response = await fetch(`${API_BASE}/platform/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, totpCode }),
+  });
 
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (!isProductionMode() && response.status >= 400 && (totpCode === '123456' || response.status >= 500)) {
-        // Fall back to local mock in case backend container / proxy is offline in development
-        const cleanEmail = email.trim().toLowerCase();
-        const fallbackUser =
-          SEEDED_MOCK_PLATFORM_USERS[cleanEmail] ??
-          (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['shiplujs2111@gmail.com'] : null);
-
-        if (fallbackUser && password === 'password') {
-          const mockResult: PlatformLoginSuccess = {
-            accessToken: `mock_platform_token_${fallbackUser.roleId}`,
-            refreshToken: 'mock_platform_refresh_token',
-            user: fallbackUser,
-            expiresIn: 3600,
-          };
-          setPlatformAccessToken(mockResult.accessToken);
-          setPlatformRefreshToken(mockResult.refreshToken);
-          setPlatformStoredUser(mockResult.user);
-          return mockResult;
-        }
-      }
-
-      throw new ApiError(
-        payload.error?.message ?? 'Platform sign in failed',
-        response.status,
-        payload.error?.code,
-      );
-    }
-
-    const result = payload.data as PlatformLoginResponse;
-
-    // If 1-step login succeeded
-    if ('accessToken' in result && result.accessToken) {
-      setPlatformAccessToken(result.accessToken);
-      setPlatformRefreshToken(result.refreshToken);
-      setPlatformStoredUser(result.user);
-    }
-
-    return result;
-  } catch (err) {
-    if (err instanceof ApiError || isProductionMode()) throw err;
-
-    // Local dev fallback when backend is unreachable
-    const cleanEmail = email.trim().toLowerCase();
-    const fallbackUser =
-      SEEDED_MOCK_PLATFORM_USERS[cleanEmail] ??
-      (cleanEmail.includes('owner') ? SEEDED_MOCK_PLATFORM_USERS['platform.owner@monobd.io'] : null);
-
-    if (fallbackUser && password === 'password') {
-      const mockResult: PlatformLoginSuccess = {
-        accessToken: `mock_platform_token_${fallbackUser.roleId}`,
-        refreshToken: 'mock_platform_refresh_token',
-        user: fallbackUser,
-        expiresIn: 3600,
-      };
-      setPlatformAccessToken(mockResult.accessToken);
-      setPlatformRefreshToken(mockResult.refreshToken);
-      setPlatformStoredUser(mockResult.user);
-      return mockResult;
-    }
-    throw err;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(
+      payload.error?.message ?? 'Platform sign in failed',
+      response.status,
+      payload.error?.code,
+    );
   }
+
+  const result = payload.data as PlatformLoginResponse;
+
+  // If 1-step login succeeded
+  if ('accessToken' in result && result.accessToken) {
+    setPlatformAccessToken(result.accessToken);
+    setPlatformRefreshToken(result.refreshToken);
+    setPlatformStoredUser(result.user);
+  }
+
+  return result;
 }
 
 /**
@@ -415,47 +245,30 @@ export async function platformVerify2fa(
   totpCode: string,
   emailOtpToken?: string,
 ): Promise<PlatformLoginSuccess> {
-  try {
-    const response = await fetch(`${API_BASE}/platform/auth/verify-2fa`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mfaToken,
-        totpCode,
-        ...(emailOtpToken ? { emailOtpToken } : {}),
-      }),
-    });
+  const response = await fetch(`${API_BASE}/platform/auth/verify-2fa`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mfaToken,
+      totpCode,
+      ...(emailOtpToken ? { emailOtpToken } : {}),
+    }),
+  });
 
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new ApiError(
-        payload.error?.message ?? '2FA verification failed',
-        response.status,
-        payload.error?.code,
-      );
-    }
-
-    const result = payload.data as PlatformLoginSuccess;
-    setPlatformAccessToken(result.accessToken);
-    setPlatformRefreshToken(result.refreshToken);
-    setPlatformStoredUser(result.user);
-    return result;
-  } catch (err) {
-    if (!isProductionMode() && totpCode.length === 6) {
-      const fallbackUser = SEEDED_MOCK_PLATFORM_USERS['shiplujs2111@gmail.com'];
-      const mockResult: PlatformLoginSuccess = {
-        accessToken: `mock_platform_token_${fallbackUser.roleId}`,
-        refreshToken: 'mock_platform_refresh_token',
-        user: fallbackUser,
-        expiresIn: 3600,
-      };
-      setPlatformAccessToken(mockResult.accessToken);
-      setPlatformRefreshToken(mockResult.refreshToken);
-      setPlatformStoredUser(mockResult.user);
-      return mockResult;
-    }
-    throw err;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(
+      payload.error?.message ?? '2FA verification failed',
+      response.status,
+      payload.error?.code,
+    );
   }
+
+  const result = payload.data as PlatformLoginSuccess;
+  setPlatformAccessToken(result.accessToken);
+  setPlatformRefreshToken(result.refreshToken);
+  setPlatformStoredUser(result.user);
+  return result;
 }
 
 export async function sendPlatform2faEmailOtp(

@@ -177,7 +177,7 @@ export function PayrollRulesVisual({
     <div className="surface rounded-xl p-6 sm:p-7 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[rgb(var(--border-base))]">
         <h4 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{data.visualTitle}</h4>
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-2xs font-semibold bg-warning-50 text-warning-700 border border-warning-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-2xs font-semibold bg-success-50 text-success-700 border border-success-200">
           {data.visualBadgeComingSoon}
         </span>
       </div>

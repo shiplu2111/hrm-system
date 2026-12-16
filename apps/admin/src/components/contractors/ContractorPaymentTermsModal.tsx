@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { CalendarClock, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
 import type {
   ContractorBillingFrequency,
@@ -69,7 +70,7 @@ export function ContractorPaymentTermsModal({
     useState<ContractorBillingFrequency>('monthly');
   const [fixedFeeAmount, setFixedFeeAmount] = useState('');
   const [hourlyRate, setHourlyRate] = useState('');
-  const [currency, setCurrency] = useState('AUD');
+  const [currency, setCurrency] = useState(() => getDefaultCurrencyCode());
   const [autoRenewal, setAutoRenewal] = useState(false);
   const [noticePeriodDays, setNoticePeriodDays] = useState('30');
   const [scopeDescription, setScopeDescription] = useState('');
@@ -153,7 +154,7 @@ export function ContractorPaymentTermsModal({
         annualValue:
           paymentStructure === 'fixed_project_fee' ? fixedFeeAmount.trim() : undefined,
         hourlyRate: paymentStructure === 'hourly_invoice' ? hourlyRate.trim() : undefined,
-        currency: currency.trim().toUpperCase() || 'AUD',
+        currency: currency.trim().toUpperCase() || getDefaultCurrencyCode(),
         autoRenewal,
         noticePeriodDays: Number.parseInt(noticePeriodDays, 10) || 0,
         scopeDescription: scopeDescription.trim() || undefined,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import {
   AlertTriangle,
   ArrowRight,
@@ -729,7 +730,7 @@ function RateFormModal({
   }, [overview]);
 
   const [base, setBase] = useState(
-    editing?.baseCurrency ?? (form.mode === 'create' ? form.baseCurrency : undefined) ?? baseOptions[0] ?? 'AUD',
+    editing?.baseCurrency ?? (form.mode === 'create' ? form.baseCurrency : undefined) ?? baseOptions[0] ?? getDefaultCurrencyCode(),
   );
   const [quote, setQuote] = useState(
     editing?.quoteCurrency ?? (form.mode === 'create' ? form.quoteCurrency : undefined) ?? '',

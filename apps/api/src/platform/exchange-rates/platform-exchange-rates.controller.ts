@@ -60,7 +60,7 @@ export class PlatformExchangeRatesController {
     @Query('quoteCurrency') quoteCurrency: string,
   ): Promise<ApiEnvelope<PlatformExchangeRateRecord[]>> {
     const data = await this.exchangeRatesService.getPairHistory(
-      baseCurrency || 'AUD',
+      baseCurrency,
       quoteCurrency || 'USD',
     );
     return { data };
@@ -75,7 +75,7 @@ export class PlatformExchangeRatesController {
     @Query('asOfDate') asOfDate?: string,
   ): Promise<ApiEnvelope<ResolvedPlatformExchangeRate>> {
     const data = await this.exchangeRatesService.resolveRate(
-      baseCurrency || 'AUD',
+      baseCurrency,
       quoteCurrency || 'USD',
       asOfDate,
     );

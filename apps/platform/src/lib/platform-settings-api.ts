@@ -4,6 +4,7 @@ import type {
   PlatformBillingSettings,
   PlatformEmailSettings,
   PlatformPushSettings,
+  PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
   PlatformStorageSettings,
   SendTestEmailInput,
@@ -16,6 +17,7 @@ import type {
   UpdatePlatformBillingSettingsInput,
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
+  UpdatePlatformRegionalDefaultsInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
 } from '@hrm/shared-types';
@@ -136,5 +138,21 @@ export function updatePlatformBillingSettings(
 export function testPlatformBillingConnection(): Promise<TestBillingResult> {
   return apiRequest<TestBillingResult>('/platform/settings/billing/test', {
     method: 'POST',
+  });
+}
+
+/**
+ * 6. Regional & Localization Defaults
+ */
+export function getPlatformRegionalDefaults(): Promise<PlatformRegionalDefaultsSettings> {
+  return apiRequest<PlatformRegionalDefaultsSettings>('/platform/settings/regional-defaults');
+}
+
+export function updatePlatformRegionalDefaults(
+  input: UpdatePlatformRegionalDefaultsInput,
+): Promise<PlatformRegionalDefaultsSettings> {
+  return apiRequest<PlatformRegionalDefaultsSettings>('/platform/settings/regional-defaults', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
   });
 }

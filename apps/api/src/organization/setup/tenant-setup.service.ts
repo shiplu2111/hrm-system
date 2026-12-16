@@ -14,6 +14,7 @@ import type {
 import { AuditService } from '../../audit/audit.service';
 import type { AuthenticatedUser } from '../../auth/auth.types';
 import { PrismaService } from '../../database/prisma.service';
+import { resolvePlatformRegionalDefaults } from '../../platform/settings/regional-defaults.helper';
 import { EmployeesService } from '../../employees/employees.service';
 import { BrandingService } from '../../settings/branding.service';
 import {
@@ -256,7 +257,9 @@ export class TenantSetupService {
         timezone: company.timezone ?? company.country?.timezone ?? 'UTC',
         dateFormat: company.dateFormat ?? company.country?.dateFormat ?? 'DD/MM/YYYY',
         numberFormat: company.numberFormat ?? '1,234.56',
-        defaultLanguage: company.defaultLanguage ?? 'en',
+        defaultLanguage:
+          company.defaultLanguage ??
+          (await resolvePlatformRegionalDefaults(this.prisma)).defaultLanguage,
       },
       progress: {
         currentStep: progress.currentStep,

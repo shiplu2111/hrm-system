@@ -8,7 +8,13 @@ import {
   AttendanceCorrectionController,
   CompanyAttendanceController,
 } from './attendance.controller';
+import { AttendanceCapturePolicyController } from './attendance-capture-policy.controller';
+import { AttendanceCapturePolicyService } from './attendance-capture-policy.service';
+import { AttendanceDevicesController } from './attendance-devices.controller';
+import { AttendanceDevicesService } from './attendance-devices.service';
 import { AttendanceService } from './attendance.service';
+import { BiometricGatewayController } from './biometric-gateway.controller';
+import { BiometricGatewayService } from './biometric-gateway.service';
 
 @Module({
   imports: [PrismaModule, NotificationsModule, LocaleModule, OrganizationModule],
@@ -16,8 +22,21 @@ import { AttendanceService } from './attendance.service';
     AttendanceController,
     CompanyAttendanceController,
     AttendanceCorrectionController,
+    AttendanceDevicesController,
+    AttendanceCapturePolicyController,
+    BiometricGatewayController,
   ],
-  providers: [AttendanceService],
-  exports: [AttendanceService],
+  providers: [
+    AttendanceService,
+    AttendanceDevicesService,
+    AttendanceCapturePolicyService,
+    BiometricGatewayService,
+  ],
+  exports: [
+    AttendanceService,
+    AttendanceDevicesService,
+    AttendanceCapturePolicyService,
+    BiometricGatewayService,
+  ],
 })
 export class AttendanceModule {}

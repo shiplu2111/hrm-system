@@ -89,4 +89,41 @@ describe('StripePaymentProvider', () => {
       ).toThrow(BadRequestException);
     });
   });
+
+  describe('strict production mode when Stripe is unconfigured', () => {
+    const prevStrict = process.env.STRIPE_STRICT_MODE;
+
+    afterEach(() => {
+      if (prevStrict === undefined) {
+        delete process.env.STRIPE_STRICT_MODE;
+      } else {
+        process.env.STRIPE_STRICT_MODE = prevStrict;
+      }
+    });
+
+    it('rejects customer creation and charges instead of faking mock IDs', async () => {
+      process.env.STRIPE_STRICT_MODE = 'true';
+      const strictProvider = new StripePaymentProvider();
+
+      await expect(
+        strictProvider.createCustomer({
+          tenantId: '12345678-1234-1234-1234-123456789abc',
+          name: 'Prod Corp',
+          email: 'billing@prod.example',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      const chargeResult = await strictProvider.charge({
+        tenantId: 'tenant-1',
+        customerId: 'cus_123',
+        amount: 99.0,
+        currency: 'USD',
+        description: 'Prod charge',
+      });
+
+      expect(chargeResult.success).toBe(false);
+      expect(chargeResult.status).toBe('failed');
+      expect(chargeResult.errorCode).toBe('gateway_not_configured');
+    });
+  });
 });

@@ -56,26 +56,26 @@ export const INTEGRATIONS_CATALOG: readonly IntegrationItem[] = [
     id: 'quickbooks-online',
     name: 'QuickBooks Online',
     category: 'accounting',
-    status: 'coming_soon',
-    authOrProtocol: 'OAuth 2.0 (Planned)',
+    status: 'live',
+    authOrProtocol: 'OAuth 2.0 + JournalEntry API',
     summary:
       'Automated journal entry synchronization for QuickBooks Online using the same per-company GL account mapping layer.',
     capabilities: [
-      'Scheduled for Phase 2 accounting expansion behind the GL provider interface',
-      'Provider key registered; OAuth & journal push adapter not yet active',
+      'OAuth 2.0 authorization with encrypted token refresh and realmId scoping',
+      'Balanced payroll JournalEntry push using per-company COA & cost centre mappings',
     ],
   },
   {
     id: 'tally',
     name: 'Tally',
     category: 'accounting',
-    status: 'coming_soon',
-    authOrProtocol: 'API / Voucher Export (Planned)',
+    status: 'live',
+    authOrProtocol: 'Tally XML HTTP Server / Voucher XML',
     summary:
-      'Ledger voucher integration for regional South Asian payroll teams operating on Tally accounting workflows.',
+      'Ledger voucher integration for regional South Asian payroll teams operating on Tally Prime & ERP 9 accounting workflows.',
     capabilities: [
-      'Designed for voucher-based chart-of-accounts mapping',
-      'Provider key registered; integration adapter not yet active',
+      'Direct Tally XML HTTP server push and downloadable Tally Journal Voucher XML',
+      'Ledger-name mapping compatible with TallyPrime & Tally.ERP 9 chart of accounts',
     ],
   },
 
@@ -97,13 +97,13 @@ export const INTEGRATIONS_CATALOG: readonly IntegrationItem[] = [
     id: 'bank-transfer-rails',
     name: 'Direct Bank Transfer APIs (NACHA / Local Rails)',
     category: 'payments',
-    status: 'coming_soon',
-    authOrProtocol: 'Direct Bank API / Transfer Files (Planned)',
+    status: 'live',
+    authOrProtocol: 'NACHA ACH · SEPA pain.001 · BACS · BEFTN',
     summary:
-      'Automated salary batch disbursement directly through banking APIs and standardized bank file formats generated from finalized payroll runs.',
+      'Automated salary batch disbursement file generation (NACHA ACH, SEPA ISO 20022 XML, UK BACS, and Bangladesh BEFTN) with SHA-256 checksums and settlement reconciliation.',
     capabilities: [
-      'Payment batch preparation and payout status tracking already exist internally',
-      'Direct bank API submission and automated reconciliation remain planned',
+      'Generates NACHA ACH, SEPA pain.001.001.03 XML, UK BACS, and Bangladesh BEFTN bank files',
+      'SHA-256 batch checksum headers, audit logging, and bank settlement reconciliation',
     ],
   },
 
@@ -151,13 +151,13 @@ export const INTEGRATIONS_CATALOG: readonly IntegrationItem[] = [
     id: 'sms-gateway',
     name: 'SMS Gateways (Twilio / Local SMS)',
     category: 'notifications',
-    status: 'coming_soon',
-    authOrProtocol: 'SMS Provider Driver (Planned)',
+    status: 'live',
+    authOrProtocol: 'Configurable SMS Provider Driver',
     summary:
       'Outbound SMS alerts for urgent shift dispatches and fallback verification notifications behind a swappable SMS driver interface.',
     capabilities: [
-      'Operational kill-switch governance prepared in Super Admin Console',
-      'Live SMS provider dispatch adapter not yet enabled',
+      'Platform-governed SMS provider credentials (Twilio / custom HTTP gateway) encrypted at rest',
+      'Operational kill-switch governance and live connection verification in Super Admin Console',
     ],
   },
 
@@ -179,13 +179,13 @@ export const INTEGRATIONS_CATALOG: readonly IntegrationItem[] = [
     id: 'biometric-hardware',
     name: 'Biometric Terminals & Time-Clock Hardware',
     category: 'attendance',
-    status: 'coming_soon',
-    authOrProtocol: 'Device Bridge / Gateway API (Planned)',
+    status: 'live',
+    authOrProtocol: 'Device Token Webhook & ZKTeco ADMS',
     summary:
-      'Direct integration with wall-mounted biometric scanners and RFID time clocks forwarding punches into the unified idempotent sync endpoint.',
+      'Direct integration with wall-mounted biometric scanners and RFID time clocks forwarding punches into the unified idempotent AttendanceRecord pipeline.',
     capabilities: [
-      'Unified punch schema supports biometric punch origin tagging',
-      'Dedicated hardware SDK / gateway connector not yet implemented',
+      'Authenticated hardware push webhook (x-device-token) & ZKTeco ADMS /iclock/cdata protocol',
+      'Composite (employee_id, local_id) idempotency and automatic clock-skew anomaly detection',
     ],
   },
 
@@ -235,26 +235,26 @@ export const INTEGRATIONS_CATALOG: readonly IntegrationItem[] = [
     id: 'calendar-sync',
     name: 'Google Calendar & Microsoft Outlook Sync',
     category: 'calendar_sso',
-    status: 'coming_soon',
-    authOrProtocol: 'Calendar OAuth Sync (Planned)',
+    status: 'live',
+    authOrProtocol: 'Signed iCal (RFC 5545 .ics) · Google & Outlook',
     summary:
-      'Two-way leave, public holiday, and shift roster calendar feeds for Google Workspace and Microsoft 365 teams.',
+      'Live leave, public holiday, and shift roster calendar feeds for Google Calendar, Microsoft Outlook, and Apple Calendar.',
     capabilities: [
-      'Approved leave and holiday event synchronization',
-      'Scheduled on the Phase 2 ecosystem roadmap',
+      'Signed company-wide and personal .ics subscription feeds for approved leaves, holidays, and shifts',
+      'One-click Add to Google Calendar, Add to Outlook, and downloadable .ics export',
     ],
   },
   {
     id: 'enterprise-sso',
     name: 'Enterprise SSO (SAML 2.0 / OIDC)',
     category: 'calendar_sso',
-    status: 'coming_soon',
-    authOrProtocol: 'SAML 2.0 / OpenID Connect (Planned)',
+    status: 'live',
+    authOrProtocol: 'SAML 2.0 & OpenID Connect (OIDC)',
     summary:
-      'Centralized identity federation with Okta, Microsoft Entra ID, and Google Identity for Enterprise workspaces.',
+      'Centralized identity federation with Okta, Microsoft Entra ID, and Google Workspace for Enterprise workspaces.',
     capabilities: [
-      'Plan entitlement flags defined for Enterprise workspaces',
-      'SAML/OIDC assertion consumer endpoints scheduled for upcoming release',
+      'Tenant-scoped OIDC Authorization Code flow & SAML 2.0 Assertion Consumer Service (ACS)',
+      'AES-256 encrypted IdP client secrets, audit logging, and one-click Workspace SSO login',
     ],
   },
 ];

@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   BackupStatus,
@@ -34,6 +35,8 @@ import type {
   TriggerBackupInput,
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
+import { buildStorageKey } from '../../storage/storage-key.util';
+import { StorageService } from '../../storage/storage.service';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 
 export interface PlatformStaffActor {
@@ -52,6 +55,7 @@ export class PlatformBackupsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: PlatformAuditService,
+    @Optional() private readonly storageService?: StorageService,
   ) { }
 
   /**
@@ -923,27 +927,31 @@ export class PlatformBackupsService {
     const startedAt = new Date();
     const deadlineDays = input.deadlineDays && input.deadlineDays > 0 ? input.deadlineDays : 7;
     const deadline = new Date(startedAt.getTime() + deadlineDays * 24 * 60 * 60 * 1000);
-    const jobId = `job_export_${randomUUID().slice(0, 8)}`;
-    // Expiration after 7 days
+    const requestId = randomUUID();
+    const jobId = `job_export_${requestId.slice(0, 8)}`;
     const archiveExpiresAt = new Date(startedAt.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const archiveSizeBytes = BigInt(18 * 1024 * 1024 + Math.floor(Math.random() * 8 * 1024 * 1024));
+
+    const compiled = await this.buildAndStoreTenantExportArchive(tenant.id, requestId);
+    const archiveSizeBytes = compiled.archiveSizeBytes;
     const archiveSizeFormatted = this.formatBytes(archiveSizeBytes);
+    const realDownloadUrl = compiled.archiveUrl;
 
     const completionRecord: CompletionRecord = {
       completedAt: new Date().toISOString(),
       completedByUserId: actor.id,
       completedByName: `${actor.firstName} ${actor.lastName}`.trim() || actor.email,
-      summary: `Full data portability package generated for tenant ${tenant.name} (${tenant.subdomain}). Verified ${archiveSizeFormatted} AES-256 archive.`,
+      summary: `Full data portability package generated for tenant ${tenant.name} (${tenant.subdomain}). Verified ${archiveSizeFormatted} archive.`,
       archiveSizeBytes: archiveSizeBytes.toString(),
       archiveSizeFormatted,
-      archiveUrl: `/api/v1/platform/backups/data-requests/placeholder/download`,
+      archiveUrl: realDownloadUrl,
       jobId,
       complianceNotes:
-        'Prepared under GDPR Article 20 data portability standards and SYSTEM_SETTINGS.md §5. Retained in secure cold storage for 7 days.',
+        'Prepared under GDPR Article 20 data portability standards and SYSTEM_SETTINGS.md §5. Retained in secure storage for 7 days.',
     };
 
-    const request = await this.db.dataRequest.create({
+    const updated = await this.db.dataRequest.create({
       data: {
+        id: requestId,
         tenantId: input.tenantId,
         type: DataRequestType.tenant_export,
         status: DataRequestStatus.completed,
@@ -954,7 +962,7 @@ export class PlatformBackupsService {
         approvedByUserId: actor.id,
         approvedByName: `${actor.firstName} ${actor.lastName}`.trim() || actor.email,
         approvedAt: startedAt,
-        archiveUrl: `/api/v1/platform/backups/data-requests/download-placeholder`,
+        archiveUrl: realDownloadUrl,
         archiveSizeBytes,
         archiveExpiresAt,
         completionRecord: completionRecord as any,
@@ -964,37 +972,11 @@ export class PlatformBackupsService {
         logs: {
           exportType: 'full_tenant_archive',
           tenantSubdomain: tenant.subdomain,
-          includedModules: [
-            'tenant_profile',
-            'companies',
-            'branches_and_locations',
-            'departments',
-            'designations',
-            'employees',
-            'attendance_records',
-            'leave_requests',
-            'payroll_runs_metadata',
-            'tenant_settings',
-          ],
+          storageKey: compiled.storageKey,
+          includedModules: compiled.includedModules,
           generatedAt: new Date().toISOString(),
-          format: 'zip/json',
+          format: 'json',
         },
-      },
-      include: {
-        tenant: true,
-        targetEmployee: true,
-      },
-    });
-
-    const realDownloadUrl = `/api/v1/platform/backups/data-requests/${request.id}/download`;
-    completionRecord.archiveUrl = realDownloadUrl;
-
-    // Update with concrete download URL pointing to this record ID
-    const updated = await this.db.dataRequest.update({
-      where: { id: request.id },
-      data: {
-        archiveUrl: realDownloadUrl,
-        completionRecord: completionRecord as any,
       },
       include: {
         tenant: true,
@@ -1326,8 +1308,12 @@ export class PlatformBackupsService {
     let completionRecord: CompletionRecord;
 
     if (request.type === DataRequestType.tenant_export) {
-      archiveSizeBytes = BigInt(21 * 1024 * 1024);
-      archiveUrl = `/api/v1/platform/backups/data-requests/${request.id}/download`;
+      const compiled = await this.buildAndStoreTenantExportArchive(
+        request.tenantId,
+        request.id,
+      );
+      archiveSizeBytes = compiled.archiveSizeBytes;
+      archiveUrl = compiled.archiveUrl;
       completionRecord = {
         completedAt: completedAt.toISOString(),
         completedByUserId: actor.id,
@@ -1742,15 +1728,17 @@ export class PlatformBackupsService {
 
     // Seed Sample Data Requests (Tenant Export & Employee Anonymization)
     if (acme) {
+      const seededExportId = randomUUID();
       await this.db.dataRequest.create({
         data: {
+          id: seededExportId,
           tenantId: acme.id,
           type: DataRequestType.tenant_export,
           status: DataRequestStatus.completed,
           requestedByUserId: '00000000-0000-0000-0000-000000000001',
           requestedByName: 'Platform Owner',
           reason: 'Quarterly compliance data portability archive for external audit review.',
-          archiveUrl: `/api/v1/platform/backups/data-requests/sample-acme-export/download`,
+          archiveUrl: `/api/v1/platform/backups/data-requests/${seededExportId}/download`,
           archiveSizeBytes: BigInt(22 * 1024 * 1024),
           archiveExpiresAt: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000),
           jobId: 'job_export_acme_init',
@@ -1766,5 +1754,167 @@ export class PlatformBackupsService {
     }
 
     this.logger.log('Seeded initial backup runs, restore requests, and data requests successfully.');
+  }
+
+  async getDataRequestArchive(
+    requestId: string,
+  ): Promise<{ buffer: Buffer; filename: string; contentType: string }> {
+    const request = await this.db.dataRequest.findUnique({
+      where: { id: requestId },
+      include: { tenant: true },
+    });
+    if (!request) {
+      throw new NotFoundException(`Data request ${requestId} not found`);
+    }
+    if (request.status !== DataRequestStatus.completed) {
+      throw new BadRequestException(
+        `Data export archive is not ready (status: ${request.status})`,
+      );
+    }
+    if (request.archiveExpiresAt && request.archiveExpiresAt < new Date()) {
+      throw new BadRequestException('Data export archive has expired');
+    }
+
+    const logs = (request.logs ?? {}) as { storageKey?: string | null };
+    if (logs.storageKey && this.storageService) {
+      const exists = await this.storageService.exists(logs.storageKey);
+      if (exists) {
+        const { buffer, meta } = await this.storageService.read(logs.storageKey);
+        return {
+          buffer,
+          filename: `tenant-export-${request.tenant?.subdomain || request.id}.json`,
+          contentType: meta.contentType || 'application/json',
+        };
+      }
+    }
+
+    const compiled = await this.compileTenantExportPayload(request.tenantId, request.id);
+    return {
+      buffer: compiled.buffer,
+      filename: `tenant-export-${request.tenant?.subdomain || request.id}.json`,
+      contentType: 'application/json',
+    };
+  }
+
+  private async buildAndStoreTenantExportArchive(
+    tenantId: string,
+    requestId: string,
+  ): Promise<{
+    archiveSizeBytes: bigint;
+    archiveUrl: string;
+    storageKey: string | null;
+    includedModules: string[];
+  }> {
+    const compiled = await this.compileTenantExportPayload(tenantId, requestId);
+    let storageKey: string | null = null;
+
+    if (this.storageService) {
+      storageKey = buildStorageKey(
+        tenantId,
+        'data-exports',
+        requestId,
+        'tenant-export.json',
+      );
+      await this.storageService.upload(
+        storageKey,
+        compiled.buffer,
+        {
+          contentType: 'application/json',
+          size: compiled.buffer.byteLength,
+          originalName: `tenant-export-${requestId}.json`,
+        },
+        tenantId,
+      );
+    }
+
+    return {
+      archiveSizeBytes: BigInt(compiled.buffer.byteLength),
+      archiveUrl: `/api/v1/platform/backups/data-requests/${requestId}/download`,
+      storageKey,
+      includedModules: compiled.includedModules,
+    };
+  }
+
+  private async compileTenantExportPayload(
+    tenantId: string,
+    requestId: string,
+  ): Promise<{ buffer: Buffer; includedModules: string[] }> {
+    const [
+      tenant,
+      companies,
+      employees,
+      attendanceCount,
+      leaveCount,
+      payrollRunCount,
+    ] = await Promise.all([
+      this.db.tenant.findUnique({
+        where: { id: tenantId },
+        select: {
+          id: true,
+          name: true,
+          subdomain: true,
+          planId: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      this.db.company.findMany({
+        where: { tenantId },
+        select: {
+          id: true,
+          name: true,
+          timezone: true,
+          payrollBaseCurrency: true,
+          createdAt: true,
+        },
+      }),
+      this.db.employee.findMany({
+        where: { tenantId, deletedAt: null },
+        select: {
+          id: true,
+          companyId: true,
+          employeeNumber: true,
+          firstName: true,
+          lastName: true,
+          employmentStatus: true,
+          hireDate: true,
+        },
+        take: 5000,
+      }),
+      this.db.attendanceRecord.count({ where: { employee: { tenantId } } }),
+      this.db.leaveRequest.count({ where: { employee: { tenantId } } }),
+      this.db.payrollRun.count({ where: { payrollPeriod: { company: { tenantId } } } }),
+    ]);
+
+    const includedModules = [
+      'tenant_profile',
+      'companies',
+      'employees_summary',
+      'attendance_summary',
+      'leave_summary',
+      'payroll_runs_summary',
+    ];
+
+    const payload = {
+      archiveId: requestId,
+      format: 'hrm_tenant_archive_v1',
+      generatedAt: new Date().toISOString(),
+      includedModules,
+      tenant,
+      companies,
+      employees,
+      summaryCounts: {
+        companies: companies.length,
+        employees: employees.length,
+        attendanceRecords: attendanceCount,
+        leaveRequests: leaveCount,
+        payrollRuns: payrollRunCount,
+      },
+    };
+
+    return {
+      buffer: Buffer.from(JSON.stringify(payload, null, 2), 'utf8'),
+      includedModules,
+    };
   }
 }

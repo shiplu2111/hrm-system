@@ -354,3 +354,107 @@ export interface CreateAttendanceCorrectionInput {
   /** Apply immediately when the caller can approve; otherwise a pending request is created. */
   applyNow?: boolean;
 }
+
+export type AttendanceDeviceType = 'laptop' | 'mobile' | 'tablet' | 'terminal';
+
+export type AttendanceDeviceStatus = 'active' | 'revoked';
+
+export interface AttendanceDeviceRecord {
+  id: string;
+  companyId: string;
+  employeeId: string | null;
+  employeeName: string | null;
+  employeeNumber: string | null;
+  locationId: string | null;
+  locationName: string | null;
+  deviceName: string;
+  deviceType: AttendanceDeviceType;
+  deviceIdentifier: string | null;
+  deviceTokenMasked: string | null;
+  lastSeenAt: string | null;
+  suspicious: boolean;
+  status: AttendanceDeviceStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceDevicesOverview {
+  total: number;
+  activeCount: number;
+  revokedCount: number;
+  suspiciousCount: number;
+}
+
+export interface AttendanceDevicesListResponse {
+  items: AttendanceDeviceRecord[];
+  overview: AttendanceDevicesOverview;
+}
+
+export interface CreateAttendanceDeviceRequest {
+  deviceName: string;
+  deviceType: AttendanceDeviceType;
+  employeeId?: string | null;
+  locationId?: string | null;
+  locationLabel?: string | null;
+  deviceIdentifier?: string | null;
+  deviceToken?: string | null;
+  status?: AttendanceDeviceStatus;
+  suspicious?: boolean;
+}
+
+export interface UpdateAttendanceDeviceRequest {
+  deviceName?: string;
+  deviceType?: AttendanceDeviceType;
+  employeeId?: string | null;
+  locationId?: string | null;
+  locationLabel?: string | null;
+  deviceIdentifier?: string | null;
+  deviceToken?: string | null;
+  status?: AttendanceDeviceStatus;
+  suspicious?: boolean;
+}
+
+export type AttendanceCaptureChannelKey =
+  | 'mobile'
+  | 'web'
+  | 'biometric'
+  | 'qr'
+  | 'face'
+  | 'bot';
+
+export interface AttendanceCaptureChannelConfig {
+  key: AttendanceCaptureChannelKey;
+  name: string;
+  description: string;
+  enabled: boolean;
+  requiresPhoto: boolean;
+  requiresGeofence: boolean;
+  allowedRoles: string;
+}
+
+export interface AttendanceCapturePolicyRecord {
+  companyId: string;
+  isConfigured: boolean;
+  channels: AttendanceCaptureChannelConfig[];
+  singleDevicePolicy: boolean;
+  blockMockLocation: boolean;
+  requireSelfieGlobal: boolean;
+  offlineSyncAllowed: boolean;
+  biometricThresholdPct: number;
+  qrExpirySeconds: number;
+  gpsToleranceMeters: number;
+  activeDevicesCount: number;
+  geofenceLocationsCount: number;
+  updatedAt: string | null;
+}
+
+export interface UpdateAttendanceCapturePolicyRequest {
+  channels: AttendanceCaptureChannelConfig[];
+  singleDevicePolicy: boolean;
+  blockMockLocation: boolean;
+  requireSelfieGlobal: boolean;
+  offlineSyncAllowed: boolean;
+  biometricThresholdPct: number;
+  qrExpirySeconds: number;
+  gpsToleranceMeters: number;
+}

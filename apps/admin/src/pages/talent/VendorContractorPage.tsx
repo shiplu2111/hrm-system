@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -605,7 +606,7 @@ export function VendorContractorPage() {
                   ['Location', selected.location ?? '—'],
                   [
                     'Outstanding AP balance',
-                    formatContractorMoney(selected.outstandingInvoiceAmount, 'AUD'),
+                    formatContractorMoney(selected.outstandingInvoiceAmount, getDefaultCurrencyCode()),
                   ],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -779,7 +780,7 @@ export function VendorContractorPage() {
                 <CardTitle>Invoices &amp; payments</CardTitle>
                 <p className="text-xs text-muted mt-0.5">
                   {invoices.length} invoice(s) · Outstanding{' '}
-                  {formatContractorMoney(selected.outstandingInvoiceAmount, 'AUD')}
+                  {formatContractorMoney(selected.outstandingInvoiceAmount, getDefaultCurrencyCode())}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1012,7 +1013,7 @@ export function VendorContractorPage() {
           },
           {
             label: 'Open AP / Overdue',
-            value: formatContractorMoney(summary?.outstandingInvoiceAmount ?? '0', 'AUD'),
+            value: formatContractorMoney(summary?.outstandingInvoiceAmount ?? '0', getDefaultCurrencyCode()),
             note: `${summary?.overdueContracts ?? 0} expired/overdue contract(s)`,
             icon: AlertTriangle,
             tone: (summary?.overdueContracts ?? 0) > 0 ? 'text-error-600' : 'text-teal-700',
@@ -1161,7 +1162,7 @@ export function VendorContractorPage() {
                             </p>
                             <p className="text-[11px] font-mono text-muted">
                               Open AP:{' '}
-                              {formatContractorMoney(contractor.outstandingInvoiceAmount, 'AUD')}
+                              {formatContractorMoney(contractor.outstandingInvoiceAmount, getDefaultCurrencyCode())}
                               {contractor.taxId ? ` · Tax ${contractor.taxId}` : ''}
                             </p>
                           </div>
@@ -1232,7 +1233,7 @@ export function VendorContractorPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-sm font-mono font-medium text-primary text-right">
-                          {formatContractorMoney(contractor.outstandingInvoiceAmount, 'AUD')}
+                          {formatContractorMoney(contractor.outstandingInvoiceAmount, getDefaultCurrencyCode())}
                         </td>
                         <td className="px-4 py-3">
                           <Badge tone={statusTone[displayStatus]} dot>

@@ -269,3 +269,54 @@ export interface CompleteTenantSetupInput {
     hireDate?: string;
   };
 }
+
+export interface CompanyProfileRecord {
+  id: string;
+  name: string;
+  legalName: string | null;
+  industry: string | null;
+  companySize: string | null;
+  foundedYear: number | null;
+  website: string | null;
+  hasLogo: boolean;
+  logoVersion: string | null;
+  timezone: string | null;
+  countryId: string;
+  financialYearStart: number;
+  updatedAt: string;
+}
+
+export interface UpdateCompanyProfileRequest {
+  name?: string;
+  legalName?: string | null;
+  industry?: string | null;
+  companySize?: string | null;
+  foundedYear?: number | null;
+  website?: string | null;
+}
+
+export interface CompanyBranchRecord {
+  id: string;
+  companyId: string;
+  name: string;
+  address: string | null;
+  timezone: string | null;
+  isHq: boolean;
+  employeeCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCompanyBranchRequest {
+  name: string;
+  address?: string | null;
+  timezone?: string | null;
+  isHq?: boolean;
+}
+
+export interface UpdateCompanyBranchRequest {
+  name?: string;
+  address?: string | null;
+  timezone?: string | null;
+  isHq?: boolean;
+}

@@ -16,6 +16,7 @@ import { PrismaService } from '../database/prisma.service';
 import { CompanyScopeService } from '../organization/company-scope.service';
 import { errorCode } from './accounting-connection.rules';
 import { AccountingGlProviderFactory } from './providers/accounting-gl-provider.factory';
+import { QuickBooksGlProvider } from './providers/quickbooks-gl.provider';
 import { XeroGlProvider } from './providers/xero-gl.provider';
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -30,6 +31,7 @@ export class AccountingConnectionService {
     private readonly sensitiveField: SensitiveFieldService,
     private readonly providerFactory: AccountingGlProviderFactory,
     private readonly xeroProvider: XeroGlProvider,
+    private readonly quickbooksProvider: QuickBooksGlProvider,
     private readonly auditService: AuditService,
   ) {}
 
@@ -42,7 +44,11 @@ export class AccountingConnectionService {
 
     const byProvider = new Map(rows.map((row) => [row.provider, row]));
     const names = await this.userNames(rows.map((row) => row.connectedByUserId));
-    const providers: AccountingProvider[] = [AccountingProvider.xero];
+    const providers: AccountingProvider[] = [
+      AccountingProvider.xero,
+      AccountingProvider.quickbooks,
+      AccountingProvider.tally,
+    ];
 
     return providers.map((provider) => {
       const row = byProvider.get(provider);
@@ -69,7 +75,7 @@ export class AccountingConnectionService {
       connectedAt: null,
       connectedByName: null,
       disconnectedAt: null,
-      oauthConfigured: provider === 'xero' ? this.xeroProvider.isConfigured() : false,
+      oauthConfigured: this.isProviderConfigured(provider),
       createdAt: new Date(0).toISOString(),
       updatedAt: new Date(0).toISOString(),
     };
@@ -119,10 +125,121 @@ export class AccountingConnectionService {
     };
   }
 
+  async beginQuickBooksConnect(
+    companyId: string,
+    user: AuthenticatedUser,
+  ): Promise<{ authorizeUrl: string }> {
+    const company = await this.companyScope.assertCompanyInTenant(companyId);
+    if (!this.quickbooksProvider.isConfigured()) {
+      throw new BadRequestException({
+        code: 'QUICKBOOKS_NOT_CONFIGURED',
+        message:
+          'QuickBooks OAuth is not configured on this server. Contact your platform administrator.',
+      });
+    }
+
+    const stateToken = randomUUID();
+    const expiresAt = new Date(Date.now() + OAUTH_STATE_TTL_MS);
+
+    await this.prisma.unscoped.accountingOAuthState.create({
+      data: {
+        stateToken,
+        tenantId: company.tenantId,
+        companyId,
+        userId: user.id,
+        provider: AccountingProvider.quickbooks,
+        expiresAt,
+      },
+    });
+
+    return {
+      authorizeUrl: this.quickbooksProvider.buildAuthorizeUrl(stateToken),
+    };
+  }
+
+  async connectTally(
+    companyId: string,
+    input: { companyName: string; serverUrl?: string },
+    user: AuthenticatedUser,
+  ): Promise<AccountingConnectionRecord> {
+    const company = await this.companyScope.assertCompanyInTenant(companyId);
+    const companyName = input.companyName.trim();
+    if (!companyName) {
+      throw new BadRequestException({
+        code: 'TALLY_COMPANY_REQUIRED',
+        message: 'Tally company name is required.',
+      });
+    }
+
+    const cleanServerUrl = input.serverUrl?.trim() || '';
+    if (cleanServerUrl && !/^https?:\/\//i.test(cleanServerUrl)) {
+      throw new BadRequestException({
+        code: 'TALLY_INVALID_URL',
+        message: 'Tally XML server URL must start with http:// or https://',
+      });
+    }
+
+    const externalTenantId = cleanServerUrl ? `${cleanServerUrl}|${companyName}` : companyName;
+    const previous = await this.prisma.unscoped.accountingConnection.findUnique({
+      where: {
+        companyId_provider: { companyId, provider: AccountingProvider.tally },
+      },
+    });
+
+    const row = await this.prisma.unscoped.accountingConnection.upsert({
+      where: {
+        companyId_provider: { companyId, provider: AccountingProvider.tally },
+      },
+      create: {
+        tenantId: company.tenantId,
+        companyId,
+        provider: AccountingProvider.tally,
+        status: AccountingConnectionStatus.connected,
+        externalTenantId,
+        externalOrgName: companyName,
+        accessTokenEncrypted: this.sensitiveField.encrypt('tally-xml-local'),
+        refreshTokenEncrypted: this.sensitiveField.encrypt('tally-xml-local'),
+        tokenExpiresAt: new Date(Date.now() + 3650 * 24 * 60 * 60 * 1000),
+        scopes: cleanServerUrl ? 'tally:xml:http' : 'tally:xml:file',
+        connectedByUserId: user.id,
+        connectedAt: new Date(),
+        disconnectedAt: null,
+        lastSyncError: null,
+      },
+      update: {
+        status: AccountingConnectionStatus.connected,
+        externalTenantId,
+        externalOrgName: companyName,
+        scopes: cleanServerUrl ? 'tally:xml:http' : 'tally:xml:file',
+        connectedByUserId: user.id,
+        connectedAt: new Date(),
+        disconnectedAt: null,
+        lastSyncError: null,
+      },
+    });
+
+    await this.auditService.log({
+      tenantId: company.tenantId,
+      userId: user.id,
+      action: previous ? 'update' : 'create',
+      module: 'accounting',
+      recordId: row.id,
+      newValue: {
+        provider: AccountingProvider.tally,
+        status: row.status,
+        externalOrgName: row.externalOrgName,
+        mode: cleanServerUrl ? 'http_xml' : 'xml_export',
+      },
+    });
+
+    return this.toRecord(row, await this.userNames([row.connectedByUserId]));
+  }
+
   async completeOAuthCallback(
     provider: AccountingProvider,
     code: string,
     state: string,
+    externalTenantIdHint?: string,
   ): Promise<{ companyId: string; orgName: string }> {
     const oauthState = await this.prisma.unscoped.accountingOAuthState.findUnique({
       where: { stateToken: state },
@@ -147,12 +264,15 @@ export class AccountingConnectionService {
 
     const glProvider = this.providerFactory.resolve(provider);
     const tokens = await glProvider.exchangeAuthorizationCode(code);
-    const orgs = await glProvider.listOrganizations(tokens.accessToken);
+    const orgs = await glProvider.listOrganizations(
+      tokens.accessToken,
+      externalTenantIdHint,
+    );
     const primaryOrg = orgs[0];
     if (!primaryOrg) {
       throw new BadRequestException({
-        code: 'XERO_NO_ORG',
-        message: 'No Xero organization found for this account',
+        code: 'NO_PROVIDER_ORG',
+        message: `No ${provider} organization found for this account`,
       });
     }
 
@@ -400,9 +520,22 @@ export class AccountingConnectionService {
         ? (names.get(row.connectedByUserId) ?? null)
         : null,
       disconnectedAt: row.disconnectedAt?.toISOString() ?? null,
-      oauthConfigured: row.provider === 'xero' ? this.xeroProvider.isConfigured() : false,
+      oauthConfigured: this.isProviderConfigured(row.provider),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
+  }
+
+  private isProviderConfigured(provider: AccountingProvider): boolean {
+    switch (provider) {
+      case 'xero':
+        return this.xeroProvider.isConfigured();
+      case 'quickbooks':
+        return this.quickbooksProvider.isConfigured();
+      case 'tally':
+        return true;
+      default:
+        return false;
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 } from '@prisma/client';
 import { PlatformBackupsService, PlatformStaffActor } from './platform-backups.service';
 import { PrismaService } from '../../database/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 import { PlatformAuditService } from '../audit/platform-audit.service';
 
 describe('PlatformBackupsService', () => {
@@ -237,7 +238,38 @@ describe('PlatformBackupsService', () => {
           payrollRuns: [{ id: 'pr-1' }, { id: 'pr-2' }],
           taxProfiles: [{ id: 'tp-1' }],
         }),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'emp-1',
+            companyId: 'comp-1',
+            employeeNumber: 'EMP-001',
+            firstName: 'John',
+            lastName: 'Doe',
+            employmentStatus: EmploymentStatus.active,
+            hireDate: new Date('2025-01-01'),
+          },
+        ]),
         update: jest.fn().mockResolvedValue({ id: 'emp-1' }),
+      },
+      company: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'comp-1',
+            name: 'Acme Corp',
+            timezone: 'UTC',
+            payrollBaseCurrency: 'USD',
+            createdAt: new Date('2025-01-01'),
+          },
+        ]),
+      },
+      attendanceRecord: {
+        count: jest.fn().mockResolvedValue(42),
+      },
+      leaveRequest: {
+        count: jest.fn().mockResolvedValue(7),
+      },
+      payrollRun: {
+        count: jest.fn().mockResolvedValue(3),
       },
       user: {
         update: jest.fn().mockResolvedValue({ id: 'usr-1' }),
@@ -251,6 +283,15 @@ describe('PlatformBackupsService', () => {
       unscoped: mockUnscoped,
     };
 
+    const mockStorage = {
+      upload: jest.fn().mockResolvedValue('stored-key'),
+      exists: jest.fn().mockResolvedValue(true),
+      read: jest.fn().mockResolvedValue({
+        buffer: Buffer.from('{"archiveId":"dr-1","format":"hrm_tenant_archive_v1"}'),
+        meta: { contentType: 'application/json', size: 50 },
+      }),
+    };
+
     audit = {
       log: jest.fn().mockResolvedValue({ id: 'audit-1' }),
     };
@@ -260,6 +301,7 @@ describe('PlatformBackupsService', () => {
         PlatformBackupsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: PlatformAuditService, useValue: audit },
+        { provide: StorageService, useValue: mockStorage },
       ],
     }).compile();
 

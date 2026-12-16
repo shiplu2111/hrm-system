@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { AlertCircle, AlertTriangle, ArrowRight, Loader2, ShieldAlert } from 'lucide-react';
 import type {
   CostCentreRecord,
@@ -77,7 +78,7 @@ function lastSalaryFrom(events: LifecycleEventRecord[]): Lookups['lastSalary'] {
   if (!latest) return null;
   return {
     amount: Number(latest.details.newAmount),
-    currency: typeof latest.details.currency === 'string' ? latest.details.currency : 'AUD',
+    currency: typeof latest.details.currency === 'string' ? latest.details.currency : getDefaultCurrencyCode(),
   };
 }
 
@@ -735,7 +736,7 @@ function SalaryDelta({
   return (
     <p className={`text-xs font-medium -mt-2 ${tone}`}>
       {diff >= 0 ? '+' : '−'}
-      {formatAmount(Math.abs(diff), /^[A-Z]{3}$/.test(currency) ? currency : 'AUD')} (
+      {formatAmount(Math.abs(diff), /^[A-Z]{3}$/.test(currency) ? currency : getDefaultCurrencyCode())} (
       {diff >= 0 ? '+' : '−'}
       {Math.abs(pct).toFixed(1)}%)
     </p>

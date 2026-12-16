@@ -20,9 +20,11 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Form';
 import { pathForPage } from '@/config/routes';
 import { useCompany } from '@/context/CompanyContext';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import {
   downloadCsv,
   exportPayrollJournal,
+  exportTallyPeriodXml,
   listAccountingConnections,
   listJournalExports,
   listPayrollPeriods,
@@ -109,7 +111,10 @@ export function AccountingIntegrationPage() {
   const currency = (value: string | number) => {
     const amount = typeof value === 'string' ? Number(value) : value;
     return Number.isFinite(amount)
-      ? amount.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' })
+      ? amount.toLocaleString(undefined, {
+          style: 'currency',
+          currency: getDefaultCurrencyCode(),
+        })
       : '—';
   };
 
@@ -134,6 +139,23 @@ export function AccountingIntegrationPage() {
       setJournalError(err instanceof ApiError ? err.message : 'Export failed');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleDownloadTallyXml = async () => {
+    if (!companyId || !selectedPeriodId) return;
+    setJournalError(null);
+    try {
+      const { filename, xml } = await exportTallyPeriodXml(companyId, selectedPeriodId);
+      const blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setJournalError(err instanceof ApiError ? err.message : 'Tally XML export failed');
     }
   };
 
@@ -301,16 +323,22 @@ export function AccountingIntegrationPage() {
                     </p>
                   </div>
                   {canExport && (
-                    <Button variant="secondary" onClick={() => void handleExportJournal()} disabled={exporting}>
-                      {exporting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : exported ? (
-                        <Check className="h-4 w-4" />
-                      ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="secondary" onClick={() => void handleExportJournal()} disabled={exporting}>
+                        {exporting ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : exported ? (
+                          <Check className="h-4 w-4" />
+                        ) : (
+                          <ArrowDownToLine className="h-4 w-4" />
+                        )}
+                        {exported ? 'CSV exported' : exporting ? 'Exporting…' : 'Export CSV'}
+                      </Button>
+                      <Button variant="secondary" onClick={() => void handleDownloadTallyXml()}>
                         <ArrowDownToLine className="h-4 w-4" />
-                      )}
-                      {exported ? 'CSV exported' : exporting ? 'Exporting…' : 'Export CSV'}
-                    </Button>
+                        Tally XML
+                      </Button>
+                    </div>
                   )}
                 </div>
                 <div className="overflow-x-auto">

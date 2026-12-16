@@ -15,7 +15,6 @@ import {
 import { PlatformTopStrip } from './PlatformTopStrip';
 import { PlatformHeader } from './PlatformHeader';
 import { PlatformSidebar } from './PlatformSidebar';
-import { ComingSoonPlaceholder } from '../ui/ComingSoonPlaceholder';
 
 // Page components
 import { PlatformDashboardPage } from '@/pages/platform/PlatformDashboardPage';
@@ -29,6 +28,7 @@ import { BrandingDomainsPage } from '@/pages/platform/BrandingDomainsPage';
 import { PlatformBillingPage } from '@/pages/platform/PlatformBillingPage';
 import { RevenueReportPage } from '@/pages/platform/RevenueReportPage';
 import { CountryCompliancePage } from '@/pages/platform/CountryCompliancePage';
+import { StatutoryBaselinesPage } from '@/pages/platform/StatutoryBaselinesPage';
 import { ComplianceCalendarPage } from '@/pages/platform/ComplianceCalendarPage';
 import { RuleApprovalsInboxPage } from '@/pages/platform/RuleApprovalsInboxPage';
 import { RuleSandboxPage } from '@/pages/platform/RuleSandboxPage';
@@ -166,16 +166,6 @@ export function PlatformShell({
       );
     }
 
-    // If it's explicitly flagged as placeholder or not yet filled
-    if (activeItem?.isPlaceholder) {
-      return (
-        <ComingSoonPlaceholder
-          item={activeItem}
-          onNavigateHome={() => selectView('dashboard')}
-        />
-      );
-    }
-
     switch (currentView) {
       case 'dashboard':
         return <PlatformDashboardPage onOpenTenants={() => selectView('tenants')} />;
@@ -278,22 +268,12 @@ export function PlatformShell({
         return <PlatformMaintenancePage />;
       case 'platform-announcements':
         return <PlatformAnnouncementsPage />;
+      case 'statutory-rules':
+        return <StatutoryBaselinesPage />;
       case 'my-account':
         return <MyAccountPage currentUser={currentUser} onProfileUpdated={onProfileUpdated} />;
       default:
-        return (
-          <ComingSoonPlaceholder
-            item={
-              activeItem ?? {
-                key: currentView,
-                label: 'Module',
-                description: 'This platform module is under active construction.',
-                icon: () => null,
-              }
-            }
-            onNavigateHome={() => selectView('dashboard')}
-          />
-        );
+        return <PlatformDashboardPage onOpenTenants={() => selectView('tenants')} />;
     }
   };
 

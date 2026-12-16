@@ -9,7 +9,12 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -23,12 +28,14 @@ import {
   CreateDepartmentDto,
   CreateDesignationDto,
   CreateJobLevelDto,
+  CreateLocationDto,
   CreateNamedEntityDto,
   UpdateCompanyDto,
   UpdateCostCentreDto,
   UpdateDepartmentDto,
   UpdateDesignationDto,
   UpdateJobLevelDto,
+  UpdateLocationDto,
   UpdateNamedEntityDto,
   UpdateTenantDto,
 } from './dto/organization.dto';
@@ -60,16 +67,114 @@ export class OrganizationController {
     };
   }
 
+  @Get('companies/:companyId/profile')
+  @RequirePermission('settings', 'view', { orAnyOf: ORG_LOOKUP_READERS })
+  @ApiOperation({ summary: 'Get full company profile and logo metadata' })
+  async getCompanyProfile(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return {
+      data: await this.organizationService.getCompanyProfile(companyId),
+    };
+  }
+
   @Patch('companies/:companyId')
   @RequirePermission('settings', 'edit')
-  @ApiOperation({ summary: 'Update company settings and name' })
+  @ApiOperation({ summary: 'Update company settings and profile' })
   async updateCompany(
     @Param('companyId', ParseUUIDPipe) companyId: string,
     @Body() dto: UpdateCompanyDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     return {
-      data: await this.organizationService.updateCompany(companyId, dto),
+      data: await this.organizationService.updateCompany(companyId, dto, user),
     };
+  }
+
+  @Post('companies/:companyId/logo')
+  @RequirePermission('settings', 'edit')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 1024 * 1024 },
+    }),
+  )
+  @ApiOperation({ summary: 'Upload company logo via FileStorage (PNG/JPEG/WebP, max 1MB)' })
+  async uploadCompanyLogo(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.organizationService.uploadCompanyLogo(companyId, file, user),
+    };
+  }
+
+  @Get('companies/:companyId/logo')
+  @RequirePermission('settings', 'view', { orAnyOf: ORG_LOOKUP_READERS })
+  @ApiOperation({ summary: 'Download authenticated company logo' })
+  async getCompanyLogo(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { buffer, mimeType } = await this.organizationService.readCompanyLogo(companyId);
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(buffer);
+  }
+
+  @Get('companies/:companyId/locations')
+  @RequirePermission('settings', 'view', { orAnyOf: ORG_LOOKUP_READERS })
+  @ApiOperation({ summary: 'List company branches and physical locations' })
+  async listLocations(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return {
+      data: await this.organizationService.listLocations(companyId),
+    };
+  }
+
+  @Post('companies/:companyId/locations')
+  @RequirePermission('settings', 'create')
+  @ApiOperation({ summary: 'Create a company branch or office location' })
+  async createLocation(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() dto: CreateLocationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.organizationService.createLocation(companyId, dto, user),
+    };
+  }
+
+  @Patch('companies/:companyId/locations/:locationId')
+  @RequirePermission('settings', 'edit')
+  @ApiOperation({ summary: 'Update a company branch or assign HQ status' })
+  async updateLocation(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('locationId', ParseUUIDPipe) locationId: string,
+    @Body() dto: UpdateLocationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return {
+      data: await this.organizationService.updateLocation(
+        companyId,
+        locationId,
+        dto,
+        user,
+      ),
+    };
+  }
+
+  @Delete('companies/:companyId/locations/:locationId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('settings', 'delete')
+  @ApiOperation({ summary: 'Delete a non-HQ branch without assigned employees' })
+  async deleteLocation(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('locationId', ParseUUIDPipe) locationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.organizationService.deleteLocation(companyId, locationId, user);
   }
 
   @Patch('tenant')

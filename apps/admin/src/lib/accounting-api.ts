@@ -249,6 +249,52 @@ export function disconnectXero(
   );
 }
 
+export function beginQuickBooksConnect(
+  companyId: string,
+): Promise<{ authorizeUrl: string }> {
+  return tenantApiRequest<{ authorizeUrl: string }>(
+    `/companies/${companyId}/accounting/quickbooks/connect`,
+    { method: 'POST' },
+  );
+}
+
+export function disconnectQuickBooks(
+  companyId: string,
+): Promise<AccountingConnectionRecord> {
+  return tenantApiRequest<AccountingConnectionRecord>(
+    `/companies/${companyId}/accounting/quickbooks/disconnect`,
+    { method: 'DELETE' },
+  );
+}
+
+export function connectTally(
+  companyId: string,
+  input: { companyName: string; serverUrl?: string },
+): Promise<AccountingConnectionRecord> {
+  return tenantApiRequest<AccountingConnectionRecord>(
+    `/companies/${companyId}/accounting/tally/connect`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function disconnectTally(
+  companyId: string,
+): Promise<AccountingConnectionRecord> {
+  return tenantApiRequest<AccountingConnectionRecord>(
+    `/companies/${companyId}/accounting/tally/disconnect`,
+    { method: 'DELETE' },
+  );
+}
+
+export function exportTallyPeriodXml(
+  companyId: string,
+  periodId: string,
+): Promise<{ filename: string; xml: string }> {
+  return tenantApiRequest<{ filename: string; xml: string }>(
+    `/companies/${companyId}/payroll-periods/${periodId}/tally-xml`,
+  );
+}
+
 export function listAccountingSyncJobs(
   companyId: string,
   payrollPeriodId?: string,

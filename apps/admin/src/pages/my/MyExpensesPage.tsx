@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import {
   CheckCircle2,
   Hourglass,
@@ -111,7 +112,7 @@ export function MyExpensesPage() {
   }, [load]);
 
   const currentMonth = todayIso().slice(0, 7);
-  const defaultCurrency = claims[0]?.currency ?? 'AUD';
+  const defaultCurrency = claims[0]?.currency ?? getDefaultCurrencyCode();
 
   const summary = useMemo(() => {
     const sum = (rows: ExpenseClaimRecord[]) =>

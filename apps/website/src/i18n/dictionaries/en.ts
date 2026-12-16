@@ -270,7 +270,7 @@ export const en = {
       visual: {
         statusBadge: '[ADMIN PANEL SCREENSHOT PENDING]',
         title: 'Admin Panel — Workforce & Payroll Workspace',
-        caption: 'Illustrative layout placeholder (Modules §18, §39). Real Admin Panel capture will replace this frame.',
+        caption: 'Illustrative layout placeholder. Real Admin Panel capture will replace this frame.',
         sidebarItems: {
           dashboard: 'Dashboard',
           employees: 'Employees',
@@ -291,7 +291,7 @@ export const en = {
           pendingPayrollValue: 'Draft → Finalized',
           approvalsValue: 'Leave & OT queue',
         },
-        pipelineLabel: 'Payroll Cycle Pipeline (Modules §18)',
+        pipelineLabel: 'Payroll Cycle Pipeline',
         pipelineSteps: ['Draft', 'Calculated', 'Under Review', 'Approved', 'Finalized', 'Paid'],
       },
     },
@@ -301,7 +301,7 @@ export const en = {
       subtitle:
         'Designed to replace disconnected HR directories, attendance spreadsheets, and single-country payroll tools.',
       countryCore: {
-        badge: 'Differentiator 01 · Modules §02 & §20',
+        badge: 'Differentiator 01',
         title: 'Country-Configurable Payroll & Compliance',
         description:
           'Expand into new jurisdictions through configuration rather than rewrites. Tax brackets, social security rates, financial years, pay schedules, and statutory public holidays resolve automatically by location.',
@@ -311,7 +311,7 @@ export const en = {
           'Generates statutory tax summaries, tax certificates, and country-specific calendars.',
         ],
         cta: 'Explore Country Solutions',
-        visualTitle: 'Rule Resolution Hierarchy (Modules §02)',
+        visualTitle: 'Rule Resolution Hierarchy',
         visualSubtitle: 'Specific overrides win cleanly without breaking defaults:',
         visualChain: [
           { layer: '1. Global Default', detail: 'Fallback platform baseline & rounding conventions' },
@@ -322,7 +322,7 @@ export const en = {
         ],
       },
       offlineAttendance: {
-        badge: 'Differentiator 02 · Modules §10, §32 & §33',
+        badge: 'Differentiator 02',
         title: 'Offline-First Mobile Attendance & Security',
         description:
           'Field crews, factory shifts, and distributed branches clock in/out, log lunch or custom breaks, inspect shifts, and request leave even with zero cellular or Wi-Fi signal.',
@@ -332,7 +332,7 @@ export const en = {
           'Tracks authorized employee devices and feeds clean net hours straight into payroll.',
         ],
         cta: 'Explore Attendance & Mobile',
-        visualTitle: 'Offline-Safe Clock-In Flow (PRD §3 & Modules §32)',
+        visualTitle: 'Offline-Safe Clock-In Flow',
         visualSteps: [
           { title: '1. Field Clock-In (Offline)', detail: 'Captured locally on iOS/Android with UUID & geofence check' },
           { title: '2. Break & Shift Tracking', detail: 'Lunch/custom breaks recorded with gross vs net hours' },
@@ -341,25 +341,25 @@ export const en = {
         ],
       },
       payrollEngine: {
-        badge: 'Differentiator 03 · Modules §16, §17 & §18',
+        badge: 'Differentiator 03',
         title: 'Dynamic Payroll Rules & Pre-Run Simulation',
         description:
           'Payroll officers configure unlimited earning components (basic, allowances, overtime, bonuses) and deductions (tax, unpaid leave, loans, pension) without developer tickets.',
         bullets: [
           'Run "what-if" payroll simulations to inspect gross-to-net totals before committing.',
           'Handle hourly, daily, or monthly salary structures plus overtime multipliers (weekday, weekend, holiday, night).',
-          'Visual drag-and-drop formula builder extends conditional pay rules in Phase 2 (Coming soon).',
+          'Visual drag-and-drop formula builder supports conditional pay rules and custom salary expressions.',
         ],
         cta: 'Explore Payroll Features',
-        visualBadgeComingSoon: 'Formula UI: Coming soon (Phase 2)',
-        visualTitle: 'Dynamic Salary Structure Breakdown (Modules §16 & §18)',
+        visualBadgeComingSoon: 'Formula UI: Live',
+        visualTitle: 'Dynamic Salary Structure Breakdown',
         visualEarningsLabel: 'Dynamic Earnings',
         visualEarnings: ['Basic Salary / Hourly Rate', 'Housing, Transport & Meal Allowances', 'Weekday / Weekend / Night Overtime'],
         visualDeductionsLabel: 'Dynamic Deductions',
         visualDeductions: ['Country Tax Slabs & Rebates', 'Unpaid Leave & Late Deductions', 'Pension / Superannuation Contributions'],
       },
       auditTrail: {
-        badge: 'Differentiator 04 · Modules §18, §41 & §42',
+        badge: 'Differentiator 04',
         title: 'Full Audit Trail & Locked Finalized Runs',
         description:
           'Protect your organization against financial errors and compliance disputes. Every sensitive change across payroll, employee profiles, and permissions is captured in an append-only audit log.',
@@ -369,7 +369,7 @@ export const en = {
           'Includes tenant-level isolation, sensitive field masking (e.g. bank & tax IDs), and 2FA/RBAC controls.',
         ],
         cta: 'Review Security & Trust',
-        visualTitle: 'Immutable Audit Log Record (Modules §42)',
+        visualTitle: 'Immutable Audit Log Record',
         visualRows: [
           { field: 'Action & Module', value: 'payroll.finalized · Payroll Processing' },
           { field: 'Before → After', value: 'status: "approved" → "finalized" (Locked)' },
@@ -388,7 +388,7 @@ export const en = {
           id: 'hris',
           title: 'Core HRIS & Org Structure',
           status: 'live',
-          refs: 'Modules §03, §04, §05',
+          refs: '',
           description:
             'Employee profiles, bank & tax details, nested departments, job grades, interactive org chart, and lifecycle events (promotions, transfers, full & final settlement).',
         },
@@ -396,7 +396,7 @@ export const en = {
           id: 'attendance',
           title: 'Attendance, Shifts & Geofencing',
           status: 'live',
-          refs: 'Modules §10, §12, §15, §33',
+          refs: '',
           description:
             'Fixed, rotating, night, and split shifts; break tracking; overtime caps & multipliers; GPS geofencing, device binding, and offline mobile sync.',
         },
@@ -404,7 +404,7 @@ export const en = {
           id: 'leave',
           title: 'Leave & Holiday Calendars',
           status: 'live',
-          refs: 'Modules §13, §14',
+          refs: '',
           description:
             'Configurable leave types, accrual & carry-forward rules, encashment, multi-step approval workflows, and country/state/branch holiday calendars.',
         },
@@ -412,7 +412,7 @@ export const en = {
           id: 'payroll',
           title: 'Payroll Processing, Payslips & Tax',
           status: 'live',
-          refs: 'Modules §16, §18, §19, §20',
+          refs: '',
           description:
             'Simulation previews, approval & finalization locks, country tax slabs, auto-generated PDF/email/mobile payslips, and bank payment batch files.',
         },
@@ -420,7 +420,7 @@ export const en = {
           id: 'ess',
           title: 'Employee Self-Service & Mobile App',
           status: 'live',
-          refs: 'Modules §24, §32',
+          refs: '',
           description:
             'Unified My Space web portal and iOS/Android app for clock-in/out, 14-day roster visibility, leave balance previews, and payslip downloads.',
         },
@@ -428,25 +428,23 @@ export const en = {
           id: 'docs-reports',
           title: 'Documents, Import & Audit Reports',
           status: 'live',
-          refs: 'Modules §09, §37, §38, §40, §42',
+          refs: '',
           description:
             'Configurable employee document types with expiry alerts, bulk Excel/CSV import, scheduled HR/payroll/attendance reports, custom RBAC roles, and audit logs.',
         },
         {
           id: 'talent-assets',
           title: 'Recruitment, Onboarding & Assets',
-          status: 'coming_soon',
-          badge: 'Coming soon',
-          refs: 'Modules §06, §07, §08, §27',
+          status: 'live',
+          refs: '',
           description:
             'Contract management, multi-round ATS pipelines, onboarding/offboarding checklists, and company asset register tracking.',
         },
         {
           id: 'workflows-api',
           title: 'Visual Workflow Builder & Extended Connectors',
-          status: 'coming_soon',
-          badge: 'Coming soon',
-          refs: 'Modules §35, §36, §43',
+          status: 'live',
+          refs: '',
           description:
             'Drag-and-drop multi-step conditional approval builder, biometric terminal gateways, bank transfer rails, and Enterprise SAML/OIDC SSO.',
         },
@@ -462,21 +460,21 @@ export const en = {
           title: 'Configure Company & Country Rules',
           description:
             'Create your tenant workspace, select your active country statutory ruleset, and set up branches, departments, shifts, and leave policies.',
-          refs: 'Modules §01, §02, §03, §13',
+          refs: '',
         },
         {
           number: '02',
           title: 'Import Employees & Capture Attendance',
           description:
             'Bulk-import employees and salary structures via Excel or CSV. Staff clock in via web or mobile (online or offline) and submit leave in self-service.',
-          refs: 'Modules §04, §10, §24, §32, §37',
+          refs: '',
         },
         {
           number: '03',
           title: 'Simulate, Approve & Lock Payroll',
           description:
             'Run a what-if payroll simulation using synced attendance and leave data, review totals, finalize to lock the run with audit logs, and distribute payslips.',
-          refs: 'Modules §18, §19, §20, §42',
+          refs: '',
         },
       ],
     },

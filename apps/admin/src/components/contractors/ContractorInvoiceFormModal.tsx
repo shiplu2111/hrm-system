@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getDefaultCurrencyCode } from '@/lib/platform-regional-defaults';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import type {
   ContractorContractRecord,
@@ -192,7 +193,7 @@ export function ContractorInvoiceFormModal({
             ? hoursWorked.trim()
             : undefined,
         amount: amount.trim(),
-        currency: selectedContract?.currency ?? 'AUD',
+        currency: selectedContract?.currency ?? getDefaultCurrencyCode(),
         issuedAt,
       });
       setPeriodLabel('');
@@ -324,7 +325,7 @@ export function ContractorInvoiceFormModal({
             </div>
           )}
           <div>
-            <Label>Invoice amount ({selectedContract?.currency ?? 'AUD'})</Label>
+            <Label>Invoice amount ({selectedContract?.currency ?? getDefaultCurrencyCode()})</Label>
             <Input
               value={amount}
               readOnly={

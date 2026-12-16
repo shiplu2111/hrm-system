@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Building2,
@@ -90,7 +90,7 @@ export function RuleSandboxPage() {
 
           const initialCountry =
             (paramCountryId && countriesList.find((c) => c.id === paramCountryId)) ||
-            countriesList.find((c) => c.isoCode === 'AU') ||
+            countriesList.find((c) => c.status === 'active') ||
             countriesList[0];
 
           setSelectedCountryId(initialCountry.id);
