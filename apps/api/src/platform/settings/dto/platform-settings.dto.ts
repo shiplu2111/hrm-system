@@ -22,6 +22,8 @@ import type {
   UpdatePlatformRegionalDefaultsInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
+  UpdatePaymentGatewayInput,
+  PaymentGatewayMode,
 } from '@hrm/shared-types';
 
 export class UpdatePlatformEmailSettingsDto implements UpdatePlatformEmailSettingsInput {
@@ -228,4 +230,69 @@ export class UpdatePlatformRegionalDefaultsDto
   @IsString()
   @IsNotEmpty()
   defaultLanguage: string;
+}
+
+export class UpdatePaymentGatewayDto implements UpdatePaymentGatewayInput {
+  @ApiProperty({ description: 'Whether gateway is active for tenant checkouts' })
+  @IsBoolean()
+  isActive: boolean;
+
+  @ApiProperty({ enum: ['sandbox', 'production'], example: 'sandbox' })
+  @IsIn(['sandbox', 'production'])
+  mode: PaymentGatewayMode;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  storeId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  storePassword?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  merchantId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  password?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  username?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  hashKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  baseUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  apiKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  publishableKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  secretKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  webhookSecret?: string;
 }

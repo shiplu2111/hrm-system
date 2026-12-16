@@ -3,6 +3,8 @@ import type {
   PlatformAllSettingsView,
   PlatformBillingSettings,
   PlatformEmailSettings,
+  PlatformPaymentGatewayView,
+  PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
@@ -11,9 +13,11 @@ import type {
   SendTestSmsInput,
   TestBillingResult,
   TestEmailResult,
+  TestPaymentGatewayResult,
   TestPushResult,
   TestSmsResult,
   TestStorageResult,
+  UpdatePaymentGatewayInput,
   UpdatePlatformBillingSettingsInput,
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
@@ -155,4 +159,33 @@ export function updatePlatformRegionalDefaults(
     method: 'PATCH',
     body: JSON.stringify(input),
   });
+}
+
+/**
+ * 7. Multi-Gateway Payment Settings
+ */
+export function getPlatformPaymentGateways(): Promise<PlatformPaymentGatewaysOverview> {
+  return apiRequest<PlatformPaymentGatewaysOverview>('/platform/settings/payment-gateways');
+}
+
+export function updatePlatformPaymentGateway(
+  gatewayId: string,
+  input: UpdatePaymentGatewayInput,
+): Promise<PlatformPaymentGatewayView> {
+  return apiRequest<PlatformPaymentGatewayView>(
+    `/platform/settings/payment-gateways/${encodeURIComponent(gatewayId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function testPlatformPaymentGateway(
+  gatewayId: string,
+): Promise<TestPaymentGatewayResult> {
+  return apiRequest<TestPaymentGatewayResult>(
+    `/platform/settings/payment-gateways/${encodeURIComponent(gatewayId)}/test`,
+    { method: 'POST' },
+  );
 }

@@ -108,4 +108,140 @@ describe('SubscriptionBillingQueueService', () => {
       expect(result.failed).toBe(0);
     });
   });
+
+  describe('processAdvanceReminders', () => {
+    it('sends 3-day advance email and in-app notification when Auto-Pay is off', async () => {
+      const twoDaysLater = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      const mockPlatformSettings = {
+        sendTransactionalPlatformEmail: jest.fn().mockResolvedValue({ sent: true }),
+      };
+      const localPrisma: any = {
+        unscoped: {
+          subscription: {
+            findMany: jest.fn().mockResolvedValue([
+              {
+                id: 'sub-rem-1',
+                tenantId: 'ten-1',
+                autoPayEnabled: false,
+                currentPeriodEnd: twoDaysLater,
+                tenant: { name: 'Demo Corp', subdomain: 'demo' },
+                plan: { name: 'Business' },
+              },
+            ]),
+            update: jest.fn().mockResolvedValue({}),
+          },
+          invoice: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'inv-rem-1',
+              invoiceNumber: 'INV-2026-001',
+              currency: 'BDT',
+              amountDue: 5000,
+            }),
+          },
+          user: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'user-1',
+              email: 'owner@demo.io',
+            }),
+          },
+          company: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'comp-1' }),
+          },
+          inAppNotification: {
+            create: jest.fn().mockResolvedValue({}),
+          },
+        },
+      };
+
+      const svc = new SubscriptionBillingQueueService(
+        localPrisma,
+        mockInvoicingService as any,
+        mockDunningService as any,
+        mockPlatformSettings as any,
+      );
+
+      const res = await svc.processAdvanceReminders();
+
+      expect(res).toEqual({ scanned: 1, reminded: 1 });
+      expect(mockPlatformSettings.sendTransactionalPlatformEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'owner@demo.io',
+          text: expect.stringContaining('/billing?payInvoice=inv-rem-1'),
+        }),
+      );
+      expect(localPrisma.unscoped.inAppNotification.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenantId: 'ten-1',
+            companyId: 'comp-1',
+            userId: 'user-1',
+            eventType: 'billing.renewal_reminder',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('processGracePeriodLocks', () => {
+    it('locks overdue subscriptions with open unpaid invoices to past_due after grace period', async () => {
+      const localPrisma: any = {
+        unscoped: {
+          subscription: {
+            findMany: jest.fn().mockResolvedValue([
+              {
+                id: 'sub-overdue-1',
+                tenantId: 'ten-1',
+                status: 'active',
+                tenant: { name: 'Overdue Corp' },
+                invoices: [
+                  {
+                    id: 'inv-od-1',
+                    invoiceNumber: 'INV-OD-1',
+                    currency: 'USD',
+                    amountDue: 49,
+                  },
+                ],
+              },
+              {
+                id: 'sub-paid-1',
+                tenantId: 'ten-2',
+                status: 'active',
+                tenant: { name: 'Paid Corp' },
+                invoices: [],
+              },
+            ]),
+            update: jest.fn().mockResolvedValue({}),
+          },
+          user: {
+            findFirst: jest.fn().mockResolvedValue({ email: 'owner@overdue.io' }),
+          },
+        },
+      };
+      const mockPlatformSettings = {
+        sendTransactionalPlatformEmail: jest.fn().mockResolvedValue({ sent: true }),
+      };
+
+      const svc = new SubscriptionBillingQueueService(
+        localPrisma,
+        mockInvoicingService as any,
+        mockDunningService as any,
+        mockPlatformSettings as any,
+      );
+
+      const res = await svc.processGracePeriodLocks();
+
+      expect(res).toEqual({ scanned: 2, locked: 1 });
+      expect(localPrisma.unscoped.subscription.update).toHaveBeenCalledTimes(1);
+      expect(localPrisma.unscoped.subscription.update).toHaveBeenCalledWith({
+        where: { id: 'sub-overdue-1' },
+        data: { status: 'past_due' },
+      });
+      expect(mockPlatformSettings.sendTransactionalPlatformEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'owner@overdue.io',
+          text: expect.stringContaining('/billing?payInvoice=inv-od-1'),
+        }),
+      );
+    });
+  });
 });

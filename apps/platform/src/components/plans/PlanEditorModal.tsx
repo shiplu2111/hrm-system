@@ -27,6 +27,7 @@ import {
   updatePlanLimits,
   updatePlatformPlan,
 } from '@/lib/plans-api';
+import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 
 interface PlanEditorModalProps {
   isOpen: boolean;
@@ -34,9 +35,10 @@ interface PlanEditorModalProps {
   plan: PlatformPlanDetailView | null; // null for creating a new plan
   onSuccess: () => void;
   canEdit: boolean;
+  defaultCurrency?: string;
 }
 
-const SUPPORTED_CURRENCIES = ['USD', 'AUD', 'EUR', 'GBP', 'BDT'];
+const SUPPORTED_CURRENCIES = ['USD', 'AUD', 'EUR', 'GBP', 'BDT', 'SGD'];
 
 const LIMIT_DEFINITIONS: { key: string; label: string; description: string; defaultUnlimited: boolean }[] = [
   { key: 'employees', label: 'Maximum Employees', description: 'Cap on active employee profiles in tenant', defaultUnlimited: false },
@@ -51,6 +53,7 @@ export function PlanEditorModal({
   plan,
   onSuccess,
   canEdit,
+  defaultCurrency,
 }: PlanEditorModalProps) {
   const isEditing = Boolean(plan);
 
@@ -73,7 +76,7 @@ export function PlanEditorModal({
   });
 
   // Price form fields
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(defaultCurrency || 'USD');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [amount, setAmount] = useState<string>('49.00');
   const [perSeatAmount, setPerSeatAmount] = useState<string>('');
@@ -94,6 +97,16 @@ export function PlanEditorModal({
     if (!isOpen) return;
     setErrorMessage(null);
     setSuccessNotice(null);
+
+    if (defaultCurrency) {
+      setCurrency(defaultCurrency);
+    } else {
+      void getPlatformRegionalDefaults()
+        .then((d) => {
+          if (d?.defaultCurrencyCode) setCurrency(d.defaultCurrencyCode);
+        })
+        .catch(() => {});
+    }
 
     if (plan) {
       setName(plan.name);
@@ -124,7 +137,7 @@ export function PlanEditorModal({
       });
     }
     setActiveTab('general');
-  }, [isOpen, plan]);
+  }, [isOpen, plan, defaultCurrency]);
 
   if (!isOpen) return null;
 

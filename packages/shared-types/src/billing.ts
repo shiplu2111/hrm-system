@@ -49,6 +49,9 @@ export interface PlanDefinition {
   features: PlanFeatureKey[];
   /** `null` means unlimited. */
   limits: Partial<Record<PlanLimitKey, number | null>>;
+  monthlyPrice?: number | null;
+  annualPrice?: number | null;
+  currency?: string | null;
 }
 
 export interface PlanUsageMetric {
@@ -72,6 +75,11 @@ export interface TenantSubscriptionView {
   pendingPlanCode?: string | null;
   pendingPlanName?: string | null;
   pendingEffectiveDate?: string | null;
+  billingCurrency?: string;
+  availableCurrencies?: string[];
+  autoPayEnabled?: boolean;
+  autoPayGateway?: string | null;
+  hasSavedPaymentMethod?: boolean;
 }
 
 export interface TenantPlanInfo {
@@ -267,6 +275,10 @@ export interface PlanChangeResult {
   planCode: string;
   effectiveImmediately: boolean;
   effectiveDate: string;
+  requiresPayment?: boolean;
+  checkoutSessionId?: string;
+  gateway?: string;
+  checkoutUrl?: string;
   invoiceId?: string;
   proratedCharged?: number;
   currency?: string;

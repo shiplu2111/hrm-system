@@ -15,6 +15,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import type {
+  AvailableBillingGatewayItem,
+  PaymentGatewayId,
   PlanChangePreview,
   PlanChangeResult,
   SubscriptionPlanTier,
@@ -23,7 +25,12 @@ import type {
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { StatusPill } from '@/components/ui/StatusPill';
-import { executePlanChange, previewPlanChange } from '@/lib/billing-api';
+import {
+  executePlanChange,
+  getAvailableGateways,
+  initiateGatewayCheckout,
+  previewPlanChange,
+} from '@/lib/billing-api';
 import { planName } from '@/lib/billing-copy';
 import { featuresAddedBy } from '@/lib/plan-usage';
 
@@ -47,6 +54,9 @@ export function PlanChangeModal({
   const [preview, setPreview] = useState<PlanChangePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PlanChangeResult | null>(null);
+  const [gateways, setGateways] = useState<AvailableBillingGatewayItem[]>([]);
+  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayId | ''>('');
+  const [loadingGateways, setLoadingGateways] = useState(false);
 
   const fromName = planName(view.planId);
   const toName = planName(targetPlanCode);
@@ -56,10 +66,26 @@ export function PlanChangeModal({
     setLoading(true);
     setError(null);
     setResult(null);
+    setGateways([]);
+    setSelectedGateway('');
 
     previewPlanChange(targetPlanCode)
-      .then((res) => {
+      .then(async (res) => {
         setPreview(res);
+        if (res.isUpgrade && res.proratedAmount > 0) {
+          setLoadingGateways(true);
+          try {
+            const gw = await getAvailableGateways(res.currency);
+            setGateways(gw.gateways);
+            if (gw.gateways.length > 0) {
+              setSelectedGateway(gw.gateways[0].id);
+            }
+          } catch {
+            setGateways([]);
+          } finally {
+            setLoadingGateways(false);
+          }
+        }
       })
       .catch((err) => {
         setError(err.message || 'Failed to preview plan change. Please try again.');
@@ -71,11 +97,26 @@ export function PlanChangeModal({
 
   const handleConfirm = async () => {
     if (!preview) return;
+    const isPaidUpgrade = preview.isUpgrade && preview.proratedAmount > 0;
+    if (isPaidUpgrade && !selectedGateway) {
+      setError('Please select an active payment gateway to continue.');
+      return;
+    }
+
     setExecuting(true);
     setError(null);
 
     try {
       const res = await executePlanChange(targetPlanCode);
+      if (res.requiresPayment && res.checkoutSessionId && selectedGateway) {
+        const checkout = await initiateGatewayCheckout({
+          checkoutSessionId: res.checkoutSessionId,
+          gateway: selectedGateway,
+        });
+        window.location.assign(checkout.checkoutUrl);
+        return;
+      }
+
       setResult(res);
       if (onSuccess) {
         onSuccess();
@@ -118,6 +159,8 @@ export function PlanChangeModal({
     }
 
     if (preview.isUpgrade) {
+      const isPaidUpgrade = preview.proratedAmount > 0;
+      const paymentBlocked = isPaidUpgrade && (!selectedGateway || loadingGateways);
       return (
         <>
           <Button variant="secondary" onClick={onClose} disabled={executing}>
@@ -126,18 +169,20 @@ export function PlanChangeModal({
           <Button
             variant="primary"
             onClick={handleConfirm}
-            disabled={executing}
+            disabled={executing || paymentBlocked}
             className="gap-2"
           >
             {executing ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Processing Payment...
+                Redirecting to Gateway...
               </>
             ) : (
               <>
                 <CreditCard className="h-4 w-4" />
-                Approve & Pay {preview.currency} {preview.proratedAmount.toFixed(2)}
+                {isPaidUpgrade
+                  ? `Pay ${preview.currency} ${preview.proratedAmount.toFixed(2)}`
+                  : 'Confirm Upgrade'}
               </>
             )}
           </Button>
@@ -273,6 +318,53 @@ export function PlanChangeModal({
               You will be charged the difference between your current plan and {toName} prorated strictly for the remaining {preview.daysRemaining} days of your current billing period.
             </p>
           </div>
+
+          {preview.proratedAmount > 0 ? (
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-primary uppercase tracking-wide">
+                Select Payment Gateway ({preview.currency})
+              </div>
+              {loadingGateways ? (
+                <div className="flex items-center gap-2 text-xs text-secondary py-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading active payment gateways...
+                </div>
+              ) : gateways.length === 0 ? (
+                <div className="rounded-lg border border-warning-300 bg-warning-50 dark:border-warning-800 dark:bg-warning-950/30 p-3 text-xs text-warning-800 dark:text-warning-300 flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <div>
+                    No active payment gateway is configured for <strong>{preview.currency}</strong>. Switch your billing currency or contact Platform Support to activate a gateway.
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {gateways.map((gw) => {
+                    const active = selectedGateway === gw.id;
+                    return (
+                      <button
+                        key={gw.id}
+                        type="button"
+                        onClick={() => setSelectedGateway(gw.id)}
+                        className={`flex items-center justify-between rounded-xl border p-3 text-left transition ${
+                          active
+                            ? 'border-accent-500 bg-accent-50/70 dark:bg-accent-950/30 ring-1 ring-accent-500'
+                            : 'border-base bg-surface hover:border-accent-300'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-semibold text-primary">{gw.name}</div>
+                          <div className="text-[11px] text-muted uppercase">
+                            {gw.mode === 'sandbox' ? 'Sandbox' : 'Live'}
+                          </div>
+                        </div>
+                        <CreditCard className={`h-4 w-4 ${active ? 'text-accent-600' : 'text-muted'}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {/* New Capabilities Gained */}
           {newFeatures.length > 0 ? (

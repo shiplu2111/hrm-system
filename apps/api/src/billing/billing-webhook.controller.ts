@@ -1,25 +1,36 @@
 import {
   BadRequestException,
+  Body,
   Controller,
+  Get,
   Headers,
   HttpCode,
   HttpStatus,
   Inject,
   Logger,
+  Optional,
+  Param,
   Post,
+  Query,
   Req,
+  Res,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { PaymentGatewayId } from '@hrm/shared-types';
+import type { Request, Response } from 'express';
+import { Public } from '../common/decorators/public.decorator';
 import { SkipTenantScope } from '../common/decorators/skip-tenant-scope.decorator';
 import { PrismaService } from '../database/prisma.service';
+import { BillingCheckoutService } from './billing-checkout.service';
 import { DunningService } from './dunning.service';
+import { StripeGateway } from './gateways/stripe.gateway';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
 } from './payment-provider/payment-provider.interface';
 
 @ApiTags('billing-webhooks')
+@Public()
 @SkipTenantScope()
 @Controller('billing/webhooks')
 export class BillingWebhookController {
@@ -30,6 +41,8 @@ export class BillingWebhookController {
     private readonly dunningService: DunningService,
     @Inject(PAYMENT_PROVIDER)
     private readonly paymentProvider: PaymentProvider,
+    @Optional() private readonly billingCheckout?: BillingCheckoutService,
+    @Optional() private readonly stripeGateway?: StripeGateway,
   ) {}
 
   @Post('stripe')
@@ -53,12 +66,18 @@ export class BillingWebhookController {
     // Extract raw body
     const rawBody = (req as any).rawBody || JSON.stringify(req.body);
 
-    // Verify signature & parse event
-    const event = this.paymentProvider.constructWebhookEvent(
-      rawBody,
-      signature,
-      webhookSecret,
-    );
+    // Verify signature & parse event (prefer PlatformSettings Stripe webhookSecret if configured)
+    const platformVerifiedEvent = this.stripeGateway
+      ? await this.stripeGateway.verifyWebhookSignature(rawBody, signature)
+      : null;
+
+    const event = platformVerifiedEvent
+      ? {
+          id: platformVerifiedEvent.id,
+          type: platformVerifiedEvent.type,
+          data: platformVerifiedEvent.data as any,
+        }
+      : this.paymentProvider.constructWebhookEvent(rawBody, signature, webhookSecret);
 
     this.logger.log(`Received Stripe webhook event: ${event.id} (${event.type})`);
 
@@ -111,6 +130,29 @@ export class BillingWebhookController {
     if (!object) return;
 
     switch (event.type) {
+      case 'checkout.session.completed': {
+        const metadata = object.metadata ?? {};
+        const checkoutSessionId =
+          metadata.checkoutSessionId || object.client_reference_id;
+        if (
+          checkoutSessionId &&
+          object.payment_status === 'paid' &&
+          this.billingCheckout
+        ) {
+          const txId =
+            typeof object.payment_intent === 'string'
+              ? object.payment_intent
+              : object.id;
+          await this.billingCheckout.handleStripeCheckoutWebhookCompleted(
+            checkoutSessionId,
+            txId,
+            object,
+          );
+        }
+        break;
+      }
+
+      case 'invoice.paid':
       case 'invoice.payment_succeeded':
       case 'payment_intent.succeeded': {
         const metadata = object.metadata ?? {};
@@ -181,5 +223,65 @@ export class BillingWebhookController {
       default:
         this.logger.debug(`Unhandled event type: ${event.type}`);
     }
+  }
+
+  @Post(':gateway/ipn')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Server-to-server IPN webhook receiver for regional payment gateways' })
+  async handleGatewayIpn(
+    @Param('gateway') gateway: PaymentGatewayId,
+    @Req() req: Request,
+    @Query('sessionId') sessionId?: string,
+    @Body() body?: Record<string, unknown>,
+  ) {
+    if (!this.billingCheckout) {
+      throw new BadRequestException('Billing checkout service is unavailable');
+    }
+    const result = await this.billingCheckout.handleGatewayCallback(
+      gateway,
+      sessionId,
+      body ?? {},
+      req.headers as Record<string, string | string[] | undefined>,
+    );
+    return { received: true, ...result };
+  }
+
+  @Post(':gateway/callback')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Browser POST callback from hosted payment gateway' })
+  async handleGatewayPostCallback(
+    @Param('gateway') gateway: PaymentGatewayId,
+    @Query('sessionId') sessionId: string | undefined,
+    @Body() body: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    if (!this.billingCheckout) {
+      throw new BadRequestException('Billing checkout service is unavailable');
+    }
+    const result = await this.billingCheckout.handleGatewayCallback(
+      gateway,
+      sessionId,
+      body ?? {},
+    );
+    return res.redirect(302, result.redirectUrl);
+  }
+
+  @Get(':gateway/callback')
+  @ApiOperation({ summary: 'Browser GET callback from hosted payment gateway' })
+  async handleGatewayGetCallback(
+    @Param('gateway') gateway: PaymentGatewayId,
+    @Query() query: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    if (!this.billingCheckout) {
+      throw new BadRequestException('Billing checkout service is unavailable');
+    }
+    const sessionId = typeof query.sessionId === 'string' ? query.sessionId : undefined;
+    const result = await this.billingCheckout.handleGatewayCallback(
+      gateway,
+      sessionId,
+      query ?? {},
+    );
+    return res.redirect(302, result.redirectUrl);
   }
 }

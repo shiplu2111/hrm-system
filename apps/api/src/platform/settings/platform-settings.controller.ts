@@ -3,6 +3,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Param,
   Patch,
   Post,
   Req,
@@ -19,12 +20,15 @@ import type {
   PlatformAllSettingsView,
   PlatformBillingSettings,
   PlatformEmailSettings,
+  PlatformPaymentGatewayView,
+  PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
   PlatformStorageSettings,
   TestBillingResult,
   TestEmailResult,
+  TestPaymentGatewayResult,
   TestPushResult,
   TestSmsResult,
   TestStorageResult,
@@ -38,6 +42,7 @@ import { PlatformSettingsService } from './platform-settings.service';
 import {
   SendTestEmailDto,
   SendTestSmsDto,
+  UpdatePaymentGatewayDto,
   UpdatePlatformBillingSettingsDto,
   UpdatePlatformEmailSettingsDto,
   UpdatePlatformPushSettingsDto,
@@ -312,6 +317,50 @@ export class PlatformSettingsController {
       this.extractMeta(req),
     );
     return { data };
+  }
+
+  // ==========================================================================
+  // 7. Multi-Gateway Payment Settings
+  // ==========================================================================
+
+  @Get('payment-gateways')
+  @RequirePlatformPermission('setting', 'view')
+  @ApiOperation({ summary: 'List all platform payment gateways (secrets masked)' })
+  async getPaymentGateways(
+    @Req() req: Request,
+  ): Promise<ApiEnvelope<PlatformPaymentGatewaysOverview>> {
+    this.assertPlatformAdminOrOwner(req);
+    return { data: await this.settingsService.getPaymentGateways() };
+  }
+
+  @Patch('payment-gateways/:gateway')
+  @RequirePlatformPermission('setting', 'manage')
+  @ApiOperation({ summary: 'Update a platform payment gateway (SSLCommerz, PayStation, EPS, UddoktaPay, Stripe)' })
+  async updatePaymentGateway(
+    @Req() req: Request,
+    @Param('gateway') gateway: string,
+    @Body() dto: UpdatePaymentGatewayDto,
+  ): Promise<ApiEnvelope<PlatformPaymentGatewayView>> {
+    const user = this.assertPlatformAdminOrOwner(req);
+    return {
+      data: await this.settingsService.updatePaymentGateway(
+        gateway,
+        dto,
+        user.id,
+        this.extractMeta(req),
+      ),
+    };
+  }
+
+  @Post('payment-gateways/:gateway/test')
+  @RequirePlatformPermission('setting', 'manage')
+  @ApiOperation({ summary: 'Test a configured payment gateway connection' })
+  async testPaymentGateway(
+    @Req() req: Request,
+    @Param('gateway') gateway: string,
+  ): Promise<ApiEnvelope<TestPaymentGatewayResult>> {
+    this.assertPlatformAdminOrOwner(req);
+    return { data: await this.settingsService.testPaymentGateway(gateway) };
   }
 }
 

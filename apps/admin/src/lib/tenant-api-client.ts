@@ -99,6 +99,20 @@ async function tenantApiEnvelope<T>(
       notifySessionExpired('admin');
     }
 
+    if (
+      response.status === 403 &&
+      errorBody.error?.code === 'SUBSCRIPTION_PAYMENT_REQUIRED' &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('hrm:subscription-payment-required', {
+          detail: {
+            message: errorBody.error?.message,
+          },
+        }),
+      );
+    }
+
     throw new ApiError(
       errorBody.error?.message ?? `Request failed (${response.status})`,
       response.status,

@@ -4,10 +4,14 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { EmploymentStatus, Prisma } from '@prisma/client';
+import { FieldEncryptionService } from '../crypto/field-encryption.service';
 import { PrismaService } from '../database/prisma.service';
+import { StripeGateway } from './gateways/stripe.gateway';
 import {
+  type ChargeResult,
   PAYMENT_PROVIDER,
   type PaymentProvider,
 } from './payment-provider/payment-provider.interface';
@@ -33,6 +37,8 @@ export class BillingInvoicingService {
     private readonly prisma: PrismaService,
     @Inject(PAYMENT_PROVIDER)
     private readonly paymentProvider: PaymentProvider,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
+    @Optional() private readonly stripeGateway?: StripeGateway,
   ) {}
 
   /**
@@ -259,15 +265,47 @@ export class BillingInvoicingService {
 
     const idempotencyKey = `${idempotencyPrefix ?? 'inv'}_${invoice.id}_${invoice.subscription?.dunningStep ?? 0}`;
 
-    const chargeResult = await this.paymentProvider.charge({
-      tenantId: invoice.tenantId,
-      customerId: invoice.subscription?.customerId,
-      paymentMethodId: invoice.subscription?.paymentMethodId,
-      amount: totalAmount,
-      currency: invoice.currency,
-      description: `Payment for invoice ${invoice.invoiceNumber} (${invoice.tenant.name})`,
-      idempotencyKey,
-    });
+    let chargeResult: ChargeResult;
+
+    const sub = invoice.subscription as any;
+    if (
+      sub?.autoPayEnabled &&
+      sub?.paymentMethodTokenEncrypted &&
+      this.fieldEncryption &&
+      (sub?.autoPayGateway ?? 'stripe') === 'stripe' &&
+      this.stripeGateway
+    ) {
+      const decryptedToken = this.fieldEncryption.decrypt(
+        sub.paymentMethodTokenEncrypted,
+      );
+      const tokenRes = await this.stripeGateway.chargeSavedToken({
+        tenantId: invoice.tenantId,
+        invoiceId: invoice.id,
+        amount: totalAmount,
+        currency: invoice.currency,
+        paymentToken: decryptedToken,
+        customerId: sub.customerId ?? undefined,
+        description: `Payment for invoice ${invoice.invoiceNumber} (${invoice.tenant.name})`,
+      });
+      chargeResult = {
+        success: tokenRes.success,
+        status: tokenRes.success ? 'succeeded' : 'failed',
+        amount: totalAmount,
+        currency: invoice.currency,
+        providerPaymentId: tokenRes.gatewayTransactionId,
+        errorMessage: tokenRes.reason,
+      };
+    } else {
+      chargeResult = await this.paymentProvider.charge({
+        tenantId: invoice.tenantId,
+        customerId: invoice.subscription?.customerId,
+        paymentMethodId: invoice.subscription?.paymentMethodId,
+        amount: totalAmount,
+        currency: invoice.currency,
+        description: `Payment for invoice ${invoice.invoiceNumber} (${invoice.tenant.name})`,
+        idempotencyKey,
+      });
+    }
 
     // Create payment record
     const payment = await this.prisma.unscoped.payment.create({

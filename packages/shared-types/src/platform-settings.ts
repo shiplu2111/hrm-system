@@ -204,6 +204,120 @@ export interface UpdatePlatformRegionalDefaultsInput {
 }
 
 // ============================================================================
+// 7. Multi-Gateway Payment Settings (Bangladesh + International)
+// ============================================================================
+
+export type PaymentGatewayId =
+  | 'sslcommerz'
+  | 'paystation'
+  | 'eps'
+  | 'uddoktapay'
+  | 'stripe';
+
+export type PaymentGatewayMode = 'sandbox' | 'production';
+export type PaymentGatewayRegion = 'bangladesh' | 'international';
+
+export interface PlatformPaymentGatewayBaseView {
+  id: PaymentGatewayId;
+  name: string;
+  region: PaymentGatewayRegion;
+  supportedCurrencies: string[];
+  isActive: boolean;
+  mode: PaymentGatewayMode;
+  configured: boolean;
+  updatedAt?: string | null;
+}
+
+export interface SslCommerzGatewayView extends PlatformPaymentGatewayBaseView {
+  id: 'sslcommerz';
+  storeId: string;
+  storePasswordMasked: string | null;
+  storePasswordConfigured: boolean;
+}
+
+export interface PayStationGatewayView extends PlatformPaymentGatewayBaseView {
+  id: 'paystation';
+  merchantId: string;
+  passwordMasked: string | null;
+  passwordConfigured: boolean;
+}
+
+export interface EpsGatewayView extends PlatformPaymentGatewayBaseView {
+  id: 'eps';
+  merchantId: string;
+  storeId: string;
+  username: string;
+  hashKeyMasked: string | null;
+  hashKeyConfigured: boolean;
+  passwordMasked: string | null;
+  passwordConfigured: boolean;
+}
+
+export interface UddoktaPayGatewayView extends PlatformPaymentGatewayBaseView {
+  id: 'uddoktapay';
+  baseUrl: string;
+  apiKeyMasked: string | null;
+  apiKeyConfigured: boolean;
+}
+
+export interface StripeGatewayView extends PlatformPaymentGatewayBaseView {
+  id: 'stripe';
+  publishableKey: string;
+  secretKeyMasked: string | null;
+  secretKeyConfigured: boolean;
+  webhookSecretMasked: string | null;
+  webhookSecretConfigured: boolean;
+}
+
+export type PlatformPaymentGatewayView =
+  | SslCommerzGatewayView
+  | PayStationGatewayView
+  | EpsGatewayView
+  | UddoktaPayGatewayView
+  | StripeGatewayView;
+
+export interface PlatformPaymentGatewaysOverview {
+  gateways: PlatformPaymentGatewayView[];
+}
+
+export interface UpdatePaymentGatewayInput {
+  isActive: boolean;
+  mode: PaymentGatewayMode;
+  // SSLCommerz / EPS
+  storeId?: string;
+  storePassword?: string;
+  // PayStation / EPS
+  merchantId?: string;
+  password?: string;
+  // EPS
+  username?: string;
+  hashKey?: string;
+  // UddoktaPay
+  baseUrl?: string;
+  apiKey?: string;
+  // Stripe
+  publishableKey?: string;
+  secretKey?: string;
+  webhookSecret?: string;
+}
+
+export interface TestPaymentGatewayResult {
+  success: boolean;
+  gateway: PaymentGatewayId;
+  mode: PaymentGatewayMode;
+  message: string;
+  timestamp: string;
+}
+
+export interface AvailableBillingGatewayItem {
+  id: PaymentGatewayId;
+  name: string;
+  region: PaymentGatewayRegion;
+  mode: PaymentGatewayMode;
+  supportedCurrencies: string[];
+}
+
+// ============================================================================
 // Aggregate Settings View
 // ============================================================================
 

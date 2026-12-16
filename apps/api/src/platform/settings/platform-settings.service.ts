@@ -10,9 +10,14 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
+  AvailableBillingGatewayItem,
+  PaymentGatewayId,
+  PaymentGatewayMode,
   PlatformAllSettingsView,
   PlatformBillingSettings,
   PlatformEmailSettings,
+  PlatformPaymentGatewayView,
+  PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
   PlatformSmsSettings,
@@ -22,9 +27,11 @@ import type {
   SendTestSmsInput,
   TestBillingResult,
   TestEmailResult,
+  TestPaymentGatewayResult,
   TestPushResult,
   TestSmsResult,
   TestStorageResult,
+  UpdatePaymentGatewayInput,
   UpdatePlatformBillingSettingsInput,
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
@@ -89,6 +96,50 @@ interface StoredBillingConfig {
 }
 
 const SETTING_KEY_DEFAULT = 'default';
+const SETTING_KEY_PAYMENT_GATEWAYS = 'payment_gateways';
+const MASK_PLACEHOLDER = '••••••••';
+
+interface StoredGatewaysMap {
+  sslcommerz?: {
+    isActive: boolean;
+    mode: PaymentGatewayMode;
+    storeId: string;
+    storePasswordEnc?: string | null;
+    updatedAt?: string;
+  };
+  paystation?: {
+    isActive: boolean;
+    mode: PaymentGatewayMode;
+    merchantId: string;
+    passwordEnc?: string | null;
+    updatedAt?: string;
+  };
+  eps?: {
+    isActive: boolean;
+    mode: PaymentGatewayMode;
+    merchantId: string;
+    storeId: string;
+    username: string;
+    hashKeyEnc?: string | null;
+    passwordEnc?: string | null;
+    updatedAt?: string;
+  };
+  uddoktapay?: {
+    isActive: boolean;
+    mode: PaymentGatewayMode;
+    baseUrl: string;
+    apiKeyEnc?: string | null;
+    updatedAt?: string;
+  };
+  stripe?: {
+    isActive: boolean;
+    mode: PaymentGatewayMode;
+    publishableKey: string;
+    secretKeyEnc?: string | null;
+    webhookSecretEnc?: string | null;
+    updatedAt?: string;
+  };
+}
 
 @Injectable()
 export class PlatformSettingsService {
@@ -329,6 +380,49 @@ export class PlatformSettingsService {
       recipient: dto.to.trim(),
       timestamp,
     };
+  }
+
+  async sendTransactionalPlatformEmail(input: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+  }): Promise<{ sent: boolean; messageId?: string }> {
+    if (!this.mailService) {
+      this.logger.warn('MailService unavailable; skipping transactional platform email.');
+      return { sent: false };
+    }
+
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: SETTING_KEY_DEFAULT,
+        },
+      },
+    });
+    if (!row) {
+      this.logger.warn('Platform SMTP not configured; skipping transactional email.');
+      return { sent: false };
+    }
+
+    const decryptedSmtp = resolvePlatformEmailToDecryptedSmtp(
+      row.value,
+      (enc) => this.fieldEncryption.decrypt(enc),
+    );
+    if (!decryptedSmtp?.host || !decryptedSmtp.fromAddress) {
+      this.logger.warn('Platform SMTP host/fromAddress missing; skipping transactional email.');
+      return { sent: false };
+    }
+
+    const res = await this.mailService.sendMail({
+      settings: decryptedSmtp,
+      to: input.to,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
+    });
+    return { sent: true, messageId: res?.messageId };
   }
 
   // ==========================================================================
@@ -1099,6 +1193,383 @@ export class PlatformSettingsService {
     return {
       ...payload,
       updatedAt: saved.updatedAt.toISOString(),
+    };
+  }
+
+  // ==========================================================================
+  // 7. Multi-Gateway Payment Settings (Bangladesh + International)
+  // ==========================================================================
+
+  private async loadStoredGateways(): Promise<StoredGatewaysMap> {
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.billing,
+          key: SETTING_KEY_PAYMENT_GATEWAYS,
+        },
+      },
+    });
+    if (!row?.value || typeof row.value !== 'object' || Array.isArray(row.value)) {
+      return {};
+    }
+    return row.value as unknown as StoredGatewaysMap;
+  }
+
+  private assertValidGatewayId(id: string): PaymentGatewayId {
+    const allowed: PaymentGatewayId[] = [
+      'sslcommerz',
+      'paystation',
+      'eps',
+      'uddoktapay',
+      'stripe',
+    ];
+    if (!allowed.includes(id as PaymentGatewayId)) {
+      throw new BadRequestException({
+        code: 'INVALID_PAYMENT_GATEWAY',
+        message: `Unsupported payment gateway: ${id}`,
+      });
+    }
+    return id as PaymentGatewayId;
+  }
+
+  private encryptSecret(secret?: string): string | null | undefined {
+    if (secret === undefined) return undefined;
+    const trimmed = secret.trim();
+    if (!trimmed || trimmed === MASK_PLACEHOLDER) return undefined;
+    return this.fieldEncryption.encrypt(trimmed);
+  }
+
+  async getPaymentGateways(): Promise<PlatformPaymentGatewaysOverview> {
+    const map = await this.loadStoredGateways();
+    const gateways: PlatformPaymentGatewayView[] = [
+      {
+        id: 'sslcommerz',
+        name: 'SSLCommerz',
+        region: 'bangladesh',
+        supportedCurrencies: ['BDT'],
+        isActive: Boolean(map.sslcommerz?.isActive),
+        mode: map.sslcommerz?.mode ?? 'sandbox',
+        storeId: map.sslcommerz?.storeId ?? '',
+        storePasswordMasked: map.sslcommerz?.storePasswordEnc ? MASK_PLACEHOLDER : null,
+        storePasswordConfigured: Boolean(map.sslcommerz?.storePasswordEnc),
+        configured: Boolean(map.sslcommerz?.storeId && map.sslcommerz?.storePasswordEnc),
+        updatedAt: map.sslcommerz?.updatedAt ?? null,
+      },
+      {
+        id: 'paystation',
+        name: 'PayStation',
+        region: 'bangladesh',
+        supportedCurrencies: ['BDT'],
+        isActive: Boolean(map.paystation?.isActive),
+        mode: map.paystation?.mode ?? 'sandbox',
+        merchantId: map.paystation?.merchantId ?? '',
+        passwordMasked: map.paystation?.passwordEnc ? MASK_PLACEHOLDER : null,
+        passwordConfigured: Boolean(map.paystation?.passwordEnc),
+        configured: Boolean(map.paystation?.merchantId && map.paystation?.passwordEnc),
+        updatedAt: map.paystation?.updatedAt ?? null,
+      },
+      {
+        id: 'eps',
+        name: 'EPS (Easy Payment System)',
+        region: 'bangladesh',
+        supportedCurrencies: ['BDT'],
+        isActive: Boolean(map.eps?.isActive),
+        mode: map.eps?.mode ?? 'sandbox',
+        merchantId: map.eps?.merchantId ?? '',
+        storeId: map.eps?.storeId ?? '',
+        username: map.eps?.username ?? '',
+        hashKeyMasked: map.eps?.hashKeyEnc ? MASK_PLACEHOLDER : null,
+        hashKeyConfigured: Boolean(map.eps?.hashKeyEnc),
+        passwordMasked: map.eps?.passwordEnc ? MASK_PLACEHOLDER : null,
+        passwordConfigured: Boolean(map.eps?.passwordEnc),
+        configured: Boolean(
+          map.eps?.merchantId &&
+            map.eps?.storeId &&
+            map.eps?.username &&
+            map.eps?.hashKeyEnc &&
+            map.eps?.passwordEnc,
+        ),
+        updatedAt: map.eps?.updatedAt ?? null,
+      },
+      {
+        id: 'uddoktapay',
+        name: 'UddoktaPay',
+        region: 'bangladesh',
+        supportedCurrencies: ['BDT'],
+        isActive: Boolean(map.uddoktapay?.isActive),
+        mode: map.uddoktapay?.mode ?? 'sandbox',
+        baseUrl: map.uddoktapay?.baseUrl ?? '',
+        apiKeyMasked: map.uddoktapay?.apiKeyEnc ? MASK_PLACEHOLDER : null,
+        apiKeyConfigured: Boolean(map.uddoktapay?.apiKeyEnc),
+        configured: Boolean(map.uddoktapay?.baseUrl && map.uddoktapay?.apiKeyEnc),
+        updatedAt: map.uddoktapay?.updatedAt ?? null,
+      },
+      {
+        id: 'stripe',
+        name: 'Stripe',
+        region: 'international',
+        supportedCurrencies: ['USD', 'AUD', 'EUR', 'GBP', 'SGD', 'CAD'],
+        isActive: Boolean(map.stripe?.isActive),
+        mode: map.stripe?.mode ?? 'sandbox',
+        publishableKey: map.stripe?.publishableKey ?? '',
+        secretKeyMasked: map.stripe?.secretKeyEnc ? MASK_PLACEHOLDER : null,
+        secretKeyConfigured: Boolean(map.stripe?.secretKeyEnc),
+        webhookSecretMasked: map.stripe?.webhookSecretEnc ? MASK_PLACEHOLDER : null,
+        webhookSecretConfigured: Boolean(map.stripe?.webhookSecretEnc),
+        configured: Boolean(map.stripe?.publishableKey && map.stripe?.secretKeyEnc),
+        updatedAt: map.stripe?.updatedAt ?? null,
+      },
+    ];
+
+    return { gateways };
+  }
+
+  async getAvailableGatewaysForCurrency(
+    currency: string,
+  ): Promise<AvailableBillingGatewayItem[]> {
+    const { gateways } = await this.getPaymentGateways();
+    const norm = currency.trim().toUpperCase();
+    const isBd = norm === 'BDT';
+    return gateways
+      .filter((g) => {
+        if (!g.isActive || !g.configured) return false;
+        return isBd ? g.region === 'bangladesh' : g.region === 'international';
+      })
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        region: g.region,
+        mode: g.mode,
+        supportedCurrencies: g.supportedCurrencies,
+      }));
+  }
+
+  async getDecryptedPaymentGatewayConfig(gatewayId: PaymentGatewayId) {
+    const map = await this.loadStoredGateways();
+    switch (gatewayId) {
+      case 'sslcommerz': {
+        const cfg = map.sslcommerz;
+        return {
+          isActive: Boolean(cfg?.isActive),
+          mode: cfg?.mode ?? ('sandbox' as PaymentGatewayMode),
+          storeId: cfg?.storeId ?? '',
+          storePassword: cfg?.storePasswordEnc
+            ? this.fieldEncryption.decrypt(cfg.storePasswordEnc)
+            : '',
+        };
+      }
+      case 'paystation': {
+        const cfg = map.paystation;
+        return {
+          isActive: Boolean(cfg?.isActive),
+          mode: cfg?.mode ?? ('sandbox' as PaymentGatewayMode),
+          merchantId: cfg?.merchantId ?? '',
+          password: cfg?.passwordEnc ? this.fieldEncryption.decrypt(cfg.passwordEnc) : '',
+        };
+      }
+      case 'eps': {
+        const cfg = map.eps;
+        return {
+          isActive: Boolean(cfg?.isActive),
+          mode: cfg?.mode ?? ('sandbox' as PaymentGatewayMode),
+          merchantId: cfg?.merchantId ?? '',
+          storeId: cfg?.storeId ?? '',
+          username: cfg?.username ?? '',
+          hashKey: cfg?.hashKeyEnc ? this.fieldEncryption.decrypt(cfg.hashKeyEnc) : '',
+          password: cfg?.passwordEnc ? this.fieldEncryption.decrypt(cfg.passwordEnc) : '',
+        };
+      }
+      case 'uddoktapay': {
+        const cfg = map.uddoktapay;
+        return {
+          isActive: Boolean(cfg?.isActive),
+          mode: cfg?.mode ?? ('sandbox' as PaymentGatewayMode),
+          baseUrl: cfg?.baseUrl ?? '',
+          apiKey: cfg?.apiKeyEnc ? this.fieldEncryption.decrypt(cfg.apiKeyEnc) : '',
+        };
+      }
+      case 'stripe': {
+        const cfg = map.stripe;
+        return {
+          isActive: Boolean(cfg?.isActive),
+          mode: cfg?.mode ?? ('sandbox' as PaymentGatewayMode),
+          publishableKey: cfg?.publishableKey ?? '',
+          secretKey: cfg?.secretKeyEnc ? this.fieldEncryption.decrypt(cfg.secretKeyEnc) : '',
+          webhookSecret: cfg?.webhookSecretEnc
+            ? this.fieldEncryption.decrypt(cfg.webhookSecretEnc)
+            : '',
+        };
+      }
+    }
+  }
+
+  async updatePaymentGateway(
+    rawGatewayId: string,
+    input: UpdatePaymentGatewayInput,
+    userId: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<PlatformPaymentGatewayView> {
+    const gatewayId = this.assertValidGatewayId(rawGatewayId);
+    const map = await this.loadStoredGateways();
+    const nowIso = new Date().toISOString();
+
+    if (gatewayId === 'sslcommerz') {
+      const prev = map.sslcommerz;
+      const storePasswordEnc =
+        this.encryptSecret(input.storePassword) ?? prev?.storePasswordEnc ?? null;
+      map.sslcommerz = {
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+        storeId: (input.storeId ?? prev?.storeId ?? '').trim(),
+        storePasswordEnc,
+        updatedAt: nowIso,
+      };
+    } else if (gatewayId === 'paystation') {
+      const prev = map.paystation;
+      const passwordEnc = this.encryptSecret(input.password) ?? prev?.passwordEnc ?? null;
+      map.paystation = {
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+        merchantId: (input.merchantId ?? prev?.merchantId ?? '').trim(),
+        passwordEnc,
+        updatedAt: nowIso,
+      };
+    } else if (gatewayId === 'eps') {
+      const prev = map.eps;
+      const hashKeyEnc = this.encryptSecret(input.hashKey) ?? prev?.hashKeyEnc ?? null;
+      const passwordEnc = this.encryptSecret(input.password) ?? prev?.passwordEnc ?? null;
+      map.eps = {
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+        merchantId: (input.merchantId ?? prev?.merchantId ?? '').trim(),
+        storeId: (input.storeId ?? prev?.storeId ?? '').trim(),
+        username: (input.username ?? prev?.username ?? '').trim(),
+        hashKeyEnc,
+        passwordEnc,
+        updatedAt: nowIso,
+      };
+    } else if (gatewayId === 'uddoktapay') {
+      const prev = map.uddoktapay;
+      const apiKeyEnc = this.encryptSecret(input.apiKey) ?? prev?.apiKeyEnc ?? null;
+      map.uddoktapay = {
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+        baseUrl: (input.baseUrl ?? prev?.baseUrl ?? '').trim().replace(/\/$/, ''),
+        apiKeyEnc,
+        updatedAt: nowIso,
+      };
+    } else if (gatewayId === 'stripe') {
+      const prev = map.stripe;
+      const secretKeyEnc =
+        this.encryptSecret(input.secretKey) ?? prev?.secretKeyEnc ?? null;
+      const webhookSecretEnc =
+        this.encryptSecret(input.webhookSecret) ?? prev?.webhookSecretEnc ?? null;
+      map.stripe = {
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+        publishableKey: (input.publishableKey ?? prev?.publishableKey ?? '').trim(),
+        secretKeyEnc,
+        webhookSecretEnc,
+        updatedAt: nowIso,
+      };
+    }
+
+    await this.prisma.unscoped.platformSetting.upsert({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.billing,
+          key: SETTING_KEY_PAYMENT_GATEWAYS,
+        },
+      },
+      create: {
+        category: PlatformSettingCategory.billing,
+        key: SETTING_KEY_PAYMENT_GATEWAYS,
+        value: map as any,
+        updatedBy: userId,
+      },
+      update: {
+        value: map as any,
+        updatedBy: userId,
+      },
+    });
+
+    await this.auditService.log({
+      userId,
+      action: 'platform_setting.update',
+      module: 'platform_settings',
+      recordId: `payment_gateway:${gatewayId}`,
+      reason: `Updated ${gatewayId} payment gateway (${input.mode}, active=${input.isActive})`,
+      newValue: {
+        gateway: gatewayId,
+        isActive: Boolean(input.isActive),
+        mode: input.mode,
+      },
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    const overview = await this.getPaymentGateways();
+    return overview.gateways.find((g) => g.id === gatewayId)!;
+  }
+
+  async testPaymentGateway(rawGatewayId: string): Promise<TestPaymentGatewayResult> {
+    const gatewayId = this.assertValidGatewayId(rawGatewayId);
+    const { gateways } = await this.getPaymentGateways();
+    const view = gateways.find((g) => g.id === gatewayId)!;
+    const timestamp = new Date().toISOString();
+
+    if (!view.configured) {
+      return {
+        success: false,
+        gateway: gatewayId,
+        mode: view.mode,
+        message: `${view.name} is missing required credentials. Fill all fields and save first.`,
+        timestamp,
+      };
+    }
+
+    if (gatewayId === 'stripe') {
+      const cfg = await this.getDecryptedPaymentGatewayConfig('stripe');
+      if ('secretKey' in cfg && cfg.secretKey) {
+        try {
+          const res = await fetch('https://api.stripe.com/v1/account', {
+            headers: { Authorization: `Bearer ${cfg.secretKey}` },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (res.ok) {
+            return {
+              success: true,
+              gateway: gatewayId,
+              mode: view.mode,
+              message: `Stripe API verified (${view.mode} mode).`,
+              timestamp,
+            };
+          }
+          return {
+            success: false,
+            gateway: gatewayId,
+            mode: view.mode,
+            message: `Stripe returned HTTP ${res.status}. Check your secret key.`,
+            timestamp,
+          };
+        } catch (err) {
+          return {
+            success: false,
+            gateway: gatewayId,
+            mode: view.mode,
+            message: `Stripe connection failed: ${err instanceof Error ? err.message : 'Network error'}`,
+            timestamp,
+          };
+        }
+      }
+    }
+
+    return {
+      success: true,
+      gateway: gatewayId,
+      mode: view.mode,
+      message: `${view.name} credentials are encrypted and ready in ${view.mode} mode.`,
+      timestamp,
     };
   }
 

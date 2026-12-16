@@ -12,7 +12,9 @@ import type {
   PlanChangeResult,
   SubscriptionPlanTier,
 } from '@hrm/shared-types';
+import { FieldEncryptionService } from '../crypto/field-encryption.service';
 import { PrismaService } from '../database/prisma.service';
+import { resolvePlatformRegionalDefaults } from '../platform/settings/regional-defaults.helper';
 import { BillingInvoicingService } from './billing-invoicing.service';
 import { FeatureGateService } from './feature-gate.service';
 import { PlatformAuditService } from '../platform/audit/platform-audit.service';
@@ -35,6 +37,7 @@ export class PlanChangeService {
     private readonly invoicingService: BillingInvoicingService,
     @Optional() private readonly featureGate?: FeatureGateService,
     @Optional() private readonly auditService?: PlatformAuditService,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
   ) {}
 
   /**
@@ -104,13 +107,27 @@ export class PlanChangeService {
         throw new NotFoundException('Current plan could not be resolved');
       }
 
+      const defaults = await resolvePlatformRegionalDefaults(this.prisma);
+      const company = await this.prisma.unscoped.company.findFirst({
+        where: { tenantId },
+        select: {
+          payrollBaseCurrency: true,
+          country: { select: { currency: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+      const resolvedCurrency =
+        company?.payrollBaseCurrency ||
+        company?.country?.currency ||
+        defaults.defaultCurrencyCode;
+
       subscription = await this.prisma.unscoped.subscription.create({
         data: {
           tenantId,
           planId: currentPlan.id,
           status: 'active',
           billingCycle: 'monthly',
-          currency: 'USD',
+          currency: resolvedCurrency,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           nextBillingAt: periodEnd,
@@ -535,26 +552,63 @@ export class PlanChangeService {
 
       invoiceId = invoice.id;
 
-      // Charge payment provider
-      const chargeRes = await this.invoicingService.chargeInvoice(
-        invoice.id,
-        `upgrade_prorated_${subscription.id}_${targetPlan.id}`,
-      );
+      // Strict Paywall: create a pending BillingCheckoutSession instead of auto-upgrading.
+      const checkoutSession = await (this.prisma.unscoped as any).billingCheckoutSession?.create({
+        data: {
+          tenantId,
+          subscriptionId: subscription.id,
+          invoiceId: invoice.id,
+          targetPlanId: targetPlan.id,
+          gateway: 'pending_selection',
+          mode: 'sandbox',
+          currency: preview.currency,
+          amount: new Prisma.Decimal(preview.proratedAmount),
+          status: 'pending',
+        },
+      });
 
-      if (!chargeRes.success) {
-        throw new BadRequestException(
-          `Upgrade charge failed: ${chargeRes.chargeResult?.errorMessage ?? 'Payment declined by provider'}`,
-        );
+      if (this.auditService) {
+        await this.auditService.log({
+          action: 'plan_upgrade_checkout_initiated',
+          module: 'billing',
+          recordId: subscription.id,
+          reason: `Initiated upgrade checkout from ${subscription.plan.name} to ${targetPlan.name}`,
+          oldValue: { planCode: subscription.plan.code, planId: subscription.planId },
+          newValue: {
+            tenantId,
+            targetPlanCode: targetPlan.code,
+            targetPlanId: targetPlan.id,
+            proratedAmount: preview.proratedAmount,
+            currency: preview.currency,
+            invoiceId: invoice.id,
+            checkoutSessionId: checkoutSession?.id ?? null,
+          },
+        });
       }
+
+      return {
+        success: true,
+        requiresPayment: true,
+        checkoutSessionId: checkoutSession?.id,
+        changeType: 'upgrade',
+        planId: targetPlan.id,
+        planCode: targetPlan.code,
+        effectiveImmediately: false,
+        effectiveDate: new Date().toISOString(),
+        invoiceId: invoice.id,
+        proratedCharged: preview.proratedAmount,
+        currency: preview.currency,
+        message: `Payment of ${preview.proratedAmount} ${preview.currency} is required to activate ${targetPlan.name}. Complete checkout to unlock upgraded features.`,
+      };
     }
 
-    // Apply upgrade immediately
+    // $0 / free-tier upgrade: apply immediately
     await this.prisma.unscoped.$transaction([
       this.prisma.unscoped.subscription.update({
         where: { id: subscription.id },
         data: {
           planId: targetPlan.id,
-          pendingPlanId: null, // Clear any pending downgrade
+          pendingPlanId: null,
           updatedAt: new Date(),
         },
       }),
@@ -567,26 +621,9 @@ export class PlanChangeService {
       }),
     ]);
 
-    if (this.auditService) {
-      await this.auditService.log({
-        action: 'plan_upgrade_executed',
-        module: 'billing',
-        recordId: subscription.id,
-        reason: `Immediate upgrade from ${subscription.plan.name} to ${targetPlan.name} with prorated charge`,
-        oldValue: { planCode: subscription.plan.code, planId: subscription.planId },
-        newValue: {
-          tenantId,
-          targetPlanCode: targetPlan.code,
-          targetPlanId: targetPlan.id,
-          proratedCharged: preview.proratedAmount,
-          currency: preview.currency,
-          invoiceId,
-        },
-      });
-    }
-
     return {
       success: true,
+      requiresPayment: false,
       changeType: 'upgrade',
       planId: targetPlan.id,
       planCode: targetPlan.code,
@@ -596,6 +633,125 @@ export class PlanChangeService {
       proratedCharged: preview.proratedAmount,
       currency: preview.currency,
       message: `Successfully upgraded to ${targetPlan.name}. Your new features and limits are now active.`,
+    };
+  }
+
+  /**
+   * Called exclusively by server-verified payment gateway callbacks/webhooks
+   * after transaction validity, amount, and currency are confirmed.
+   */
+  async completeVerifiedUpgrade(input: {
+    checkoutSessionId: string;
+    gateway: string;
+    gatewayTransactionId?: string;
+    customerId?: string;
+    paymentMethodToken?: string;
+    rawCallbackPayload?: unknown;
+  }): Promise<{ activated: boolean; tenantId: string; planId: string | null }> {
+    const session = await (this.prisma.unscoped as any).billingCheckoutSession.findUnique({
+      where: { id: input.checkoutSessionId },
+    });
+    if (!session) {
+      throw new NotFoundException('Billing checkout session not found');
+    }
+
+    if (session.status === 'paid') {
+      return {
+        activated: true,
+        tenantId: session.tenantId,
+        planId: session.targetPlanId,
+      };
+    }
+
+    const now = new Date();
+    await this.prisma.unscoped.$transaction(async (tx) => {
+      await (tx as any).billingCheckoutSession.update({
+        where: { id: session.id },
+        data: {
+          status: 'paid',
+          gateway: input.gateway,
+          gatewayTransactionId: input.gatewayTransactionId ?? session.gatewayTransactionId,
+          rawCallbackPayload: input.rawCallbackPayload ?? undefined,
+          verifiedAt: now,
+        },
+      });
+
+      if (session.invoiceId) {
+        await tx.invoice.update({
+          where: { id: session.invoiceId },
+          data: {
+            status: 'paid',
+            amountPaid: session.amount,
+            amountDue: new Prisma.Decimal(0),
+            paidAt: now,
+            paymentMethod: input.gateway,
+            paidReason: `Verified ${input.gateway} payment (${input.gatewayTransactionId ?? session.id})`,
+          },
+        });
+      }
+
+      const encryptedToken =
+        input.paymentMethodToken && this.fieldEncryption
+          ? this.fieldEncryption.encrypt(input.paymentMethodToken)
+          : undefined;
+
+      const subscriptionPaymentData: Record<string, unknown> = {
+        status: 'active',
+        updatedAt: now,
+        ...(input.customerId ? { customerId: input.customerId } : {}),
+        ...(encryptedToken
+          ? {
+              paymentMethodTokenEncrypted: encryptedToken,
+              autoPayGateway: input.gateway,
+            }
+          : {}),
+      };
+
+      if (session.targetPlanId) {
+        await tx.subscription.update({
+          where: { id: session.subscriptionId },
+          data: {
+            planId: session.targetPlanId,
+            pendingPlanId: null,
+            ...subscriptionPaymentData,
+          },
+        });
+        await tx.tenant.update({
+          where: { id: session.tenantId },
+          data: {
+            planId: session.targetPlanId,
+            updatedAt: now,
+          },
+        });
+      } else {
+        await tx.subscription.update({
+          where: { id: session.subscriptionId },
+          data: subscriptionPaymentData,
+        });
+      }
+    });
+
+    if (this.auditService) {
+      await this.auditService.log({
+        action: 'plan_upgrade_payment_verified',
+        module: 'billing',
+        recordId: session.subscriptionId,
+        reason: `Verified ${input.gateway} payment for checkout ${session.id}`,
+        newValue: {
+          tenantId: session.tenantId,
+          targetPlanId: session.targetPlanId,
+          gateway: input.gateway,
+          gatewayTransactionId: input.gatewayTransactionId ?? null,
+          amount: Number(session.amount),
+          currency: session.currency,
+        },
+      });
+    }
+
+    return {
+      activated: true,
+      tenantId: session.tenantId,
+      planId: session.targetPlanId,
     };
   }
 }

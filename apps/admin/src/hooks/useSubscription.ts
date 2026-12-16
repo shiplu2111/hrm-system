@@ -36,5 +36,28 @@ export function useSubscription() {
     void reload();
   }, [reload]);
 
-  return { view, loading, error, reload, canView };
+  useEffect(() => {
+    const onPaymentRequired = () => {
+      void reload();
+    };
+    window.addEventListener('hrm:subscription-payment-required', onPaymentRequired);
+    return () => {
+      window.removeEventListener('hrm:subscription-payment-required', onPaymentRequired);
+    };
+  }, [reload]);
+
+  const trialExpired = Boolean(
+    view?.status === 'trial' &&
+      view?.trialEndsAt &&
+      new Date(view.trialEndsAt).getTime() <= Date.now(),
+  );
+  const isPaywallLocked = Boolean(
+    view &&
+      (view.status === 'past_due' ||
+        view.status === 'suspended' ||
+        view.status === 'cancelled' ||
+        trialExpired),
+  );
+
+  return { view, loading, error, reload, canView, isPaywallLocked, trialExpired };
 }

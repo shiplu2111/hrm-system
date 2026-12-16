@@ -271,6 +271,32 @@ export class FeatureGateService {
    * Returns error code FEATURE_NOT_IN_PLAN with an upgrade hint per ERROR_HANDLING.md.
    */
   async assertFeature(tenantId: string, featureKey: string): Promise<void> {
+    if (featureKey !== 'core_hr') {
+      const sub = await (this.prisma.unscoped as any).subscription?.findFirst({
+        where: { tenantId, status: { not: 'cancelled' } },
+        select: { status: true, trialEndsAt: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (sub) {
+        const isExpiredTrial =
+          sub.status === 'trial' &&
+          sub.trialEndsAt &&
+          new Date(sub.trialEndsAt).getTime() < Date.now();
+        if (
+          isExpiredTrial ||
+          sub.status === 'past_due' ||
+          sub.status === 'suspended'
+        ) {
+          throw new ForbiddenException({
+            code: 'SUBSCRIPTION_PAYMENT_REQUIRED',
+            message:
+              'Your subscription payment is overdue or your trial has expired. Complete payment on /billing to unlock paid features.',
+            upgradeHint: 'Complete payment on /billing to reactivate paid modules.',
+          });
+        }
+      }
+    }
+
     const enabled = await this.hasFeature(tenantId, featureKey);
     if (!enabled) {
       const planCode = await this.getTenantPlanCode(tenantId);

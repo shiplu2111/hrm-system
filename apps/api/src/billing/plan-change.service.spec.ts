@@ -271,18 +271,18 @@ describe('PlanChangeService', () => {
       expect(mockAudit.log).toHaveBeenCalled();
     });
 
-    it('charges prorated amount and updates plan immediately on upgrade', async () => {
+    it('creates pending invoice and checkout session without auto-upgrading before payment', async () => {
+      (mockPrisma.unscoped as any).billingCheckoutSession = {
+        create: jest.fn().mockResolvedValue({ id: 'chk-123' }),
+      };
       const result = await service.executePlanChange('tenant-123', 'business');
       expect(result.success).toBe(true);
       expect(result.changeType).toBe('upgrade');
-      expect(result.effectiveImmediately).toBe(true);
+      expect(result.requiresPayment).toBe(true);
+      expect(result.effectiveImmediately).toBe(false);
+      expect(result.checkoutSessionId).toBe('chk-123');
       expect(mockPrisma.unscoped.invoice.create).toHaveBeenCalled();
-      expect(mockInvoicing.chargeInvoice).toHaveBeenCalled();
-      expect(mockPrisma.unscoped.tenant.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ planId: 'plan-business-id' }),
-        }),
-      );
+      expect(mockPrisma.unscoped.tenant.update).not.toHaveBeenCalled();
       expect(mockAudit.log).toHaveBeenCalled();
     });
   });

@@ -174,5 +174,57 @@ describe('BillingInvoicingService', () => {
         }),
       );
     });
+
+    it('decrypts saved payment token and charges off-session via StripeGateway when Auto-Pay is enabled', async () => {
+      const mockEncryption = {
+        decrypt: jest.fn().mockReturnValue('pm_decrypted_123'),
+      };
+      const mockStripeGateway = {
+        chargeSavedToken: jest.fn().mockResolvedValue({
+          success: true,
+          gatewayTransactionId: 'pi_auto_999',
+        }),
+      };
+
+      const autoPayService = new BillingInvoicingService(
+        mockPrisma,
+        mockPaymentProvider as any,
+        mockEncryption as any,
+        mockStripeGateway as any,
+      );
+
+      mockPrisma.unscoped.invoice.findUnique.mockResolvedValue({
+        id: 'inv-auto-1',
+        tenantId: 'tenant-1',
+        subscriptionId: 'sub-1',
+        invoiceNumber: 'INV-AUTO-1',
+        total: 49.0,
+        currency: 'USD',
+        subscription: {
+          customerId: 'cus_123',
+          autoPayEnabled: true,
+          autoPayGateway: 'stripe',
+          paymentMethodTokenEncrypted: 'enc:v1:abc',
+          dunningStep: 0,
+        },
+        tenant: { name: 'Acme Corp' },
+      });
+
+      const res = await autoPayService.chargeInvoice('inv-auto-1');
+
+      expect(res.success).toBe(true);
+      expect(mockEncryption.decrypt).toHaveBeenCalledWith('enc:v1:abc');
+      expect(mockStripeGateway.chargeSavedToken).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          invoiceId: 'inv-auto-1',
+          amount: 49.0,
+          currency: 'USD',
+          paymentToken: 'pm_decrypted_123',
+          customerId: 'cus_123',
+        }),
+      );
+      expect(mockPaymentProvider.charge).not.toHaveBeenCalled();
+    });
   });
 });

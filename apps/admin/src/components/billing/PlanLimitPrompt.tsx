@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowUpCircle, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpCircle, Lock, X } from 'lucide-react';
 import type { TenantSubscriptionView } from '@hrm/shared-types';
 import { Button } from '@/components/ui/Button';
 import { billingCopy as copy, planName } from '@/lib/billing-copy';
@@ -12,11 +12,52 @@ interface Props {
   onViewPlan?: () => void;
 }
 
-/** Upgrade prompt for an employee limit that is close or reached (BILLING_SUBSCRIPTION.md §3). */
+/** Upgrade & paywall lock prompt (BILLING_SUBSCRIPTION.md §3). */
 export function PlanLimitPrompt({ view, onViewPlan }: Props) {
   const [dismissed, setDismissed] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const metric = employeeUsage(view);
+
+  const trialExpired = Boolean(
+    view.status === 'trial' &&
+      view.trialEndsAt &&
+      new Date(view.trialEndsAt).getTime() <= Date.now(),
+  );
+  const paywallLocked =
+    view.status === 'past_due' ||
+    view.status === 'suspended' ||
+    view.status === 'cancelled' ||
+    trialExpired;
+
+  if (paywallLocked) {
+    const lockTitle = trialExpired
+      ? 'Free Trial Expired — Paid Features Locked'
+      : view.status === 'past_due'
+        ? 'Subscription Past Due — Paid Features Locked'
+        : view.status === 'suspended'
+          ? 'Workspace Suspended — Payment Required'
+          : 'Subscription Cancelled — Paid Features Locked';
+    const lockMessage =
+      'Core HR remains accessible, but paid modules (Payroll, Attendance, Leave, Reports) require an active paid subscription. Complete payment on Billing to unlock all features.';
+
+    return (
+      <div
+        role="alert"
+        className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-error-300 bg-error-50 px-4 py-3 dark:border-error-800 dark:bg-error-950/30"
+      >
+        <Lock className="h-5 w-5 shrink-0 text-error-600" aria-hidden />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-error-700 dark:text-error-300">{lockTitle}</p>
+          <p className="text-sm text-secondary mt-0.5">{lockMessage}</p>
+        </div>
+        {onViewPlan ? (
+          <Button variant="primary" size="sm" onClick={onViewPlan} className="shrink-0">
+            Complete Payment
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
 
   if (!metric || metric.limit === null || !needsUpgradePrompt(metric.level)) return null;
   const atLimit = isAtLimit(metric.level);

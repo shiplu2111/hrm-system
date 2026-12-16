@@ -24,39 +24,12 @@ import { usePlatformTenant } from '@/context/PlatformTenantContext';
 import { PermissionGate } from '@/components/rbac';
 import { usePermission } from '@/hooks/usePermission';
 import { listPlatformPlans } from '@/lib/plans-api';
+import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 import { PlanEditorModal } from '@/components/plans/PlanEditorModal';
 import { FeatureMatrixGrid } from '@/components/plans/FeatureMatrixGrid';
 import { SubscriptionsList } from '@/components/subscriptions/SubscriptionsList';
 import { InvoicesList } from '@/components/invoices/InvoicesList';
 import { PaymentsList } from '@/components/payments/PaymentsList';
-
-type InvoiceStatus = 'Paid' | 'Pending' | 'Overdue' | 'Failed';
-
-interface Invoice {
-  tenant: string;
-  invoice: string;
-  amount: number;
-  status: InvoiceStatus;
-  date: string;
-}
-
-const mockInvoices: Invoice[] = [
-  { tenant: 'Acme Corporation', invoice: 'INV-2026-1082', amount: 4280, status: 'Paid', date: 'Aug 21, 2026' },
-  { tenant: 'TechFlow Labs', invoice: 'INV-2026-1081', amount: 2180, status: 'Pending', date: 'Aug 20, 2026' },
-  { tenant: 'Globex Industries', invoice: 'INV-2026-1079', amount: 5950, status: 'Failed', date: 'Aug 18, 2026' },
-  { tenant: 'Northstar Retail', invoice: 'INV-2026-1074', amount: 2780, status: 'Paid', date: 'Aug 14, 2026' },
-  { tenant: 'Orbit Logistics', invoice: 'INV-2026-1068', amount: 1620, status: 'Overdue', date: 'Aug 08, 2026' },
-  { tenant: 'Vertex Health', invoice: 'INV-2026-1062', amount: 299, status: 'Paid', date: 'Aug 02, 2026' },
-];
-
-const invoiceStatuses: Array<'All' | InvoiceStatus> = ['All', 'Paid', 'Pending', 'Overdue', 'Failed'];
-
-const statusTone: Record<InvoiceStatus, string> = {
-  Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-  Pending: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  Overdue: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  Failed: 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300',
-};
 
 function SectionTitle({ title, detail }: { title: string; detail: string }) {
   return (
@@ -79,20 +52,23 @@ export function PlatformBillingPage() {
   const [plans, setPlans] = useState<PlatformPlanDetailView[]>([]);
   const [isLoadingPlans, setIsLoadingPlans] = useState<boolean>(true);
   const [plansError, setPlansError] = useState<string | null>(null);
+  const [defaultCurrency, setDefaultCurrency] = useState<string>('USD');
 
   // Editor Modal state
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlatformPlanDetailView | null>(null);
 
-  // Invoices & Payment recovery state
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'All' | InvoiceStatus>('All');
-
   const loadPlans = async () => {
     try {
       setIsLoadingPlans(true);
       setPlansError(null);
-      const data = await listPlatformPlans();
+      const [data, regional] = await Promise.all([
+        listPlatformPlans(),
+        getPlatformRegionalDefaults().catch(() => null),
+      ]);
+      if (regional?.defaultCurrencyCode) {
+        setDefaultCurrency(regional.defaultCurrencyCode);
+      }
       setPlans(data);
     } catch (err: any) {
       setPlansError(err.message || 'Failed to load plans from server.');
@@ -113,34 +89,6 @@ export function PlatformBillingPage() {
   const openEditModal = (plan: PlatformPlanDetailView) => {
     setEditingPlan(plan);
     setIsEditorOpen(true);
-  };
-
-  const filteredInvoices = useMemo(() => {
-    return mockInvoices.filter((invoice) => {
-      if (
-        selectedTenant &&
-        !invoice.tenant.toLowerCase().includes(selectedTenant.name.toLowerCase()) &&
-        !selectedTenant.name.toLowerCase().includes(invoice.tenant.toLowerCase())
-      ) {
-        return false;
-      }
-      const matchesSearch = `${invoice.tenant} ${invoice.invoice}`.toLowerCase().includes(search.toLowerCase());
-      return matchesSearch && (status === 'All' || invoice.status === status);
-    });
-  }, [search, status, selectedTenant]);
-
-  const exportInvoices = () => {
-    const rows = [
-      ['Tenant', 'Invoice', 'Amount', 'Status', 'Date'],
-      ...filteredInvoices.map((invoice) => [invoice.tenant, invoice.invoice, invoice.amount.toString(), invoice.status, invoice.date]),
-    ];
-    const csv = rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'platform-invoices.csv';
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -320,7 +268,12 @@ export function PlatformBillingPage() {
                 const activePrices = (plan.prices ?? []).filter(
                   (p) => !p.effectiveTo || new Date(p.effectiveTo) > new Date(),
                 );
-                const monthlyPrice = activePrices.find((p) => p.billingCycle === 'monthly' && p.currency === 'USD') ?? activePrices[0];
+                const monthlyPrice =
+                  activePrices.find(
+                    (p) => p.billingCycle === 'monthly' && p.currency === defaultCurrency,
+                  ) ??
+                  activePrices.find((p) => p.billingCycle === 'monthly') ??
+                  activePrices[0];
                 const employeeLimit = (plan.limits ?? []).find((l) => l.limitKey === 'employees');
                 const storageLimit = (plan.limits ?? []).find((l) => l.limitKey === 'storage_gb');
                 const activeFeaturesCount = (plan.features ?? []).filter((f) => f.enabled).length;
@@ -472,6 +425,7 @@ export function PlatformBillingPage() {
         plan={editingPlan}
         onSuccess={loadPlans}
         canEdit={canEditBilling || canCreateBilling}
+        defaultCurrency={defaultCurrency}
       />
     </div>
   );

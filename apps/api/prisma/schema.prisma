@@ -231,6 +231,7 @@ model Tenant {
   contractorPaymentBatchItems   ContractorPaymentBatchItem[]
   contractorContractMilestones  ContractorContractMilestone[]
   subscriptions                 Subscription[]
+  billingCheckoutSessions       BillingCheckoutSession[]
   subscriptionChanges           SubscriptionChange[]
   invoices                      Invoice[]
   invoiceLines                  InvoiceLine[]
@@ -6155,6 +6156,7 @@ model Plan {
   limits               PlanLimit[]
   subscriptions        Subscription[] @relation("PlanSubscriptions")
   pendingSubscriptions Subscription[] @relation("PendingPlanSubscriptions")
+  billingCheckoutSessions BillingCheckoutSession[]
 
   @@map("plans")
 }
@@ -6323,6 +6325,10 @@ model Subscription {
   creditBalance      Decimal            @default(0.00) @map("credit_balance") @db.Decimal(14, 2)
   pauseReason        String?            @map("pause_reason")
   cancelReason       String?            @map("cancel_reason")
+  autoPayEnabled     Boolean            @default(false) @map("auto_pay_enabled")
+  autoPayGateway     String?            @map("auto_pay_gateway") @db.VarChar(40)
+  paymentMethodTokenEncrypted String?   @map("payment_method_token_encrypted") @db.Text
+  lastReminderSentAt DateTime?          @map("last_reminder_sent_at")
   createdAt          DateTime           @default(now()) @map("created_at")
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
@@ -6332,6 +6338,7 @@ model Subscription {
   invoices    Invoice[]
   payments    Payment[]
   changes     SubscriptionChange[]
+  checkoutSessions BillingCheckoutSession[]
 
   @@index([tenantId])
   @@index([planId])
@@ -6397,12 +6404,53 @@ model Invoice {
   lines        InvoiceLine[]
   payments     Payment[]
   creditNotes  CreditNote[]
+  checkoutSessions BillingCheckoutSession[]
 
   @@index([tenantId])
   @@index([subscriptionId])
   @@index([status])
   @@index([dueDate])
   @@map("invoices")
+}
+
+enum BillingCheckoutStatus {
+  pending
+  paid
+  failed
+  expired
+
+  @@map("billing_checkout_status")
+}
+
+model BillingCheckoutSession {
+  id                   String                @id @default(uuid()) @db.Uuid
+  tenantId             String                @map("tenant_id") @db.Uuid
+  subscriptionId       String                @map("subscription_id") @db.Uuid
+  invoiceId            String?               @map("invoice_id") @db.Uuid
+  targetPlanId         String?               @map("target_plan_id") @db.Uuid
+  gateway              String                @db.VarChar(40)
+  mode                 String                @default("sandbox") @db.VarChar(20)
+  currency             String                @db.VarChar(3)
+  amount               Decimal               @db.Decimal(14, 2)
+  status               BillingCheckoutStatus @default(pending)
+  gatewayTransactionId String?               @map("gateway_transaction_id") @db.VarChar(180)
+  gatewaySessionKey    String?               @map("gateway_session_key") @db.VarChar(255)
+  rawCallbackPayload   Json?                 @map("raw_callback_payload")
+  verifiedAt           DateTime?             @map("verified_at")
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  invoice      Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  targetPlan   Plan?        @relation(fields: [targetPlanId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([subscriptionId])
+  @@index([invoiceId])
+  @@index([status])
+  @@index([gatewayTransactionId])
+  @@map("billing_checkout_sessions")
 }
 
 model InvoiceLine {
