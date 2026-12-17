@@ -7,20 +7,83 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { TenantMembershipView } from '@hrm/shared-types';
+import type { TenantBrandingView, TenantMembershipView } from '@hrm/shared-types';
 import {
   applyPortalAuthBundle,
   listPortalTenants,
   switchPortalTenant,
 } from '@hrm/portal-ui';
 import { useAuth } from '@hrm/portal-ui';
+import { getTenantBranding } from '@/lib/branding-domains-api';
 import { ApiError } from '@/lib/tenant-api-client';
+
+function parseHexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function mixRgb(
+  base: [number, number, number],
+  target: [number, number, number],
+  weight: number,
+): string {
+  const r = Math.round(base[0] * (1 - weight) + target[0] * weight);
+  const g = Math.round(base[1] * (1 - weight) + target[1] * weight);
+  const b = Math.round(base[2] * (1 - weight) + target[2] * weight);
+  return `${r} ${g} ${b}`;
+}
+
+function applyTenantBrandingToDom(branding: TenantBrandingView | null) {
+  if (typeof document === 'undefined' || !branding) return;
+  const root = document.documentElement;
+  const primary = branding.primaryColor ? parseHexToRgb(branding.primaryColor) : null;
+  const secondary = branding.secondaryColor ? parseHexToRgb(branding.secondaryColor) : null;
+
+  if (primary) {
+    const white: [number, number, number] = [255, 255, 255];
+    const black: [number, number, number] = [10, 15, 30];
+    root.style.setProperty('--accent-50', mixRgb(primary, white, 0.92));
+    root.style.setProperty('--accent-100', mixRgb(primary, white, 0.84));
+    root.style.setProperty('--accent-200', mixRgb(primary, white, 0.68));
+    root.style.setProperty('--accent-300', mixRgb(primary, white, 0.48));
+    root.style.setProperty('--accent-400', mixRgb(primary, white, 0.25));
+    root.style.setProperty('--accent-500', mixRgb(primary, white, 0.1));
+    root.style.setProperty('--accent-600', `${primary[0]} ${primary[1]} ${primary[2]}`);
+    root.style.setProperty(
+      '--accent-700',
+      secondary ? `${secondary[0]} ${secondary[1]} ${secondary[2]}` : mixRgb(primary, black, 0.15),
+    );
+    root.style.setProperty('--accent-800', mixRgb(secondary ?? primary, black, 0.25));
+    root.style.setProperty('--accent-900', mixRgb(secondary ?? primary, black, 0.4));
+    root.style.setProperty('--accent-950', mixRgb(secondary ?? primary, black, 0.6));
+  }
+
+  if (branding.faviconUrl) {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = branding.faviconUrl;
+  }
+
+  if (branding.appTitle) {
+    document.title = branding.appTitle;
+  }
+}
 
 const COMPANY_KEY = 'hrm_selected_company_id';
 
 interface TenantContextValue {
   memberships: TenantMembershipView[];
   current: TenantMembershipView | null;
+  branding: TenantBrandingView | null;
   loading: boolean;
   switching: boolean;
   error: string | null;
@@ -29,6 +92,7 @@ interface TenantContextValue {
   tenantKey: string;
   switchOrganization: (tenantId: string) => Promise<void>;
   refreshMemberships: () => Promise<void>;
+  refreshBranding: () => Promise<void>;
 }
 
 const TenantContext = createContext<TenantContextValue | undefined>(undefined);
@@ -36,10 +100,25 @@ const TenantContext = createContext<TenantContextValue | undefined>(undefined);
 export function TenantProvider({ children }: { children: ReactNode }) {
   const { user, refreshSession } = useAuth();
   const [memberships, setMemberships] = useState<TenantMembershipView[]>([]);
+  const [branding, setBranding] = useState<TenantBrandingView | null>(null);
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionVersion, setSessionVersion] = useState(0);
+
+  const refreshBranding = useCallback(async () => {
+    if (!user?.tenantId) {
+      setBranding(null);
+      return;
+    }
+    try {
+      const data = await getTenantBranding();
+      setBranding(data);
+      applyTenantBrandingToDom(data);
+    } catch {
+      // Non-fatal if tenant lacks branding permission or endpoint unavailable
+    }
+  }, [user?.tenantId]);
 
   const refreshMemberships = useCallback(async () => {
     if (!user) {
@@ -67,7 +146,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshMemberships();
-  }, [refreshMemberships, user?.tenantId, sessionVersion]);
+    void refreshBranding();
+  }, [refreshMemberships, refreshBranding, user?.tenantId, sessionVersion]);
 
   const switchOrganization = useCallback(
     async (tenantId: string) => {
@@ -111,6 +191,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     () => ({
       memberships,
       current,
+      branding,
       loading,
       switching,
       error,
@@ -118,10 +199,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       tenantKey,
       switchOrganization,
       refreshMemberships,
+      refreshBranding,
     }),
     [
       memberships,
       current,
+      branding,
       loading,
       switching,
       error,
@@ -129,6 +212,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       tenantKey,
       switchOrganization,
       refreshMemberships,
+      refreshBranding,
     ],
   );
 

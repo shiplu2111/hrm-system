@@ -15,6 +15,7 @@ import {
   HolidayScope,
   LeaveRequestStatus,
   Prisma,
+  WfhRequestStatus,
   type Shift,
 } from '@prisma/client';
 import {
@@ -1249,15 +1250,16 @@ export class AttendanceService {
     workDate: Date,
     dto: AttendanceCaptureDto,
   ): Promise<{ isWfh: boolean }> {
-    const [approvedLeaves, empDetails, policy] = await Promise.all([
-      this.prisma.unscoped.leaveRequest.findMany({
+    const [approvedWfh, empDetails, policy] = await Promise.all([
+      this.prisma.unscoped.wfhRequest.findFirst({
         where: {
+          tenantId: employee.tenantId,
           employeeId: employee.id,
-          status: LeaveRequestStatus.approved,
+          status: WfhRequestStatus.approved,
           startDate: { lte: workDate },
           endDate: { gte: workDate },
         },
-        include: { leaveType: { select: { name: true } } },
+        select: { id: true },
       }),
       this.prisma.unscoped.employee.findUnique({
         where: { id: employee.id },
@@ -1274,15 +1276,11 @@ export class AttendanceService {
       }),
     ]);
 
-    const wfhPattern = /\b(wfh|work[\s_-]*from[\s_-]*home|remote)\b/i;
-    const hasApprovedWfh = approvedLeaves.some((l) =>
-      wfhPattern.test(l.leaveType?.name ?? ''),
-    );
     const isRemoteEmployee = /\bremote\b/i.test(
       empDetails?.employmentType?.name ?? '',
     );
 
-    if (hasApprovedWfh || isRemoteEmployee) {
+    if (Boolean(approvedWfh) || isRemoteEmployee) {
       return { isWfh: true };
     }
 

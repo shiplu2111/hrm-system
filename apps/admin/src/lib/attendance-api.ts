@@ -11,9 +11,13 @@ import type {
   CompanyAttendanceCorrectionItem,
   CompanyOvertimePolicyRecord,
   CreateAttendanceDeviceRequest,
+  CreateWfhRequestInput,
+  ReviewWfhRequestInput,
   UpdateAttendanceCapturePolicyRequest,
   UpdateAttendanceDeviceRequest,
   UpdateCompanyOvertimePolicyRequest,
+  WfhRequestRecord,
+  WfhRequestStatus,
 } from '@hrm/shared-types';
 import { tenantApiRequest } from './tenant-api-client';
 
@@ -370,5 +374,54 @@ export function resetCompanyOvertimePolicy(
   return tenantApiRequest<CompanyOvertimePolicyRecord>(
     `/companies/${companyId}/overtime-policy`,
     { method: 'DELETE' },
+  );
+}
+
+export function listEmployeeWfhRequests(
+  employeeId: string,
+): Promise<WfhRequestRecord[]> {
+  return tenantApiRequest<WfhRequestRecord[]>(
+    `/employees/${employeeId}/wfh-requests`,
+  );
+}
+
+export function createEmployeeWfhRequest(
+  employeeId: string,
+  input: CreateWfhRequestInput,
+): Promise<WfhRequestRecord> {
+  return tenantApiRequest<WfhRequestRecord>(
+    `/employees/${employeeId}/wfh-requests`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function cancelEmployeeWfhRequest(
+  employeeId: string,
+  requestId: string,
+): Promise<WfhRequestRecord> {
+  return tenantApiRequest<WfhRequestRecord>(
+    `/employees/${employeeId}/wfh-requests/${requestId}/cancel`,
+    { method: 'PATCH' },
+  );
+}
+
+export function listCompanyWfhRequests(
+  companyId: string,
+  status?: WfhRequestStatus,
+): Promise<WfhRequestRecord[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return tenantApiRequest<WfhRequestRecord[]>(
+    `/companies/${companyId}/wfh-requests${qs}`,
+  );
+}
+
+export function reviewCompanyWfhRequest(
+  companyId: string,
+  requestId: string,
+  input: ReviewWfhRequestInput,
+): Promise<WfhRequestRecord> {
+  return tenantApiRequest<WfhRequestRecord>(
+    `/companies/${companyId}/wfh-requests/${requestId}/review`,
+    { method: 'PATCH', body: JSON.stringify(input) },
   );
 }

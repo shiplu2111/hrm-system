@@ -501,3 +501,32 @@ export interface UpdateCompanyOvertimePolicyRequest {
   effectiveFrom?: string;
   effectiveTo?: string | null;
 }
+
+export type WfhRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface WfhRequestRecord {
+  id: string;
+  companyId: string;
+  employeeId: string;
+  employeeName: string;
+  employeeNumber: string;
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+  status: WfhRequestStatus;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+export interface CreateWfhRequestInput {
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
+export interface ReviewWfhRequestInput {
+  status: 'approved' | 'rejected';
+  reviewNote?: string;
+}

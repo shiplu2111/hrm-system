@@ -54,6 +54,14 @@ export const EMPLOYEE_NAV_ITEMS: EmployeeNavItem[] = [
     mobileBottomTab: true,
   },
   {
+    page: 'my-wfh',
+    labelKey: 'nav.wfh',
+    fallbackLabel: 'Work From Home',
+    icon: Home,
+    section: 'primary',
+    mobileBottomTab: false,
+  },
+  {
     page: 'my-payslips',
     labelKey: 'nav.payslips',
     fallbackLabel: 'Payslips',

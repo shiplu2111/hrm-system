@@ -69,6 +69,7 @@ import { OTRulesPage } from '@/pages/attendance/OTRulesPage';
 import { TimesheetPage } from '@/pages/attendance/TimesheetPage';
 import { TimesheetApprovalsPage } from '@/pages/attendance/TimesheetApprovalsPage';
 import { GeofencePage } from '@/pages/attendance/GeofencePage';
+import { WfhRequestsPage } from '@/pages/attendance/WfhRequestsPage';
 import { DevicesPage } from '@/pages/attendance/DevicesPage';
 import { AttendanceMethodsPage } from '@/pages/attendance/AttendanceMethodsPage';
 import { PayrollPeriodsPage } from '@/pages/payroll/PayrollPeriodsPage';
@@ -139,6 +140,7 @@ function PageRoutes() {
       <Route path="/my/directory" element={<MyDirectoryPage />} />
       <Route path="/my/attendance" element={<MyAttendancePage />} />
       <Route path="/my/leave" element={<MyLeavePage />} />
+      <Route path="/my/wfh" element={<WfhRequestsPage mode="employee" />} />
       <Route path="/my/roster" element={<MyRosterPage />} />
       <Route path="/my/timesheets" element={<MyTimesheetsPage />} />
       <Route path="/my/payslips" element={<MyPayslipsPage />} />
@@ -191,6 +193,7 @@ function PageRoutes() {
       <Route path="/attendance/timesheets" element={<TimesheetPage />} />
       <Route path="/attendance/timesheets/approvals" element={<TimesheetApprovalsPage />} />
       <Route path="/attendance/geofence" element={<GeofencePage />} />
+      <Route path="/attendance/wfh" element={<WfhRequestsPage mode="admin" />} />
       <Route path="/attendance/devices" element={<DevicesPage />} />
       <Route path="/attendance/methods" element={<AttendanceMethodsPage />} />
 

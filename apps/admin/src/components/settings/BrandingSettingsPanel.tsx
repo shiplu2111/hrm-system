@@ -16,9 +16,11 @@ import {
   getTenantBranding,
   updateTenantBranding,
 } from '@/lib/branding-domains-api';
+import { useTenant } from '@/context/TenantContext';
 import type { TenantBrandingView } from '@hrm/shared-types';
 
 export function BrandingSettingsPanel() {
+  const { refreshBranding, refreshMemberships } = useTenant();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [branding, setBranding] = useState<TenantBrandingView | null>(null);
@@ -74,6 +76,7 @@ export function BrandingSettingsPanel() {
         emailSenderAddress: emailSenderAddress.trim() || undefined,
       });
       setBranding(updated);
+      await Promise.all([refreshBranding(), refreshMemberships()]);
       setSuccess('Branding, theme colors, and email sender settings updated successfully.');
     } catch (err: any) {
       setError(err.message || 'Failed to update branding');

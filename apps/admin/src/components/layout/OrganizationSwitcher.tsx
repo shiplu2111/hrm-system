@@ -83,12 +83,13 @@ export function OrganizationSwitcher({
 }: {
   onSwitched?: () => void;
 }) {
-  const { memberships, current, loading, switching, switchOrganization } =
+  const { memberships, current, branding, loading, switching, switchOrganization } =
     useTenant();
   const [query, setQuery] = useState('');
 
   const canSwitch = memberships.length > 1;
   const displayName = current?.tenantName ?? 'Organization';
+  const activeLogoUrl = branding?.logoUrl || current?.logoUrl || null;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -116,7 +117,7 @@ export function OrganizationSwitcher({
       >
         <OrgDisplay
           name={displayName}
-          logoUrl={current?.logoUrl}
+          logoUrl={activeLogoUrl}
           loading={loading}
         />
       </div>
@@ -134,7 +135,7 @@ export function OrganizationSwitcher({
         <div className="relative shrink-0" aria-label="Switch organization">
           <OrgDisplay
             name={displayName}
-            logoUrl={current?.logoUrl}
+            logoUrl={activeLogoUrl}
             loading={loading || switching}
             interactive
           />

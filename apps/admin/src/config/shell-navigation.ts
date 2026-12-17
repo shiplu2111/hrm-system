@@ -200,6 +200,7 @@ export const adminNavItems: AdminNavItem[] = [
       { label: 'Overtime Rules', page: 'ot-rules', icon: Timer },
       { label: 'Holiday Calendar', page: 'holidays', icon: Calendar },
       { label: 'Locations & Geofence', page: 'geofence', icon: MapPin },
+      { label: 'WFH Requests', page: 'wfh-requests', icon: Home },
       { label: 'Biometric & Devices', page: 'devices', icon: Cpu },
       { label: 'Capture Methods', page: 'attendance-methods', icon: CheckSquare },
     ],

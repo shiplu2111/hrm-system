@@ -121,6 +121,18 @@ export function CustomDomainsSettingsPanel() {
     setTimeout(() => setCopiedKey(null), 2000);
   }
 
+  function formatRegistrarHost(recordName: string, fullDomain: string): string {
+    const cleanRecord = recordName.trim().toLowerCase();
+    const cleanDomain = fullDomain.trim().toLowerCase();
+    const parts = cleanDomain.split('.').filter(Boolean);
+    const apex = parts.length > 2 ? parts.slice(-2).join('.') : cleanDomain;
+    if (cleanRecord === apex) return '@';
+    if (cleanRecord.endsWith(`.${apex}`)) {
+      return cleanRecord.slice(0, -(apex.length + 1));
+    }
+    return recordName;
+  }
+
   function getStatusBadge(status: string, sslStatus: string) {
     if (status === 'active' && sslStatus === 'active') {
       return (
@@ -291,55 +303,79 @@ export function CustomDomainsSettingsPanel() {
                             <th className="py-2.5 px-3 w-20">Type</th>
                             <th className="py-2.5 px-3">Host / Name</th>
                             <th className="py-2.5 px-3">Value / Target</th>
-                            <th className="py-2.5 px-3 w-28">Status</th>
-                            <th className="py-2.5 px-3 w-16 text-right">Copy</th>
+                            <th className="py-2.5 px-3 w-28 text-right">Status</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-base">
-                          {(dom.dnsRecords || []).map((rec, idx) => (
-                            <tr key={idx} className="hover:bg-[rgb(var(--bg-hover))] transition-colors">
-                              <td className="py-2.5 px-3 font-mono font-bold text-accent-600 dark:text-accent-400">
-                                {rec.type}
-                              </td>
-                              <td className="py-2.5 px-3 font-mono text-primary font-medium select-all">
-                                {rec.name}
-                              </td>
-                              <td className="py-2.5 px-3 font-mono text-secondary max-w-xs truncate select-all">
-                                {rec.expectedValue}
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                    rec.status === 'configured'
-                                      ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                          {(dom.dnsRecords || []).map((rec, idx) => {
+                            const hostLabel = formatRegistrarHost(rec.name, dom.domain);
+                            const hostKey = `${dom.id}-${idx}-host`;
+                            const valKey = `${dom.id}-${idx}-val`;
+                            return (
+                              <tr key={idx} className="hover:bg-[rgb(var(--bg-hover))] transition-colors">
+                                <td className="py-2.5 px-3 font-mono font-bold text-accent-600 dark:text-accent-400">
+                                  {rec.type}
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <div className="inline-flex items-center gap-1.5 max-w-full">
+                                    <span className="font-mono text-primary font-medium select-all break-all">
+                                      {hostLabel}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyToClipboard(hostLabel, hostKey)}
+                                      className="text-secondary hover:text-primary p-1 rounded hover:bg-[rgb(var(--bg-muted))] shrink-0"
+                                      title={`Copy ${hostLabel}`}
+                                      aria-label={`Copy host ${hostLabel}`}
+                                    >
+                                      {copiedKey === hostKey ? (
+                                        <Check className="h-3.5 w-3.5 text-success-600" />
+                                      ) : (
+                                        <Copy className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <div className="inline-flex items-center gap-1.5 max-w-sm">
+                                    <span className="font-mono text-secondary truncate select-all">
+                                      {rec.expectedValue}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyToClipboard(rec.expectedValue, valKey)}
+                                      className="text-secondary hover:text-primary p-1 rounded hover:bg-[rgb(var(--bg-muted))] shrink-0"
+                                      title="Copy value"
+                                      aria-label={`Copy value for ${hostLabel}`}
+                                    >
+                                      {copiedKey === valKey ? (
+                                        <Check className="h-3.5 w-3.5 text-success-600" />
+                                      ) : (
+                                        <Copy className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-3 text-right">
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                      rec.status === 'configured'
+                                        ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                        : rec.status === 'error'
+                                        ? 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
+                                        : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                    }`}
+                                  >
+                                    {rec.status === 'configured'
+                                      ? 'Valid'
                                       : rec.status === 'error'
-                                      ? 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
-                                      : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                                  }`}
-                                >
-                                  {rec.status === 'configured'
-                                    ? 'Valid'
-                                    : rec.status === 'error'
-                                    ? 'Mismatch'
-                                    : 'Pending'}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => copyToClipboard(rec.expectedValue, `${dom.id}-${idx}`)}
-                                  className="text-secondary hover:text-primary p-1 rounded hover:bg-[rgb(var(--bg-muted))]"
-                                  title="Copy value"
-                                >
-                                  {copiedKey === `${dom.id}-${idx}` ? (
-                                    <Check className="h-3.5 w-3.5 text-success-600" />
-                                  ) : (
-                                    <Copy className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                                      ? 'Mismatch'
+                                      : 'Pending'}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

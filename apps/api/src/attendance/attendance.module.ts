@@ -18,6 +18,8 @@ import { BiometricGatewayController } from './biometric-gateway.controller';
 import { BiometricGatewayService } from './biometric-gateway.service';
 import { OvertimePolicyController } from './overtime-policy.controller';
 import { OvertimePolicyService } from './overtime-policy.service';
+import { WfhRequestsController } from './wfh-requests.controller';
+import { WfhRequestsService } from './wfh-requests.service';
 
 @Module({
   imports: [
@@ -35,6 +37,7 @@ import { OvertimePolicyService } from './overtime-policy.service';
     AttendanceCapturePolicyController,
     BiometricGatewayController,
     OvertimePolicyController,
+    WfhRequestsController,
   ],
   providers: [
     AttendanceService,
@@ -42,6 +45,7 @@ import { OvertimePolicyService } from './overtime-policy.service';
     AttendanceCapturePolicyService,
     BiometricGatewayService,
     OvertimePolicyService,
+    WfhRequestsService,
   ],
   exports: [
     AttendanceService,
@@ -49,6 +53,7 @@ import { OvertimePolicyService } from './overtime-policy.service';
     AttendanceCapturePolicyService,
     BiometricGatewayService,
     OvertimePolicyService,
+    WfhRequestsService,
   ],
 })
 export class AttendanceModule {}

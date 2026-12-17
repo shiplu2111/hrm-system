@@ -19,10 +19,11 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
   const { current, navigate } = useNav();
   const { t } = useAppTranslation();
   const { company } = useCompany();
-  const { current: currentTenant } = useTenant();
+  const { current: currentTenant, branding } = useTenant();
   const { selfServiceOnly } = usePageAccess();
   const companyName =
     currentTenant?.tenantName ?? company?.name ?? 'Company Admin';
+  const logoSrc = branding?.logoUrl || currentTenant?.logoUrl || '/favicon.png';
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
@@ -40,8 +41,8 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
       {/* Logo */}
       <div className={`flex items-center gap-2.5 h-14 px-4 border-b border-base shrink-0 ${collapsed ? 'justify-center' : ''}`}>
         <img
-          src="/favicon.png"
-          alt="Mono HRM"
+          src={logoSrc}
+          alt={companyName}
           className="h-8 w-8 rounded-lg object-contain shrink-0"
         />
         {!collapsed && (
