@@ -14,10 +14,13 @@ export class DnsVerificationService {
 
   /**
    * Expected CNAME target configured for the SaaS ingress.
-   * e.g., 'cname.monobd.io' or 'ingress.hrmplatform.com'
+   * e.g., 'cname.monohr.io' or 'ingress.hrmplatform.com'
    */
   private readonly expectedCnameTarget =
-    process.env.CUSTOM_DOMAIN_CNAME_TARGET || 'cname.monobd.io';
+    process.env.CUSTOM_DOMAIN_CNAME_TARGET || 'cname.monohr.io';
+
+  private readonly expectedSpfInclude =
+    process.env.CUSTOM_DOMAIN_SPF_INCLUDE || '_spf.monohr.io';
 
   /**
    * Generates the set of required DNS records for a given custom domain.
@@ -44,7 +47,7 @@ export class DnsVerificationService {
       {
         type: 'TXT',
         name: normalizedDomain,
-        expectedValue: 'v=spf1 include:_spf.monobd.io ~all',
+        expectedValue: `v=spf1 include:${this.expectedSpfInclude} ~all`,
         currentValue: null,
         status: 'configured',
         purpose: 'Email delivery SPF authentication (optional)',

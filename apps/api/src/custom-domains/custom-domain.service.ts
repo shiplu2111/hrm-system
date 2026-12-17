@@ -20,6 +20,10 @@ import type { CreateCustomDomainDto } from './dto/custom-domain.dto';
 
 const RESERVED_DOMAINS = new Set([
   'localhost',
+  'monohr.io',
+  'api.monohr.io',
+  'app.monohr.io',
+  'platform.monohr.io',
   'monobd.io',
   'api.monobd.io',
   'app.monobd.io',
@@ -50,7 +54,11 @@ export class CustomDomainService {
     const normalizedDomain = dto.domain.trim().toLowerCase();
 
     // Check reserved domains
-    if (RESERVED_DOMAINS.has(normalizedDomain) || normalizedDomain.endsWith('.monobd.io')) {
+    if (
+      RESERVED_DOMAINS.has(normalizedDomain) ||
+      normalizedDomain.endsWith('.monohr.io') ||
+      normalizedDomain.endsWith('.monobd.io')
+    ) {
       throw new BadRequestException({
         code: 'DOMAIN_RESERVED',
         message: `Domain '${normalizedDomain}' is a reserved platform domain and cannot be used as a custom domain.`,
