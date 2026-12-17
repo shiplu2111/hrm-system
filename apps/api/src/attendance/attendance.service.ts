@@ -50,6 +50,7 @@ import {
   computeAttendanceMetrics,
   resolveAttendanceStatus,
 } from './attendance.utils';
+import { distanceMetres } from './geofence.utils';
 import type {
   AttendanceCaptureDto,
   AttendanceHistoryQueryDto,
@@ -92,7 +93,7 @@ export class AttendanceService {
   }
 
   async clockIn(employeeId: string, dto: AttendanceCaptureDto) {
-    await this.assertEmployee(employeeId);
+    const employee = await this.assertEmployee(employeeId);
     const at = this.resolveTimestamp(dto);
     const locale = await this.localeContext.forEmployee(employeeId);
     const workDate = startOfLocalCalendarDay(at, locale.timezone);
@@ -110,6 +111,12 @@ export class AttendanceService {
       });
     }
 
+    const { isWfh } = await this.resolveGeofenceAndWfhForClockIn(
+      employee,
+      workDate,
+      dto,
+    );
+
     const metrics = computeAttendanceMetrics({
       clockInAt: at,
       clockOutAt: null,
@@ -119,7 +126,9 @@ export class AttendanceService {
       now: at,
     });
 
-    const status = resolveAttendanceStatus(metrics, at);
+    const status = isWfh
+      ? AttendanceRecordStatus.wfh
+      : resolveAttendanceStatus(metrics, at);
 
     const record = existing
       ? await this.prisma.unscoped.attendanceRecord.update({
@@ -1223,6 +1232,115 @@ export class AttendanceService {
 
   private resolveTimestamp(dto: AttendanceCaptureDto): Date {
     return dto.timestamp ? new Date(dto.timestamp) : new Date();
+  }
+
+  /**
+   * Enforces strict geofence radius on clock-in unless the employee has an
+   * approved WFH/Remote day (or Remote employment type), in which case
+   * geofence is bypassed and attendance is recorded as `wfh`.
+   */
+  private async resolveGeofenceAndWfhForClockIn(
+    employee: {
+      id: string;
+      tenantId: string;
+      companyId: string;
+      workLocationId: string | null;
+    },
+    workDate: Date,
+    dto: AttendanceCaptureDto,
+  ): Promise<{ isWfh: boolean }> {
+    const [approvedLeaves, empDetails, policy] = await Promise.all([
+      this.prisma.unscoped.leaveRequest.findMany({
+        where: {
+          employeeId: employee.id,
+          status: LeaveRequestStatus.approved,
+          startDate: { lte: workDate },
+          endDate: { gte: workDate },
+        },
+        include: { leaveType: { select: { name: true } } },
+      }),
+      this.prisma.unscoped.employee.findUnique({
+        where: { id: employee.id },
+        select: {
+          employmentType: { select: { name: true } },
+          workLocation: {
+            select: { name: true, lat: true, lng: true, geofenceRadiusM: true },
+          },
+        },
+      }),
+      this.prisma.unscoped.attendanceCapturePolicy.findFirst({
+        where: { tenantId: employee.tenantId, companyId: employee.companyId },
+        select: { channelsJson: true, gpsToleranceMeters: true },
+      }),
+    ]);
+
+    const wfhPattern = /\b(wfh|work[\s_-]*from[\s_-]*home|remote)\b/i;
+    const hasApprovedWfh = approvedLeaves.some((l) =>
+      wfhPattern.test(l.leaveType?.name ?? ''),
+    );
+    const isRemoteEmployee = /\bremote\b/i.test(
+      empDetails?.employmentType?.name ?? '',
+    );
+
+    if (hasApprovedWfh || isRemoteEmployee) {
+      return { isWfh: true };
+    }
+
+    const source = dto.source ?? AttendanceSource.manual;
+    if (source === AttendanceSource.biometric) {
+      return { isWfh: false };
+    }
+
+    const loc = empDetails?.workLocation;
+    if (
+      !loc ||
+      loc.lat == null ||
+      loc.lng == null ||
+      loc.geofenceRadiusM == null
+    ) {
+      return { isWfh: false };
+    }
+
+    const channelKey =
+      source === AttendanceSource.qr
+        ? 'qr'
+        : source === AttendanceSource.mobile || source === AttendanceSource.gps
+          ? 'mobile'
+          : 'web';
+
+    const channels = Array.isArray(policy?.channelsJson)
+      ? (policy.channelsJson as Array<{ key?: string; requiresGeofence?: boolean }>)
+      : [];
+    const channelCfg = channels.find((c) => c.key === channelKey);
+    const requiresGeofence = channelCfg
+      ? Boolean(channelCfg.requiresGeofence)
+      : source !== AttendanceSource.manual;
+
+    if (!requiresGeofence) {
+      return { isWfh: false };
+    }
+
+    if (dto.gpsLat == null || dto.gpsLng == null) {
+      throw new ForbiddenException({
+        code: 'GEOFENCE_GPS_REQUIRED',
+        message: `GPS location is required to clock in at ${loc.name} (geofence radius: ${loc.geofenceRadiusM}m).`,
+      });
+    }
+
+    const distanceM = Math.round(
+      distanceMetres(dto.gpsLat, dto.gpsLng, Number(loc.lat), Number(loc.lng)),
+    );
+    const toleranceM = policy?.gpsToleranceMeters ?? 0;
+    const allowedM = loc.geofenceRadiusM + toleranceM;
+
+    if (distanceM > allowedM) {
+      throw new ForbiddenException({
+        code: 'OUTSIDE_GEOFENCE',
+        message: `You are ${distanceM}m away from ${loc.name} (allowed radius: ${loc.geofenceRadiusM}m). Move inside the office radius or use an approved WFH day.`,
+      });
+    }
+
+    return { isWfh: false };
   }
 
   private parseDate(value: string): Date {
