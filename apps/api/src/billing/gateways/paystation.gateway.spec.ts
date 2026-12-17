@@ -78,7 +78,7 @@ describe('PayStationGateway', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.paystation.com.bd/initiate-payment',
+      'https://sandbox.paystation.com.bd/initiate-payment',
       expect.objectContaining({ method: 'POST' }),
     );
     expect(result).toEqual(

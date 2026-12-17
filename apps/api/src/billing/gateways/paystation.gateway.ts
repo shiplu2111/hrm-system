@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import type { PaymentGatewayMode } from '@hrm/shared-types';
 import { PlatformSettingsService } from '../../platform/settings/platform-settings.service';
 import type {
   BillingGatewayAdapter,
@@ -8,7 +9,10 @@ import type {
   GatewayVerifyCallbackResult,
 } from './payment-gateway.interface';
 
-const PAYSTATION_BASE_URL = 'https://api.paystation.com.bd';
+const PAYSTATION_BASE_URLS: Record<PaymentGatewayMode, string> = {
+  sandbox: 'https://sandbox.paystation.com.bd',
+  production: 'https://api.paystation.com.bd',
+};
 
 @Injectable()
 export class PayStationGateway implements BillingGatewayAdapter {
@@ -34,6 +38,7 @@ export class PayStationGateway implements BillingGatewayAdapter {
     input: GatewayInitiateCheckoutInput,
   ): Promise<GatewayInitiateCheckoutResult> {
     const cfg = await this.getConfig();
+    const baseUrl = PAYSTATION_BASE_URLS[cfg.mode];
 
     const body = {
       merchantId: cfg.merchantId,
@@ -50,7 +55,7 @@ export class PayStationGateway implements BillingGatewayAdapter {
       checkout_items: input.productName.slice(0, 250),
     };
 
-    const response = await fetch(`${PAYSTATION_BASE_URL}/initiate-payment`, {
+    const response = await fetch(`${baseUrl}/initiate-payment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -102,8 +107,9 @@ export class PayStationGateway implements BillingGatewayAdapter {
 
     const invoiceNumber =
       String(input.payload.invoice_number ?? '').trim() || input.checkoutSessionId;
+    const baseUrl = PAYSTATION_BASE_URLS[cfg.mode];
 
-    const response = await fetch(`${PAYSTATION_BASE_URL}/transaction-status`, {
+    const response = await fetch(`${baseUrl}/transaction-status`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
