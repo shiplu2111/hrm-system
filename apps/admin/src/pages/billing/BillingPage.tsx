@@ -281,6 +281,7 @@ export function BillingPage() {
   const [selectedInvoiceGateway, setSelectedInvoiceGateway] = useState<PaymentGatewayId | ''>('');
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
   const [invoicePayError, setInvoicePayError] = useState<string | null>(null);
+  const [showAllOpenInvoices, setShowAllOpenInvoices] = useState(false);
   const [savingAutoPay, setSavingAutoPay] = useState(false);
   const metric = view ? employeeUsage(view) : null;
 
@@ -524,8 +525,8 @@ export function BillingPage() {
                 <div className="text-xs text-error-600 font-medium">{invoicePayError}</div>
               ) : null}
 
-              <div className="divide-y divide-[rgb(var(--border-base))]">
-                {openInvoices.map((inv) => (
+              <div className="divide-y divide-[rgb(var(--border-base))] max-h-72 overflow-y-auto">
+                {(showAllOpenInvoices ? openInvoices : openInvoices.slice(0, 1)).map((inv) => (
                   <div key={inv.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="text-sm font-semibold text-primary">
@@ -557,6 +558,20 @@ export function BillingPage() {
                   </div>
                 ))}
               </div>
+
+              {openInvoices.length > 1 ? (
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllOpenInvoices((v) => !v)}
+                    className="text-xs font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 cursor-pointer"
+                  >
+                    {showAllOpenInvoices
+                      ? 'Show only latest invoice'
+                      : `Show ${openInvoices.length - 1} older pending invoice${openInvoices.length - 1 > 1 ? 's' : ''}`}
+                  </button>
+                </div>
+              ) : null}
             </Card>
           ) : null}
 

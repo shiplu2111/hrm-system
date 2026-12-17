@@ -516,6 +516,25 @@ export class PlanChangeService {
     let invoiceId: string | undefined;
 
     if (preview.proratedAmount > 0) {
+      // Void any previous abandoned open plan_upgrade invoices & expire their pending checkout sessions
+      await this.prisma.unscoped.invoice.updateMany?.({
+        where: {
+          tenantId,
+          subscriptionId: subscription.id,
+          billingReason: 'plan_upgrade',
+          status: 'open',
+        },
+        data: { status: 'void' },
+      });
+      await (this.prisma.unscoped as any).billingCheckoutSession?.updateMany?.({
+        where: {
+          tenantId,
+          subscriptionId: subscription.id,
+          status: 'pending',
+        },
+        data: { status: 'expired' },
+      });
+
       const yearMonth = new Date().toISOString().slice(0, 7).replace('-', '');
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
       const invoiceNumber = `INV-UPG-${yearMonth}-${subscription.tenant.subdomain?.toUpperCase().slice(0, 4) ?? 'TEN'}-${randomSuffix}`;

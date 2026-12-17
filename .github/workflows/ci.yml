@@ -3,9 +3,10 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main, production]
+    branches: [production]
   push:
-    branches: [develop, main, production]
+    branches: [production]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
