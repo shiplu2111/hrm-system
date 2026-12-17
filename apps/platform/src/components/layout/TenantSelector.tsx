@@ -108,24 +108,24 @@ export function TenantSelector() {
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           className={`h-9 px-3 rounded-xl border flex items-center gap-2.5 text-xs font-medium transition-all select-none ${selectedTenant
-            ? 'bg-amber-950/40 border-amber-500/50 text-amber-200 hover:border-amber-400 shadow-sm shadow-amber-950/30'
-            : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
+            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-200 hover:border-amber-400 shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-900/90 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 hover:text-slate-900 dark:hover:text-white'
             }`}
           title="Filter platform views by tenant context"
         >
           <div className="flex items-center gap-2">
             <Building2
-              className={`h-3.5 w-3.5 shrink-0 ${selectedTenant ? 'text-amber-400' : 'text-slate-400'
+              className={`h-3.5 w-3.5 shrink-0 ${selectedTenant ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
             />
-            <span className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
               Tenant:
             </span>
           </div>
 
           {selectedTenant ? (
             <div className="flex items-center gap-2">
-              <span className="font-bold text-white max-w-[130px] sm:max-w-[180px] truncate">
+              <span className="font-bold text-slate-900 dark:text-white max-w-[130px] sm:max-w-[180px] truncate">
                 {selectedTenant.name}
               </span>
               <span

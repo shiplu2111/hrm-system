@@ -111,7 +111,7 @@ export function PlatformLoginPage({
     setLoading(true);
 
     try {
-      const response = await platformLogin(email.trim(), password, totpCode || undefined);
+      const response = await platformLogin(email.trim(), password);
 
       if ('requires2fa' in response && response.requires2fa) {
         setEmailOtpToken(null);
@@ -176,21 +176,21 @@ export function PlatformLoginPage({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-amber-500/30 selection:text-amber-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between selection:bg-amber-500/30 selection:text-amber-900 dark:selection:text-amber-200 transition-colors">
       {/* 1. Unmissable top coloured visual cue */}
       <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 shadow-md" />
 
       {/* Header bar */}
       <div className="p-4 sm:p-6 flex items-center justify-between max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-2.5">
-          <div className="bg-white/95 rounded-xl px-2.5 py-1 shadow-sm flex items-center">
+          <div className="bg-white rounded-xl px-2.5 py-1 shadow-sm border border-slate-200 dark:border-transparent flex items-center">
             <img
               src="/brand-logo.png"
               alt="Mono HRM"
               className="h-7 w-auto object-contain"
             />
           </div>
-          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+          <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 text-[10px] font-black uppercase tracking-wider">
             ROOT CONSOLE
           </span>
         </div>
@@ -198,7 +198,7 @@ export function PlatformLoginPage({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+          className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors"
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -207,12 +207,12 @@ export function PlatformLoginPage({
 
       {/* Main Login Card */}
       <div className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl dark:shadow-2xl relative overflow-hidden backdrop-blur-xl">
           <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
           {/* Form Header */}
           <div className="mb-6 text-center">
-            <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-400 mb-4 shadow-sm">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 text-amber-600 dark:text-amber-400 mb-4 shadow-sm">
               {mfaChallenge?.setupRequired ? (
                 <QrCode className="h-6 w-6" />
               ) : mfaChallenge ? (
@@ -221,14 +221,14 @@ export function PlatformLoginPage({
                 <LockKeyhole className="h-6 w-6" />
               )}
             </div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
               {mfaChallenge?.setupRequired
                 ? '2FA Device Enrollment'
                 : mfaChallenge
                   ? 'Two-Factor Authentication'
                   : 'Super Admin Sign In'}
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {mfaChallenge?.setupRequired
                 ? 'Scan the QR code or enter the secret in your authenticator'
                 : mfaChallenge
@@ -243,16 +243,16 @@ export function PlatformLoginPage({
           {errorInfo && (
             <div
               className={`mb-5 p-3.5 rounded-2xl border text-xs flex items-start gap-3 animate-fade-in ${errorInfo.isLockout
-                ? 'bg-amber-950/50 border-amber-500/50 text-amber-200'
-                : 'bg-red-950/50 border-red-800/60 text-red-200'
+                ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-500/50 text-amber-900 dark:text-amber-200'
+                : 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200'
                 }`}
             >
               <AlertTriangle
-                className={`h-4 w-4 shrink-0 mt-0.5 ${errorInfo.isLockout ? 'text-amber-400' : 'text-red-400'
+                className={`h-4 w-4 shrink-0 mt-0.5 ${errorInfo.isLockout ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
                   }`}
               />
               <div className="space-y-0.5">
-                <div className="font-bold text-white">{errorInfo.title}</div>
+                <div className="font-bold text-slate-900 dark:text-white">{errorInfo.title}</div>
                 <div className="text-[11px] leading-relaxed opacity-90">{errorInfo.message}</div>
               </div>
             </div>
@@ -260,10 +260,10 @@ export function PlatformLoginPage({
 
           {/* Security alert box */}
           {!errorInfo && (
-            <div className="mb-5 p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-200/90 flex items-start gap-2.5">
-              <ShieldAlert className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="mb-5 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 text-[11px] text-amber-900 dark:text-amber-200/90 flex items-start gap-2.5">
+              <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="leading-relaxed">
-                <strong>Privileged Environment:</strong> Zero tenant access keys. All logins are verified against <code className="font-mono text-amber-300">aud: platform</code>.
+                <strong>Privileged Environment:</strong> Zero tenant access keys. All logins are verified against <code className="font-mono text-amber-700 dark:text-amber-300">aud: platform</code>.
               </div>
             </div>
           )}
@@ -272,56 +272,35 @@ export function PlatformLoginPage({
           {!mfaChallenge && (
             <form onSubmit={handlePrimarySubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Platform Staff Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="staff@platform.local"
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-slate-300">
-                    TOTP Code (Optional for 1-Step Login)
-                  </label>
-                  <span className="text-[10px] text-slate-500 font-mono">6 digits</span>
-                </div>
-                <div className="relative">
-                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                  <input
-                    type="text"
-                    maxLength={6}
-                    autoComplete="one-time-code"
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder={isProd ? '••••••' : '123456'}
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm font-mono tracking-widest text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
                   />
                 </div>
               </div>
@@ -505,7 +484,7 @@ export function PlatformLoginPage({
                 <button
                   type="button"
                   onClick={reset2faChallengeState}
-                  className="w-full text-xs text-slate-400 hover:text-white transition-colors pt-1"
+                  className="w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors pt-1"
                 >
                   &larr; Back to password login
                 </button>
@@ -515,10 +494,10 @@ export function PlatformLoginPage({
 
           {/* Local Dev Helper Info & Role Quick-Select (development only) */}
           {!isProd && (
-            <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500">
-              <div className="font-bold text-slate-400 mb-1.5 flex items-center justify-between">
+            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
+              <div className="font-bold text-slate-600 dark:text-slate-400 mb-1.5 flex items-center justify-between">
                 <span>Seeded Platform Roles:</span>
-                <span className="text-[10px] text-amber-400/80 font-normal">Click to auto-fill</span>
+                <span className="text-[10px] text-amber-600 dark:text-amber-400/80 font-normal">Click to auto-fill</span>
               </div>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {[
@@ -539,15 +518,15 @@ export function PlatformLoginPage({
                       setErrorInfo(null);
                     }}
                     className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all ${email === r.email
-                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                      ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-300 dark:border-amber-500/50 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                   >
                     {r.label}
                   </button>
                 ))}
               </div>
-              <div>Password for all accounts: <code className="text-amber-400">password</code></div>
+              <div>Password for all accounts: <code className="text-amber-700 dark:text-amber-400">password</code></div>
             </div>
           )}
         </div>
