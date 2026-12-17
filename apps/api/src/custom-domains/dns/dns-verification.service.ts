@@ -97,10 +97,18 @@ export class DnsVerificationService {
     let cnameVerified = false;
     const errors: string[] = [];
 
+    const resolver =
+      typeof dns.Resolver === 'function' ? new dns.Resolver() : null;
+    if (resolver) {
+      resolver.setServers(['1.1.1.1', '8.8.8.8']);
+    }
+
     for (const record of records) {
       if (record.type === 'TXT' && record.name.startsWith('_hrm-verify')) {
         try {
-          const txtResults = await dns.resolveTxt(record.name);
+          const txtResults = resolver
+            ? await resolver.resolveTxt(record.name)
+            : await dns.resolveTxt(record.name);
           // resolveTxt returns string[][]
           const joinedValues = txtResults.map((chunk) => chunk.join(''));
           const foundMatch = joinedValues.some((val) => val.includes(verificationToken));
@@ -130,7 +138,9 @@ export class DnsVerificationService {
         }
       } else if (record.type === 'CNAME') {
         try {
-          const cnames = await dns.resolveCname(record.name);
+          const cnames = resolver
+            ? await resolver.resolveCname(record.name)
+            : await dns.resolveCname(record.name);
           const expected = this.expectedCnameTarget.toLowerCase();
           const match = cnames.some((c) => c.toLowerCase() === expected || c.toLowerCase().endsWith(expected));
 

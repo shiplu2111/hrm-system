@@ -128,3 +128,5 @@ jobs:
           fi
 
           docker compose -p monohr -f docker-compose.hostinger.yml ps
+          docker image prune -f
+          docker builder prune -af --filter "until=24h"
