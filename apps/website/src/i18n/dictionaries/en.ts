@@ -695,7 +695,7 @@ export const en = {
         features: [
           { label: 'Everything in Business', included: true },
           { label: 'Custom Country Rule Packs', included: true },
-          { label: 'SAML / OIDC Single Sign-On (Coming soon)', included: false },
+          { label: 'SAML / OIDC Single Sign-On', included: true },
           { label: 'Dedicated Success Manager', included: true },
         ],
       },

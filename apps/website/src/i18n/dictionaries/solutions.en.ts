@@ -250,7 +250,7 @@ export const solutionsEn = {
           id: 'branch-geofencing',
           title: 'Per-Branch Geofencing & Device Policy Support',
           description:
-            'Configure unique GPS coordinates and radius policies for each office or warehouse, paired with registered mobile device binding per site (biometric terminal connectors coming soon).',
+            'Configure unique GPS coordinates and radius policies for each office or warehouse, paired with registered mobile device binding and biometric/RFID terminal connectors per site.',
           moduleRefs: '',
           bullets: [
             'Warn or block clock-ins occurring outside assigned branch boundaries.',
@@ -393,7 +393,7 @@ export const solutionsEn = {
           moduleRefs: '',
           bullets: [
             'Bind allowed mobile devices per employee and detect suspicious multi-device logins.',
-            'Supports GPS coordinates, radius warning/blocking thresholds, and authorized device binding (biometric/QR terminal gateways coming soon).',
+            'Supports GPS coordinates, radius warning/blocking thresholds, authorized device binding, and biometric/QR terminal gateways (including ZKTeco ADMS push).',
             'Revoke lost or stolen employee devices instantly.',
           ],
         },

@@ -1,8 +1,15 @@
 import type {
+  CreateScheduledReportRequest,
+  DataExportTemplateRecord,
+  DataImportEntity,
+  DataImportExecuteResult,
+  DataImportPreviewResult,
   ReportCatalogView,
   ReportExportFormat,
   ReportPeriod,
   ReportResult,
+  ScheduledReportRecord,
+  UpdateScheduledReportRequest,
 } from '@hrm/shared-types';
 import { fetchTenantFile, type DownloadedFile } from './download';
 import { tenantApiRequest } from './tenant-api-client';
@@ -41,4 +48,73 @@ export function fetchReportExport(
     filename: `${reportId}.${format}`,
     errorMessage: (status) => `Export failed (${status})`,
   });
+}
+
+export function listScheduledReports(
+  companyId: string,
+): Promise<ScheduledReportRecord[]> {
+  return tenantApiRequest<ScheduledReportRecord[]>(
+    `/companies/${companyId}/reports/scheduled`,
+  );
+}
+
+export function createScheduledReport(
+  companyId: string,
+  input: CreateScheduledReportRequest,
+): Promise<ScheduledReportRecord> {
+  return tenantApiRequest<ScheduledReportRecord>(
+    `/companies/${companyId}/reports/scheduled`,
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+}
+
+export function updateScheduledReport(
+  companyId: string,
+  scheduleId: string,
+  input: UpdateScheduledReportRequest,
+): Promise<ScheduledReportRecord> {
+  return tenantApiRequest<ScheduledReportRecord>(
+    `/companies/${companyId}/reports/scheduled/${scheduleId}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+  );
+}
+
+export function deleteScheduledReport(
+  companyId: string,
+  scheduleId: string,
+): Promise<{ id: string; deleted: boolean }> {
+  return tenantApiRequest<{ id: string; deleted: boolean }>(
+    `/companies/${companyId}/reports/scheduled/${scheduleId}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function listExportTemplates(
+  companyId: string,
+): Promise<DataExportTemplateRecord[]> {
+  return tenantApiRequest<DataExportTemplateRecord[]>(
+    `/companies/${companyId}/reports/export-templates`,
+  );
+}
+
+export function previewDataImport(
+  companyId: string,
+  entity: DataImportEntity,
+  rows: Array<Record<string, unknown>>,
+): Promise<DataImportPreviewResult> {
+  return tenantApiRequest<DataImportPreviewResult>(
+    `/companies/${companyId}/reports/import/preview`,
+    { method: 'POST', body: JSON.stringify({ entity, rows }) },
+  );
+}
+
+export function executeDataImport(
+  companyId: string,
+  entity: DataImportEntity,
+  rows: Array<Record<string, unknown>>,
+): Promise<DataImportExecuteResult> {
+  return tenantApiRequest<DataImportExecuteResult>(
+    `/companies/${companyId}/reports/import/execute`,
+    { method: 'POST', body: JSON.stringify({ entity, rows }) },
+  );
 }

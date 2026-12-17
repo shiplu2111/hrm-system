@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ReportDefinition } from '@hrm/shared-types';
-import { usePermissions } from '@hrm/portal-ui';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import type {
+  DataExportTemplateRecord,
+  DataImportEntity,
+  DataImportExecuteResult,
+  DataImportPreviewResult,
+  ReportDefinition,
+  ReportExportFormat,
+  ScheduledReportFrequency,
+  ScheduledReportRecord,
+} from '@hrm/shared-types';
 import {
   Upload,
   CheckCircle2,
@@ -10,6 +18,7 @@ import {
   Plus,
   Download,
   Check,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -20,76 +29,282 @@ import { Toggle } from '@/components/ui/Toggle';
 import { ReportsHubNav } from '@/components/reports/ReportsHubNav';
 import { useCompany } from '@/context/CompanyContext';
 import { useNav } from '@/context/NavContext';
-import { getReportCatalog } from '@/lib/reports-api';
-import { reportsCopy } from '@/lib/reports-copy';
 import {
-  scheduledReports,
-  exportTemplates,
-  type ScheduledReport,
-} from '@/data/reportsData';
+  createScheduledReport,
+  deleteScheduledReport,
+  executeDataImport,
+  fetchReportExport,
+  getReportCatalog,
+  listExportTemplates,
+  listScheduledReports,
+  previewDataImport,
+  updateScheduledReport,
+} from '@/lib/reports-api';
+import { reportsCopy } from '@/lib/reports-copy';
+
+function parseCsvRows(text: string): Array<Record<string, unknown>> {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+  const splitCsvLine = (line: string): string[] => {
+    const out: string[] = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!;
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  const headers = splitCsvLine(lines[0]!);
+  return lines.slice(1).map((line) => {
+    const values = splitCsvLine(line);
+    const row: Record<string, unknown> = {};
+    headers.forEach((h, idx) => {
+      if (h) row[h] = values[idx] ?? '';
+    });
+    return row;
+  });
+}
 
 export function ReportsHubPage() {
   const { companyId } = useCompany();
   const { current } = useNav();
-  const { can } = usePermissions();
-  const visibleExportTemplates = exportTemplates.filter((tpl) => can(tpl.module, 'view'));
   const activeTab: 'scheduled' | 'import' | 'export' =
     current === 'data-import' ? 'import' : current === 'data-export' ? 'export' : 'scheduled';
   const [catalog, setCatalog] = useState<ReportDefinition[]>([]);
-  const [activeReport, setActiveReport] = useState<ReportDefinition | null>(null);
+  const [selectedReportId, setSelectedReportId] = useState<string>('');
 
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [schedList, setSchedList] = useState<ScheduledReport[]>(scheduledReports);
-  const [schedFrequency, setSchedFrequency] = useState<'Daily' | 'Weekly' | 'Monthly' | 'Quarterly'>('Monthly');
-  const [schedRecipients, setSchedRecipients] = useState('cfo@acme.com, vp.hr@acme.com');
+  const [schedList, setSchedList] = useState<ScheduledReportRecord[]>([]);
+  const [schedLoading, setSchedLoading] = useState(true);
+  const [schedSaving, setSchedSaving] = useState(false);
+  const [schedError, setSchedError] = useState<string | null>(null);
+  const [schedFrequency, setSchedFrequency] = useState<ScheduledReportFrequency>('monthly');
+  const [schedFormat, setSchedFormat] = useState<ReportExportFormat>('csv');
+  const [schedRecipients, setSchedRecipients] = useState('');
 
   const [importStep, setImportStep] = useState(1);
-  const [importEntity, setImportEntity] = useState('Employee Master Records');
-  const [uploadedFileName, setUploadedFileName] = useState('employee_batch_aug2024.csv');
-  const [importValidated, setImportValidated] = useState(false);
-  const [importSuccess, setImportSuccess] = useState(false);
+  const [importEntity, setImportEntity] = useState<DataImportEntity>('employees');
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [parsedRows, setParsedRows] = useState<Array<Record<string, unknown>>>([]);
+  const [importPreview, setImportPreview] = useState<DataImportPreviewResult | null>(null);
+  const [importResult, setImportResult] = useState<DataImportExecuteResult | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  const [exportTemplates, setExportTemplates] = useState<DataExportTemplateRecord[]>([]);
+  const [exportLoading, setExportLoading] = useState(true);
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const loadCatalog = useCallback(async () => {
     if (!companyId) return;
     try {
       const data = await getReportCatalog(companyId);
       setCatalog(data.reports);
+      if (data.reports.length > 0) {
+        setSelectedReportId((prev) => prev || data.reports[0]!.id);
+      }
     } catch {
       setCatalog([]);
     }
   }, [companyId]);
 
+  const loadSchedules = useCallback(async () => {
+    if (!companyId) return;
+    setSchedLoading(true);
+    setSchedError(null);
+    try {
+      const rows = await listScheduledReports(companyId);
+      setSchedList(rows);
+    } catch (err) {
+      setSchedError(err instanceof Error ? err.message : 'Failed to load scheduled reports.');
+    } finally {
+      setSchedLoading(false);
+    }
+  }, [companyId]);
+
+  const loadExportTemplates = useCallback(async () => {
+    if (!companyId) return;
+    setExportLoading(true);
+    setExportError(null);
+    try {
+      const rows = await listExportTemplates(companyId);
+      setExportTemplates(rows);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Failed to load export templates.');
+    } finally {
+      setExportLoading(false);
+    }
+  }, [companyId]);
+
   useEffect(() => {
     void loadCatalog();
-  }, [loadCatalog]);
+    void loadSchedules();
+    void loadExportTemplates();
+  }, [loadCatalog, loadSchedules, loadExportTemplates]);
 
-  const openScheduleModal = (report: ReportDefinition) => {
-    setActiveReport(report);
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportError(null);
+    setImportPreview(null);
+    setImportResult(null);
+    try {
+      const text = await file.text();
+      let rows: Array<Record<string, unknown>> = [];
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const parsed = JSON.parse(text) as unknown;
+        if (!Array.isArray(parsed)) {
+          throw new Error('JSON file must contain an array of row objects.');
+        }
+        rows = parsed as Array<Record<string, unknown>>;
+      } else {
+        rows = parseCsvRows(text);
+      }
+      if (rows.length === 0) {
+        throw new Error('No data rows detected in the selected file.');
+      }
+      setUploadedFileName(file.name);
+      setParsedRows(rows);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Could not parse file.');
+      setUploadedFileName(null);
+      setParsedRows([]);
+    }
+  };
+
+  const handleAdvanceImport = async () => {
+    if (!companyId) return;
+    if (importStep === 2) {
+      setImportBusy(true);
+      setImportError(null);
+      try {
+        const preview = await previewDataImport(companyId, importEntity, parsedRows);
+        setImportPreview(preview);
+        setImportStep(3);
+      } catch (err) {
+        setImportError(err instanceof Error ? err.message : 'Validation failed.');
+      } finally {
+        setImportBusy(false);
+      }
+      return;
+    }
+    setImportStep((s) => Math.min(4, s + 1));
+  };
+
+  const handleExecuteImport = async () => {
+    if (!companyId || parsedRows.length === 0) return;
+    setImportBusy(true);
+    setImportError(null);
+    try {
+      const result = await executeDataImport(companyId, importEntity, parsedRows);
+      setImportResult(result);
+      void loadExportTemplates();
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Bulk import failed.');
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleDownloadExport = async (tpl: DataExportTemplateRecord, format: ReportExportFormat) => {
+    if (!companyId) return;
+    const key = `${tpl.id}:${format}`;
+    setExportingKey(key);
+    setExportError(null);
+    try {
+      const { blob, filename } = await fetchReportExport(companyId, tpl.reportId, format);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Export download failed.');
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
+  const openScheduleModal = (report?: ReportDefinition) => {
+    if (report) {
+      setSelectedReportId(report.id);
+    } else if (catalog[0]) {
+      setSelectedReportId(catalog[0].id);
+    }
+    setSchedError(null);
     setScheduleModalOpen(true);
   };
 
-  const handleSaveSchedule = () => {
-    if (!activeReport) return;
-    const newSched: ScheduledReport = {
-      id: `sr-${Date.now()}`,
-      reportName: activeReport.title,
-      category: reportsCopy.categories[activeReport.category],
-      frequency: schedFrequency,
-      recipients: schedRecipients.split(',').map((s) => s.trim()),
-      nextRun: '2024-09-01 00:00',
-      format: 'CSV',
-      status: 'Active',
-    };
-    setSchedList((prev) => [newSched, ...prev]);
-    setScheduleModalOpen(false);
+  const handleSaveSchedule = async () => {
+    if (!companyId || !selectedReportId) return;
+    const recipients = schedRecipients
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (recipients.length === 0) {
+      setSchedError('Please enter at least one recipient email address.');
+      return;
+    }
+
+    setSchedSaving(true);
+    setSchedError(null);
+    try {
+      const created = await createScheduledReport(companyId, {
+        reportId: selectedReportId,
+        frequency: schedFrequency,
+        format: schedFormat,
+        recipients,
+      });
+      setSchedList((prev) => [created, ...prev]);
+      setSchedRecipients('');
+      setScheduleModalOpen(false);
+    } catch (err) {
+      setSchedError(err instanceof Error ? err.message : 'Failed to create scheduled report.');
+    } finally {
+      setSchedSaving(false);
+    }
   };
 
-  const toggleScheduleStatus = (id: string) => {
-    setSchedList((prev) =>
-      prev.map((s) =>
-        s.id === id ? { ...s, status: s.status === 'Active' ? 'Paused' : 'Active' } : s
-      )
-    );
+  const toggleScheduleStatus = async (sched: ScheduledReportRecord) => {
+    if (!companyId) return;
+    const nextStatus = sched.status === 'active' ? 'paused' : 'active';
+    try {
+      const updated = await updateScheduledReport(companyId, sched.id, { status: nextStatus });
+      setSchedList((prev) => prev.map((s) => (s.id === sched.id ? updated : s)));
+    } catch (err) {
+      setSchedError(err instanceof Error ? err.message : 'Failed to update schedule status.');
+    }
+  };
+
+  const handleDeleteSchedule = async (id: string) => {
+    if (!companyId) return;
+    try {
+      await deleteScheduledReport(companyId, id);
+      setSchedList((prev) => prev.filter((s) => s.id !== id));
+    } catch (err) {
+      setSchedError(err instanceof Error ? err.message : 'Failed to delete schedule.');
+    }
   };
 
   return (
@@ -148,15 +363,31 @@ export function ReportsHubPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[rgb(var(--border-base))]">
-                  {schedList.map((sched) => (
+                  {schedLoading && (
+                    <tr>
+                      <td colSpan={7} className="px-5 py-8 text-center text-xs text-muted">
+                        Loading scheduled reports...
+                      </td>
+                    </tr>
+                  )}
+                  {!schedLoading && schedList.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="px-5 py-8 text-center text-xs text-muted">
+                        No scheduled report deliveries configured yet. Click "New Schedule" to add one.
+                      </td>
+                    </tr>
+                  )}
+                  {!schedLoading && schedList.map((sched) => (
                     <tr key={sched.id} className="hover:bg-[rgb(var(--bg-hover))] transition-colors">
                       <td className="px-5 py-3.5 font-semibold text-primary">
                         {sched.reportName}
-                        <div className="text-xs text-muted font-normal">{sched.category}</div>
+                        <div className="text-xs text-muted font-normal">
+                          {reportsCopy.categories[sched.category] ?? sched.category}
+                        </div>
                       </td>
 
                       <td className="px-5 py-3.5 text-xs text-primary font-medium">
-                        <Badge tone="accent">{sched.frequency}</Badge>
+                        <Badge tone="accent" className="capitalize">{sched.frequency}</Badge>
                       </td>
 
                       <td className="px-5 py-3.5 text-xs text-secondary">
@@ -170,25 +401,35 @@ export function ReportsHubPage() {
                       </td>
 
                       <td className="px-5 py-3.5 text-xs font-mono text-secondary">
-                        {sched.nextRun}
+                        {new Date(sched.nextRunAt).toLocaleString()}
                       </td>
 
-                      <td className="px-5 py-3.5 text-xs font-semibold text-primary">
+                      <td className="px-5 py-3.5 text-xs font-semibold text-primary uppercase">
                         {sched.format}
                       </td>
 
                       <td className="px-5 py-3.5">
-                        <Badge tone={sched.status === 'Active' ? 'success' : 'neutral'} dot>
+                        <Badge tone={sched.status === 'active' ? 'success' : 'neutral'} dot className="capitalize">
                           {sched.status}
                         </Badge>
                       </td>
 
                       <td className="px-5 py-3.5 text-right">
-                        <Toggle
-                          checked={sched.status === 'Active'}
-                          onChange={() => toggleScheduleStatus(sched.id)}
-                          size="sm"
-                        />
+                        <div className="inline-flex items-center gap-2">
+                          <Toggle
+                            checked={sched.status === 'active'}
+                            onChange={() => void toggleScheduleStatus(sched)}
+                            size="sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteSchedule(sched.id)}
+                            className="p-1 text-muted hover:text-error-600 transition-colors"
+                            aria-label={`Delete ${sched.reportName} schedule`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -249,29 +490,52 @@ export function ReportsHubPage() {
                 <div className="space-y-4">
                   <div className="text-center mb-6">
                     <h3 className="text-base font-bold text-primary">Select Target Entity & Upload Spreadsheet</h3>
-                    <p className="text-xs text-secondary mt-1">Upload CSV or XLSX file containing bulk records.</p>
+                    <p className="text-xs text-secondary mt-1">Upload a CSV or JSON file containing bulk records.</p>
                   </div>
+
+                  {importError && (
+                    <div className="rounded-lg border border-error-300 bg-error-50 dark:bg-error-950/30 px-3 py-2 text-xs text-error-700 dark:text-error-300">
+                      {importError}
+                    </div>
+                  )}
 
                   <div>
                     <Label>Target Data Entity</Label>
-                    <Select value={importEntity} onChange={(e) => setImportEntity(e.target.value)}>
-                      <option>Employee Master Records</option>
-                      <option>Time & Attendance Clock Logs</option>
-                      <option>Salary Structure Assignments</option>
-                      <option>Leave Balance Allotments</option>
+                    <Select
+                      value={importEntity}
+                      onChange={(e) => {
+                        setImportEntity(e.target.value as DataImportEntity);
+                        setImportPreview(null);
+                        setImportResult(null);
+                      }}
+                    >
+                      <option value="employees">Employee Master Records</option>
+                      <option value="attendance">Time & Attendance Clock Logs</option>
                     </Select>
                   </div>
 
-                  <div className="border-2 border-dashed border-base rounded-2xl p-8 text-center space-y-3 hover:border-accent-500/50 transition-colors">
+                  <label className="block border-2 border-dashed border-base rounded-2xl p-8 text-center space-y-3 hover:border-accent-500/50 transition-colors cursor-pointer">
+                    <input
+                      type="file"
+                      accept=".csv,.json,text/csv,application/json"
+                      className="sr-only"
+                      onChange={(e) => void handleFileChange(e)}
+                    />
                     <Upload className="h-10 w-10 text-accent-500 mx-auto" />
                     <div>
-                      <div className="text-sm font-semibold text-primary">Drag & drop CSV or Excel file here</div>
-                      <div className="text-xs text-muted mt-0.5">Supports .csv, .xlsx, .xls up to 25MB</div>
+                      <div className="text-sm font-semibold text-primary">Click to select a CSV or JSON file</div>
+                      <div className="text-xs text-muted mt-0.5">
+                        {importEntity === 'employees'
+                          ? 'Expected columns: firstName, lastName, email, employeeNumber (optional), hireDate (optional)'
+                          : 'Expected columns: employeeNumber, date (YYYY-MM-DD), clockIn (optional), clockOut (optional)'}
+                      </div>
                     </div>
-                    <div className="text-xs font-mono text-accent-600 bg-accent-50 dark:bg-accent-950/40 px-3 py-1.5 rounded-lg inline-block border border-accent-500/30">
-                      Uploaded: {uploadedFileName} (142 rows detected)
-                    </div>
-                  </div>
+                    {uploadedFileName && (
+                      <div className="text-xs font-mono text-accent-600 bg-accent-50 dark:bg-accent-950/40 px-3 py-1.5 rounded-lg inline-block border border-accent-500/30">
+                        Loaded: {uploadedFileName} ({parsedRows.length} rows detected)
+                      </div>
+                    )}
+                  </label>
                 </div>
               )}
 
@@ -280,27 +544,24 @@ export function ReportsHubPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-primary">Step 2: Map File Headers to System Schema</h3>
-                      <p className="text-xs text-secondary">Match CSV column headers with HRMS database attributes.</p>
+                      <h3 className="text-base font-bold text-primary">Step 2: Detected File Columns</h3>
+                      <p className="text-xs text-secondary">
+                        Review detected headers and sample values from {uploadedFileName}.
+                      </p>
                     </div>
-                    <Badge tone="success">9 of 9 Mapped</Badge>
+                    <Badge tone="success">{Object.keys(parsedRows[0] ?? {}).length} Columns</Badge>
                   </div>
 
                   <div className="surface border border-base rounded-xl divide-y divide-[rgb(var(--border-base))] text-xs">
-                    {[
-                      { csvHeader: 'emp_id', systemField: 'Employee ID (Required)', sample: 'EMP-001' },
-                      { csvHeader: 'full_name', systemField: 'Full Legal Name (Required)', sample: 'Sarah Chen' },
-                      { csvHeader: 'email_addr', systemField: 'Work Email (Required)', sample: 'sarah.chen@acme.com' },
-                      { csvHeader: 'dept_name', systemField: 'Department', sample: 'Engineering' },
-                      { csvHeader: 'base_pay', systemField: 'Monthly Basic Salary', sample: '$7,500.00' },
-                      { csvHeader: 'join_date', systemField: 'Hire Date (YYYY-MM-DD)', sample: '2019-03-15' },
-                    ].map((row) => (
-                      <div key={row.csvHeader} className="p-3 grid grid-cols-3 items-center gap-2">
-                        <span className="font-mono text-primary font-semibold">{row.csvHeader}</span>
+                    {Object.keys(parsedRows[0] ?? {}).map((col) => (
+                      <div key={col} className="p-3 grid grid-cols-3 items-center gap-2">
+                        <span className="font-mono text-primary font-semibold">{col}</span>
                         <span className="text-secondary flex items-center gap-1">
-                          <ArrowRight className="h-3 w-3 text-muted" /> {row.systemField}
+                          <ArrowRight className="h-3 w-3 text-muted" /> {importEntity}
                         </span>
-                        <span className="text-muted text-right font-mono text-[11px]">Preview: {row.sample}</span>
+                        <span className="text-muted text-right font-mono text-[11px] truncate">
+                          Sample: {String(parsedRows[0]?.[col] ?? '—')}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -312,45 +573,50 @@ export function ReportsHubPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-primary">Step 3: Validation & Error Detection</h3>
-                      <p className="text-xs text-secondary">Automated syntax check across 142 parsed rows.</p>
+                      <h3 className="text-base font-bold text-primary">Step 3: Server Validation Preview</h3>
+                      <p className="text-xs text-secondary">
+                        Checked {importPreview?.totalRows ?? parsedRows.length} parsed rows against live database rules.
+                      </p>
                     </div>
-                    <Badge tone="warning">140 Passed · 2 Warnings</Badge>
+                    {importPreview && (
+                      <Badge tone={importPreview.errorCount > 0 ? 'warning' : 'success'}>
+                        {importPreview.validCount} Valid · {importPreview.warningCount} Warnings · {importPreview.errorCount} Errors
+                      </Badge>
+                    )}
                   </div>
 
-                  <div className="surface border border-base rounded-xl overflow-hidden text-xs">
+                  <div className="surface border border-base rounded-xl overflow-hidden text-xs max-h-80 overflow-y-auto">
                     <table className="w-full">
                       <thead className="bg-[rgb(var(--bg-muted))] border-b border-base">
                         <tr>
                           <th className="text-left px-4 py-2 font-semibold text-secondary">Row #</th>
-                          <th className="text-left px-4 py-2 font-semibold text-secondary">Employee</th>
-                          <th className="text-left px-4 py-2 font-semibold text-secondary">Validation Status</th>
-                          <th className="text-left px-4 py-2 font-semibold text-secondary">Resolution Message</th>
+                          <th className="text-left px-4 py-2 font-semibold text-secondary">Record</th>
+                          <th className="text-left px-4 py-2 font-semibold text-secondary">Status</th>
+                          <th className="text-left px-4 py-2 font-semibold text-secondary">Validation Message</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[rgb(var(--border-base))]">
-                        <tr>
-                          <td className="px-4 py-2.5 font-mono text-primary">Row #14</td>
-                          <td className="px-4 py-2.5 font-medium">David Kim (EMP-006)</td>
-                          <td className="px-4 py-2.5"><Badge tone="success">Valid</Badge></td>
-                          <td className="px-4 py-2.5 text-muted">All mandatory fields satisfied.</td>
-                        </tr>
-                        <tr className="bg-warning-50/20 dark:bg-warning-950/20">
-                          <td className="px-4 py-2.5 font-mono text-warning-700 font-bold">Row #32</td>
-                          <td className="px-4 py-2.5 font-medium">Alex Rivera</td>
-                          <td className="px-4 py-2.5"><Badge tone="warning">Warning</Badge></td>
-                          <td className="px-4 py-2.5 text-warning-700 dark:text-warning-300">
-                            Date format MM/DD/YYYY auto-converted to ISO standard.
-                          </td>
-                        </tr>
-                        <tr className="bg-warning-50/20 dark:bg-warning-950/20">
-                          <td className="px-4 py-2.5 font-mono text-warning-700 font-bold">Row #58</td>
-                          <td className="px-4 py-2.5 font-medium">Chloe Taylor</td>
-                          <td className="px-4 py-2.5"><Badge tone="warning">Warning</Badge></td>
-                          <td className="px-4 py-2.5 text-warning-700 dark:text-warning-300">
-                            Missing Emergency Contact (Defaulted to null).
-                          </td>
-                        </tr>
+                        {(importPreview?.rows ?? []).map((row) => (
+                          <tr key={row.rowNumber}>
+                            <td className="px-4 py-2.5 font-mono text-primary">Row #{row.rowNumber}</td>
+                            <td className="px-4 py-2.5 font-medium">{row.label}</td>
+                            <td className="px-4 py-2.5">
+                              <Badge
+                                tone={
+                                  row.status === 'valid'
+                                    ? 'success'
+                                    : row.status === 'warning'
+                                    ? 'warning'
+                                    : 'error'
+                                }
+                                className="capitalize"
+                              >
+                                {row.status}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-2.5 text-muted">{row.message}</td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
@@ -364,19 +630,34 @@ export function ReportsHubPage() {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-primary">Ready to Execute Import</h3>
+                    <h3 className="text-lg font-bold text-primary">
+                      {importResult ? 'Import Complete' : 'Ready to Execute Import'}
+                    </h3>
                     <p className="text-xs text-secondary mt-1">
-                      142 records will be inserted into <strong>{importEntity}</strong>. Audit logs will record this transaction.
+                      {importResult
+                        ? `Imported ${importResult.importedCount} record(s), skipped ${importResult.skippedCount}. Audit log recorded.`
+                        : `${importPreview?.validCount ?? parsedRows.length} valid record(s) ready to import into ${importEntity}.`}
                     </p>
                   </div>
+
+                  {importError && (
+                    <div className="rounded-lg border border-error-300 bg-error-50 dark:bg-error-950/30 px-3 py-2 text-xs text-error-700 dark:text-error-300">
+                      {importError}
+                    </div>
+                  )}
 
                   <Button
                     variant="primary"
                     size="lg"
                     className="w-full"
-                    onClick={() => setImportSuccess(true)}
+                    disabled={importBusy || Boolean(importResult)}
+                    onClick={() => void handleExecuteImport()}
                   >
-                    {importSuccess ? '✓ Import Completed (142 Records)' : 'Confirm & Start Import'}
+                    {importResult
+                      ? `✓ Completed (${importResult.importedCount} Imported)`
+                      : importBusy
+                      ? 'Importing...'
+                      : 'Confirm & Start Import'}
                   </Button>
                 </div>
               )}
@@ -385,7 +666,7 @@ export function ReportsHubPage() {
               <div className="flex items-center justify-between pt-6 mt-6 border-t border-base">
                 <Button
                   variant="secondary"
-                  disabled={importStep === 1}
+                  disabled={importStep === 1 || importBusy}
                   onClick={() => setImportStep((s) => Math.max(1, s - 1))}
                 >
                   <ArrowLeft className="h-4 w-4" /> Previous
@@ -394,9 +675,10 @@ export function ReportsHubPage() {
                 {importStep < 4 && (
                   <Button
                     variant="primary"
-                    onClick={() => setImportStep((s) => Math.min(4, s + 1))}
+                    disabled={parsedRows.length === 0 || importBusy}
+                    onClick={() => void handleAdvanceImport()}
                   >
-                    Next Step <ArrowRight className="h-4 w-4" />
+                    {importBusy ? 'Validating...' : 'Next Step'} <ArrowRight className="h-4 w-4" />
                   </Button>
                 )}
               </div>
@@ -431,16 +713,27 @@ export function ReportsHubPage() {
                     <th className="text-left px-5 py-3 text-xs font-semibold text-secondary uppercase tracking-wider">
                       Total Records
                     </th>
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-secondary uppercase tracking-wider">
-                      Last Exported
-                    </th>
                     <th className="text-right px-5 py-3 text-xs font-semibold text-secondary uppercase tracking-wider">
                       Export Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[rgb(var(--border-base))]">
-                  {visibleExportTemplates.map((tpl) => (
+                  {exportLoading && (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-8 text-center text-xs text-muted">
+                        Loading live export templates...
+                      </td>
+                    </tr>
+                  )}
+                  {exportError && !exportLoading && (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-6 text-center text-xs text-error-600">
+                        {exportError}
+                      </td>
+                    </tr>
+                  )}
+                  {!exportLoading && exportTemplates.map((tpl) => (
                     <tr key={tpl.id} className="hover:bg-[rgb(var(--bg-hover))] transition-colors">
                       <td className="px-5 py-3.5 font-semibold text-primary">
                         {tpl.entity}
@@ -454,23 +747,21 @@ export function ReportsHubPage() {
                         {tpl.recordCount.toLocaleString()} rows
                       </td>
 
-                      <td className="px-5 py-3.5 text-xs font-mono text-muted">
-                        {tpl.lastExported}
-                      </td>
-
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => alert(`Exporting ${tpl.entity} as CSV...`)}
+                            disabled={exportingKey === `${tpl.id}:csv`}
+                            onClick={() => void handleDownloadExport(tpl, 'csv')}
                           >
                             <Download className="h-3.5 w-3.5" /> CSV
                           </Button>
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => alert(`Exporting ${tpl.entity} as Excel...`)}
+                            disabled={exportingKey === `${tpl.id}:xlsx`}
+                            onClick={() => void handleDownloadExport(tpl, 'xlsx')}
                           >
                             <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
                           </Button>
@@ -490,30 +781,62 @@ export function ReportsHubPage() {
         open={scheduleModalOpen}
         onClose={() => setScheduleModalOpen(false)}
         title="Schedule Automated Report"
-        description={`Set up recurring delivery for: ${activeReport?.title || 'Report'}`}
+        description="Configure recurring email delivery from your report catalog."
         footer={
           <>
             <Button variant="secondary" onClick={() => setScheduleModalOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleSaveSchedule}>
-              Save Subscription
+            <Button variant="primary" onClick={() => void handleSaveSchedule()} disabled={schedSaving}>
+              {schedSaving ? 'Saving...' : 'Save Subscription'}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
+          {schedError && (
+            <div className="rounded-lg border border-error-300 bg-error-50 dark:bg-error-950/30 px-3 py-2 text-xs text-error-700 dark:text-error-300">
+              {schedError}
+            </div>
+          )}
+
           <div>
-            <Label>Delivery Frequency</Label>
+            <Label>Report</Label>
             <Select
-              value={schedFrequency}
-              onChange={(e) => setSchedFrequency(e.target.value as any)}
+              value={selectedReportId}
+              onChange={(e) => setSelectedReportId(e.target.value)}
             >
-              <option value="Daily">Daily (Every morning at 08:00)</option>
-              <option value="Weekly">Weekly (Every Monday at 08:00)</option>
-              <option value="Monthly">Monthly (1st of month)</option>
-              <option value="Quarterly">Quarterly</option>
+              {catalog.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.title} ({reportsCopy.categories[r.category]})
+                </option>
+              ))}
             </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Delivery Frequency</Label>
+              <Select
+                value={schedFrequency}
+                onChange={(e) => setSchedFrequency(e.target.value as ScheduledReportFrequency)}
+              >
+                <option value="daily">Daily (08:00 UTC)</option>
+                <option value="weekly">Weekly (Monday 08:00 UTC)</option>
+                <option value="monthly">Monthly (1st of month)</option>
+                <option value="quarterly">Quarterly</option>
+              </Select>
+            </div>
+            <div>
+              <Label>Export Format</Label>
+              <Select
+                value={schedFormat}
+                onChange={(e) => setSchedFormat(e.target.value as ReportExportFormat)}
+              >
+                <option value="csv">CSV</option>
+                <option value="xlsx">Excel (.xlsx)</option>
+              </Select>
+            </div>
           </div>
 
           <div>
@@ -521,7 +844,7 @@ export function ReportsHubPage() {
             <Input
               value={schedRecipients}
               onChange={(e) => setSchedRecipients(e.target.value)}
-              placeholder="e.g. cfo@acme.com, hr@acme.com"
+              placeholder="e.g. finance@company.com, hr@company.com"
             />
           </div>
         </div>

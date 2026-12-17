@@ -13,6 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { RequireFeature } from '../billing/require-enterprise-feature.decorator';
 import { RequirePermission, SelfService } from '../rbac/require-permission.decorator';
 import { AUTH_CONSTANTS } from './auth.constants';
 import type { AuthenticatedUser } from './auth.types';
@@ -35,6 +36,7 @@ export class SsoController {
 
   @Get('config')
   @ApiBearerAuth('access-token')
+  @RequireFeature('sso')
   @RequirePermission('settings', 'view')
   @ApiOperation({ summary: 'Get tenant Enterprise SSO (OIDC / SAML 2.0) configuration' })
   async getConfig() {
@@ -43,6 +45,7 @@ export class SsoController {
 
   @Put('config')
   @ApiBearerAuth('access-token')
+  @RequireFeature('sso')
   @RequirePermission('settings', 'edit')
   @ApiOperation({ summary: 'Save tenant Enterprise SSO (OIDC / SAML 2.0) configuration' })
   async updateConfig(

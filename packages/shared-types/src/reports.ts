@@ -41,3 +41,73 @@ export interface ReportResult {
 export interface ReportCatalogView {
   reports: ReportDefinition[];
 }
+
+export type ScheduledReportFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly';
+export type ScheduledReportStatus = 'active' | 'paused';
+
+export interface ScheduledReportRecord {
+  id: string;
+  companyId: string;
+  reportId: string;
+  reportName: string;
+  category: ReportCategory;
+  frequency: ScheduledReportFrequency;
+  format: ReportExportFormat;
+  recipients: string[];
+  nextRunAt: string;
+  lastRunAt: string | null;
+  lastRunStatus: string | null;
+  status: ScheduledReportStatus;
+  createdAt: string;
+}
+
+export interface CreateScheduledReportRequest {
+  reportId: string;
+  frequency: ScheduledReportFrequency;
+  format: ReportExportFormat;
+  recipients: string[];
+}
+
+export interface UpdateScheduledReportRequest {
+  frequency?: ScheduledReportFrequency;
+  format?: ReportExportFormat;
+  recipients?: string[];
+  status?: ScheduledReportStatus;
+}
+
+export interface DataExportTemplateRecord {
+  id: string;
+  entity: string;
+  reportId: string;
+  module: 'employee' | 'payroll' | 'attendance' | 'leave';
+  description: string;
+  recordCount: number;
+  availableFormats: ReportExportFormat[];
+}
+
+export type DataImportEntity = 'employees' | 'attendance';
+
+export interface DataImportValidationRow {
+  rowNumber: number;
+  label: string;
+  status: 'valid' | 'warning' | 'error';
+  message: string;
+}
+
+export interface DataImportPreviewResult {
+  entity: DataImportEntity;
+  totalRows: number;
+  validCount: number;
+  warningCount: number;
+  errorCount: number;
+  detectedColumns: string[];
+  requiredFields: string[];
+  rows: DataImportValidationRow[];
+}
+
+export interface DataImportExecuteResult {
+  entity: DataImportEntity;
+  importedCount: number;
+  skippedCount: number;
+  errors: string[];
+}

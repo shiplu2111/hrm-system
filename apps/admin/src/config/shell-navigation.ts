@@ -192,6 +192,7 @@ export const adminNavItems: AdminNavItem[] = [
       { label: 'Timesheets', page: 'timesheet', icon: Timer },
       { label: 'Timesheet Approvals', page: 'timesheet-approvals', icon: CheckSquare },
       { label: 'Shifts', page: 'shifts', icon: CalendarRange },
+      { label: 'Overtime Rules', page: 'ot-rules', icon: Timer },
       { label: 'Holiday Calendar', page: 'holidays', icon: Calendar },
       { label: 'Locations & Geofence', page: 'geofence', icon: MapPin },
     ],

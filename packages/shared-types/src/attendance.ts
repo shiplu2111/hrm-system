@@ -1,5 +1,10 @@
 import type { SyncableRecord } from './common';
+import type {
+  OvertimeCapBreachAction,
+  WorkingHoursOtRulePayload,
+} from './country-config';
 import type { AttendanceDisplayFields, LocaleContext } from './locale';
+import type { RuleLayer } from './rules';
 
 export type AttendanceStatus =
   | 'present'
@@ -457,4 +462,42 @@ export interface UpdateAttendanceCapturePolicyRequest {
   biometricThresholdPct: number;
   qrExpirySeconds: number;
   gpsToleranceMeters: number;
+}
+
+export interface CompanyOvertimeRuleLayerSummary {
+  layer: RuleLayer;
+  applied: boolean;
+  ruleId: string | null;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  payload: Record<string, unknown> | null;
+}
+
+export interface CompanyOvertimePolicyRecord {
+  companyId: string;
+  asOf: string;
+  hasCompanyOverride: boolean;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  config: WorkingHoursOtRulePayload;
+  autoApprovalThresholdHours: number;
+  layers: CompanyOvertimeRuleLayerSummary[];
+}
+
+export interface UpdateCompanyOvertimePolicyRequest {
+  weekdayMultiplier: number;
+  weekendMultiplier: number;
+  holidayMultiplier: number;
+  nightMultiplier: number;
+  nightShiftWindowStart?: string;
+  nightShiftWindowEnd?: string;
+  maxDailyOvertimeHours?: number | null;
+  maxWeeklyOvertimeHours?: number | null;
+  maxMonthlyOvertimeHours?: number | null;
+  actionOnCapBreach?: OvertimeCapBreachAction;
+  requireManagerApproval?: boolean;
+  timeOffInLieuAllowed?: boolean;
+  autoApprovalThresholdHours?: number | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
 }

@@ -148,6 +148,7 @@ model Tenant {
   notificationDeliveries        NotificationDelivery[]
   pushDeviceTokens              PushDeviceToken[]
   companyRules                  CompanyRule[]
+  scheduledReports              ScheduledReport[]
   employeeContractRules         EmployeeContractRule[]
   workflowInstances             WorkflowInstance[]
   employmentContracts           EmploymentContract[]
@@ -547,6 +548,7 @@ model Company {
   payrollAdjustments            PayrollAdjustment[]
   paymentBatches                PaymentBatch[]
   companyRules                  CompanyRule[]
+  scheduledReports              ScheduledReport[]
   documentTypes                 DocumentType[]
   customFieldDefinitions        CustomFieldDefinition[]
   holidays                      Holiday[]
@@ -7734,4 +7736,46 @@ model AttendanceCapturePolicy {
 
   @@index([tenantId])
   @@map("attendance_capture_policies")
+}
+
+enum ScheduledReportFrequency {
+  daily
+  weekly
+  monthly
+  quarterly
+
+  @@map("scheduled_report_frequency")
+}
+
+enum ScheduledReportStatus {
+  active
+  paused
+
+  @@map("scheduled_report_status")
+}
+
+model ScheduledReport {
+  id            String                   @id @default(uuid()) @db.Uuid
+  tenantId      String                   @map("tenant_id") @db.Uuid
+  companyId     String                   @map("company_id") @db.Uuid
+  reportId      String                   @map("report_id") @db.VarChar(80)
+  reportName    String                   @map("report_name") @db.VarChar(200)
+  category      String                   @db.VarChar(40)
+  frequency     ScheduledReportFrequency @default(monthly)
+  format        String                   @default("csv") @db.VarChar(10)
+  recipients    String[]
+  nextRunAt     DateTime                 @map("next_run_at") @db.Timestamptz(6)
+  lastRunAt     DateTime?                @map("last_run_at") @db.Timestamptz(6)
+  lastRunStatus String?                  @map("last_run_status") @db.VarChar(40)
+  status        ScheduledReportStatus    @default(active)
+  createdById   String?                  @map("created_by_id") @db.Uuid
+  createdAt     DateTime                 @default(now()) @map("created_at")
+  updatedAt     DateTime                 @updatedAt @map("updated_at")
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, companyId])
+  @@index([status, nextRunAt])
+  @@map("scheduled_reports")
 }

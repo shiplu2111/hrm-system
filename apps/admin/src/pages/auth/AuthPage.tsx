@@ -404,7 +404,22 @@ function LoginView({
       <button
         type="button"
         className="w-full h-11 rounded-xl border border-[rgb(var(--border-base))] bg-white/60 dark:bg-slate-800/60 hover:bg-[rgb(var(--bg-hover))] text-primary font-semibold text-sm transition-all flex items-center justify-center gap-2.5"
-        onClick={() => alert('Redirecting to SSO provider (Okta / Azure AD)...')}
+        onClick={async () => {
+          try {
+            const apiBase = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+            const redirectUri = `${window.location.origin}/`;
+            const res = await fetch(
+              `${apiBase}/auth/sso/authorize?redirectUri=${encodeURIComponent(redirectUri)}`,
+            );
+            const body = (await res.json()) as { data?: { authorizationUrl?: string }; error?: { message?: string } };
+            if (!res.ok || !body.data?.authorizationUrl) {
+              throw new Error(body.error?.message || 'Enterprise SSO is not configured for this workspace.');
+            }
+            window.location.assign(body.data.authorizationUrl);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Unable to start SSO sign-in.');
+          }
+        }}
       >
         <div className="h-5 w-5 rounded bg-slate-800 dark:bg-white flex items-center justify-center">
           <Chrome className="h-3.5 w-3.5 text-white dark:text-slate-800" />

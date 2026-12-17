@@ -95,6 +95,32 @@ export class ReportsService {
     };
   }
 
+  /** Used by background scheduled report delivery (company-wide scope). */
+  async exportForSchedule(
+    companyId: string,
+    reportId: string,
+    format: ReportExportFormat,
+  ): Promise<ReportExportPayload> {
+    const range = resolveReportDateRange();
+    const result = await this.generate(companyId, reportId, range, undefined);
+    const safeTitle = result.title.replace(/[^\w\-]+/g, '_').slice(0, 60);
+    const filename = `${safeTitle}_${result.period.from}_${result.period.to}.${fileExtensionForFormat(format)}`;
+
+    if (format === 'xlsx') {
+      return {
+        buffer: serializeReportXlsx(result.columns, result.rows, result.title),
+        contentType: contentTypeForFormat(format),
+        filename,
+      };
+    }
+
+    return {
+      buffer: serializeReportCsv(result.columns, result.rows),
+      contentType: contentTypeForFormat(format),
+      filename,
+    };
+  }
+
   private findKnownReport(reportId: string): ReportDefinition {
     const definition = findReportDefinition(reportId);
     if (!definition) {

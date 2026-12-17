@@ -3,6 +3,7 @@ import { PrismaModule } from '../database/prisma.module';
 import { LocaleModule } from '../locale/locale.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OrganizationModule } from '../organization/organization.module';
+import { RuleResolverModule } from '../rule-resolver/rule-resolver.module';
 import {
   AttendanceController,
   AttendanceCorrectionController,
@@ -15,9 +16,17 @@ import { AttendanceDevicesService } from './attendance-devices.service';
 import { AttendanceService } from './attendance.service';
 import { BiometricGatewayController } from './biometric-gateway.controller';
 import { BiometricGatewayService } from './biometric-gateway.service';
+import { OvertimePolicyController } from './overtime-policy.controller';
+import { OvertimePolicyService } from './overtime-policy.service';
 
 @Module({
-  imports: [PrismaModule, NotificationsModule, LocaleModule, OrganizationModule],
+  imports: [
+    PrismaModule,
+    NotificationsModule,
+    LocaleModule,
+    OrganizationModule,
+    RuleResolverModule,
+  ],
   controllers: [
     AttendanceController,
     CompanyAttendanceController,
@@ -25,18 +34,21 @@ import { BiometricGatewayService } from './biometric-gateway.service';
     AttendanceDevicesController,
     AttendanceCapturePolicyController,
     BiometricGatewayController,
+    OvertimePolicyController,
   ],
   providers: [
     AttendanceService,
     AttendanceDevicesService,
     AttendanceCapturePolicyService,
     BiometricGatewayService,
+    OvertimePolicyService,
   ],
   exports: [
     AttendanceService,
     AttendanceDevicesService,
     AttendanceCapturePolicyService,
     BiometricGatewayService,
+    OvertimePolicyService,
   ],
 })
 export class AttendanceModule {}

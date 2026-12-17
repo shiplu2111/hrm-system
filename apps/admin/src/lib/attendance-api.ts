@@ -9,9 +9,11 @@ import type {
   AttendanceDeviceType,
   AttendancePhase,
   CompanyAttendanceCorrectionItem,
+  CompanyOvertimePolicyRecord,
   CreateAttendanceDeviceRequest,
   UpdateAttendanceCapturePolicyRequest,
   UpdateAttendanceDeviceRequest,
+  UpdateCompanyOvertimePolicyRequest,
 } from '@hrm/shared-types';
 import { tenantApiRequest } from './tenant-api-client';
 
@@ -339,5 +341,34 @@ export function updateAttendanceCapturePolicy(
   return tenantApiRequest<AttendanceCapturePolicyRecord>(
     `/companies/${companyId}/attendance-capture-policy`,
     { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function getCompanyOvertimePolicy(
+  companyId: string,
+  asOf?: string,
+): Promise<CompanyOvertimePolicyRecord> {
+  const query = asOf ? `?asOf=${encodeURIComponent(asOf)}` : '';
+  return tenantApiRequest<CompanyOvertimePolicyRecord>(
+    `/companies/${companyId}/overtime-policy${query}`,
+  );
+}
+
+export function updateCompanyOvertimePolicy(
+  companyId: string,
+  input: UpdateCompanyOvertimePolicyRequest,
+): Promise<CompanyOvertimePolicyRecord> {
+  return tenantApiRequest<CompanyOvertimePolicyRecord>(
+    `/companies/${companyId}/overtime-policy`,
+    { method: 'PUT', body: JSON.stringify(input) },
+  );
+}
+
+export function resetCompanyOvertimePolicy(
+  companyId: string,
+): Promise<CompanyOvertimePolicyRecord> {
+  return tenantApiRequest<CompanyOvertimePolicyRecord>(
+    `/companies/${companyId}/overtime-policy`,
+    { method: 'DELETE' },
   );
 }
