@@ -49,6 +49,7 @@ import {
   ListChecks,
   Lock,
   Megaphone,
+  MapPin,
   MessageCircle,
   MessageSquare,
   PackageCheck,
@@ -177,6 +178,7 @@ export const adminNavItems: AdminNavItem[] = [
       { label: 'Employment Types', page: 'org-employment-types', icon: BadgeCheck },
       { label: 'Teams', page: 'org-teams', icon: UsersRound },
       { label: 'Cost Centres', page: 'org-cost-centres', icon: Landmark },
+      { label: 'Locations & Geofence', page: 'geofence', icon: MapPin },
     ],
   },
   {
@@ -191,6 +193,7 @@ export const adminNavItems: AdminNavItem[] = [
       { label: 'Timesheet Approvals', page: 'timesheet-approvals', icon: CheckSquare },
       { label: 'Shifts', page: 'shifts', icon: CalendarRange },
       { label: 'Holiday Calendar', page: 'holidays', icon: Calendar },
+      { label: 'Locations & Geofence', page: 'geofence', icon: MapPin },
     ],
   },
   {

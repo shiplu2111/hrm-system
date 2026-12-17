@@ -2,6 +2,7 @@ import {
   IsBoolean,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsObject,
   IsOptional,
   IsString,
@@ -325,6 +326,24 @@ export class CreateLocationDto {
   @IsOptional()
   @IsBoolean()
   isHq?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lng?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(50000)
+  geofenceRadiusM?: number | null;
 }
 
 export class UpdateLocationDto {
@@ -347,6 +366,24 @@ export class UpdateLocationDto {
   @IsOptional()
   @IsBoolean()
   isHq?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  lat?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  lng?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(50000)
+  geofenceRadiusM?: number | null;
 }
 
 export class UpdateTenantDto {

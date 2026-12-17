@@ -1,515 +1,568 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  CheckCircle2,
+  Compass,
+  ExternalLink,
+  Loader2,
   MapPin,
-  Plus,
-  Wifi,
-  Shield,
   Navigation,
   Pencil,
-  Trash2,
+  Plus,
   Search,
-  CheckCircle2,
+  Shield,
+  Trash2,
   Users,
 } from 'lucide-react';
+import type { CompanyBranchRecord } from '@hrm/shared-types';
+import { useCompany } from '@/context/CompanyContext';
+import {
+  createCompanyBranch,
+  deleteCompanyBranch,
+  listCompanyBranches,
+  updateCompanyBranch,
+} from '@/lib/organization-api';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { Input, Label, Select } from '@/components/ui/Form';
+import { Input, Label } from '@/components/ui/Form';
 import { Toggle } from '@/components/ui/Toggle';
 
-export interface GeofenceZone {
-  id: string;
-  name: string;
-  branch: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  radius: number; // meters
-  wifiSsid?: string;
-  strictGps: boolean;
-  allowMockLocation: boolean;
-  assignedDepartments: string[];
-  activeEmployees: number;
-  status: 'Active' | 'Inactive';
-}
-
-const initialZones: GeofenceZone[] = [
-  {
-    id: 'geo-1',
-    name: 'San Francisco HQ',
-    branch: 'SF HQ',
-    address: '100 Market St, Suite 400, San Francisco, CA 94105',
-    latitude: 37.7937,
-    longitude: -122.3965,
-    radius: 150,
-    wifiSsid: 'Acme-Corp-5G',
-    strictGps: true,
-    allowMockLocation: false,
-    assignedDepartments: ['Engineering', 'Product', 'Executive', 'HR'],
-    activeEmployees: 142,
-    status: 'Active',
-  },
-  {
-    id: 'geo-2',
-    name: 'New York Office',
-    branch: 'NY Office',
-    address: '350 5th Ave, Floor 22, New York, NY 10118',
-    latitude: 40.7484,
-    longitude: -73.9857,
-    radius: 200,
-    wifiSsid: 'Acme-NY-Secure',
-    strictGps: true,
-    allowMockLocation: false,
-    assignedDepartments: ['Sales', 'Marketing', 'Finance'],
-    activeEmployees: 86,
-    status: 'Active',
-  },
-  {
-    id: 'geo-3',
-    name: 'London Innovation Hub',
-    branch: 'London Hub',
-    address: '100 Bishopsgate, London EC2N 4AG, UK',
-    latitude: 51.5154,
-    longitude: -0.0826,
-    radius: 250,
-    wifiSsid: 'Acme-LDN-Guest/Staff',
-    strictGps: false,
-    allowMockLocation: false,
-    assignedDepartments: ['Engineering', 'Design', 'Support'],
-    activeEmployees: 48,
-    status: 'Active',
-  },
-  {
-    id: 'geo-4',
-    name: 'East Coast Logistics Hub',
-    branch: 'Warehouse East',
-    address: '700 Logistics Way, Edison, NJ 08817',
-    latitude: 40.5187,
-    longitude: -74.4121,
-    radius: 400,
-    wifiSsid: 'Acme-Warehouse-IoT',
-    strictGps: true,
-    allowMockLocation: false,
-    assignedDepartments: ['Operations', 'Logistics'],
-    activeEmployees: 64,
-    status: 'Inactive',
-  },
-];
-
 export function GeofencePage() {
-  const [zones, setZones] = useState<GeofenceZone[]>(initialZones);
+  const { companyId } = useCompany();
+  const [locations, setLocations] = useState<CompanyBranchRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+  const [filterMode, setFilterMode] = useState<'All' | 'Geofenced' | 'Unconfigured'>('All');
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingZone, setEditingZone] = useState<GeofenceZone | null>(null);
+  const [editing, setEditing] = useState<CompanyBranchRecord | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Form State
   const [formName, setFormName] = useState('');
-  const [formBranch, setFormBranch] = useState('SF HQ');
   const [formAddress, setFormAddress] = useState('');
-  const [formLat, setFormLat] = useState('37.7749');
-  const [formLng, setFormLng] = useState('-122.4194');
-  const [formRadius, setFormRadius] = useState(150);
-  const [formWifi, setFormWifi] = useState('');
-  const [formStrictGps, setFormStrictGps] = useState(true);
+  const [formTimezone, setFormTimezone] = useState(
+    Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  );
+  const [formLat, setFormLat] = useState('');
+  const [formLng, setFormLng] = useState('');
+  const [formRadius, setFormRadius] = useState('150');
+  const [formIsHq, setFormIsHq] = useState(false);
+
+  const loadLocations = useCallback(async () => {
+    if (!companyId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await listCompanyBranches(companyId);
+      setLocations(data);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load company locations.');
+    } finally {
+      setLoading(false);
+    }
+  }, [companyId]);
+
+  useEffect(() => {
+    void loadLocations();
+  }, [loadLocations]);
 
   const openCreateModal = () => {
-    setEditingZone(null);
+    setEditing(null);
     setFormName('');
-    setFormBranch('SF HQ');
     setFormAddress('');
-    setFormLat('37.7749');
-    setFormLng('-122.4194');
-    setFormRadius(150);
-    setFormWifi('');
-    setFormStrictGps(true);
+    setFormTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+    setFormLat('');
+    setFormLng('');
+    setFormRadius('150');
+    setFormIsHq(locations.length === 0);
+    setFormError(null);
     setModalOpen(true);
   };
 
-  const openEditModal = (zone: GeofenceZone) => {
-    setEditingZone(zone);
-    setFormName(zone.name);
-    setFormBranch(zone.branch);
-    setFormAddress(zone.address);
-    setFormLat(zone.latitude.toString());
-    setFormLng(zone.longitude.toString());
-    setFormRadius(zone.radius);
-    setFormWifi(zone.wifiSsid || '');
-    setFormStrictGps(zone.strictGps);
+  const openEditModal = (loc: CompanyBranchRecord) => {
+    setEditing(loc);
+    setFormName(loc.name);
+    setFormAddress(loc.address ?? '');
+    setFormTimezone(loc.timezone ?? '');
+    setFormLat(loc.lat !== null && loc.lat !== undefined ? String(loc.lat) : '');
+    setFormLng(loc.lng !== null && loc.lng !== undefined ? String(loc.lng) : '');
+    setFormRadius(
+      loc.geofenceRadiusM !== null && loc.geofenceRadiusM !== undefined
+        ? String(loc.geofenceRadiusM)
+        : '150',
+    );
+    setFormIsHq(loc.isHq);
+    setFormError(null);
     setModalOpen(true);
   };
 
-  const handleSave = () => {
-    if (!formName.trim()) return;
-
-    if (editingZone) {
-      setZones((prev) =>
-        prev.map((z) =>
-          z.id === editingZone.id
-            ? {
-                ...z,
-                name: formName,
-                branch: formBranch,
-                address: formAddress,
-                latitude: parseFloat(formLat) || 0,
-                longitude: parseFloat(formLng) || 0,
-                radius: formRadius,
-                wifiSsid: formWifi || undefined,
-                strictGps: formStrictGps,
-              }
-            : z
-        )
-      );
-    } else {
-      const newZone: GeofenceZone = {
-        id: `geo-${Date.now()}`,
-        name: formName,
-        branch: formBranch,
-        address: formAddress || 'Configured location coordinates',
-        latitude: parseFloat(formLat) || 0,
-        longitude: parseFloat(formLng) || 0,
-        radius: formRadius,
-        wifiSsid: formWifi || undefined,
-        strictGps: formStrictGps,
-        allowMockLocation: false,
-        assignedDepartments: ['All Departments'],
-        activeEmployees: 0,
-        status: 'Active',
-      };
-      setZones((prev) => [newZone, ...prev]);
+  const handleUseCurrentGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setFormError('Geolocation is not supported by your browser.');
+      return;
     }
-    setModalOpen(false);
-  };
-
-  const toggleZoneStatus = (id: string) => {
-    setZones((prev) =>
-      prev.map((z) =>
-        z.id === id
-          ? { ...z, status: z.status === 'Active' ? 'Inactive' : 'Active' }
-          : z
-      )
+    setLocatingGps(true);
+    setFormError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFormLat(pos.coords.latitude.toFixed(6));
+        setFormLng(pos.coords.longitude.toFixed(6));
+        setLocatingGps(false);
+      },
+      (geoErr) => {
+        setFormError(
+          geoErr.message || 'Unable to retrieve your current GPS coordinates.',
+        );
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
-  const deleteZone = (id: string) => {
-    setZones((prev) => prev.filter((z) => z.id !== id));
+  const handleSave = async () => {
+    if (!companyId) return;
+    const trimmedName = formName.trim();
+    if (!trimmedName) {
+      setFormError('Location name is required.');
+      return;
+    }
+
+    const parsedLat = formLat.trim() ? Number(formLat) : null;
+    const parsedLng = formLng.trim() ? Number(formLng) : null;
+    const parsedRadius = formRadius.trim() ? Math.round(Number(formRadius)) : null;
+
+    if (parsedLat !== null && (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90)) {
+      setFormError('Latitude must be between -90 and 90.');
+      return;
+    }
+    if (parsedLng !== null && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180)) {
+      setFormError('Longitude must be between -180 and 180.');
+      return;
+    }
+    if ((parsedLat !== null) !== (parsedLng !== null)) {
+      setFormError('Provide both Latitude and Longitude, or leave both blank.');
+      return;
+    }
+    if (
+      parsedRadius !== null &&
+      (!Number.isFinite(parsedRadius) || parsedRadius < 10 || parsedRadius > 50000)
+    ) {
+      setFormError('Geofence radius must be between 10 and 50,000 meters.');
+      return;
+    }
+
+    setSaving(true);
+    setFormError(null);
+    try {
+      const payload = {
+        name: trimmedName,
+        address: formAddress.trim() || null,
+        timezone: formTimezone.trim() || null,
+        lat: parsedLat,
+        lng: parsedLng,
+        geofenceRadiusM: parsedLat !== null ? parsedRadius ?? 150 : parsedRadius,
+        isHq: formIsHq,
+      };
+
+      if (editing) {
+        await updateCompanyBranch(companyId, editing.id, payload);
+      } else {
+        await createCompanyBranch(companyId, payload);
+      }
+
+      setModalOpen(false);
+      await loadLocations();
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to save location.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const filteredZones = zones.filter((z) => {
-    const matchesSearch =
-      z.name.toLowerCase().includes(search.toLowerCase()) ||
-      z.branch.toLowerCase().includes(search.toLowerCase()) ||
-      z.address.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'All' || z.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const handleDelete = async (loc: CompanyBranchRecord) => {
+    if (!companyId) return;
+    if (loc.employeeCount > 0) {
+      setError(`Cannot delete "${loc.name}" while ${loc.employeeCount} employee(s) are assigned.`);
+      return;
+    }
+    try {
+      await deleteCompanyBranch(companyId, loc.id);
+      await loadLocations();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to delete location.');
+    }
+  };
 
-  const totalEmployees = zones.reduce((sum, z) => sum + z.activeEmployees, 0);
-  const activeCount = zones.filter((z) => z.status === 'Active').length;
+  const isGeofenced = (loc: CompanyBranchRecord) =>
+    loc.lat !== null && loc.lng !== null && (loc.geofenceRadiusM ?? 0) > 0;
+
+  const filteredLocations = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    return locations.filter((loc) => {
+      const matchSearch =
+        !q ||
+        loc.name.toLowerCase().includes(q) ||
+        (loc.address ?? '').toLowerCase().includes(q) ||
+        (loc.timezone ?? '').toLowerCase().includes(q);
+      const geofenced = isGeofenced(loc);
+      const matchFilter =
+        filterMode === 'All' ||
+        (filterMode === 'Geofenced' && geofenced) ||
+        (filterMode === 'Unconfigured' && !geofenced);
+      return matchSearch && matchFilter;
+    });
+  }, [locations, search, filterMode]);
+
+  const geofencedList = locations.filter(isGeofenced);
+  const totalAssignedStaff = locations.reduce((acc, l) => acc + (l.employeeCount || 0), 0);
+  const avgRadius =
+    geofencedList.length > 0
+      ? Math.round(
+          geofencedList.reduce((acc, l) => acc + (l.geofenceRadiusM ?? 0), 0) /
+            geofencedList.length,
+        )
+      : 0;
 
   return (
     <div className="p-4 lg:p-6 space-y-6 max-w-[1400px] mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-primary">Geofencing & Location Zones</h1>
+          <h1 className="text-xl font-bold text-primary">Locations &amp; Geo-Fence Settings</h1>
           <p className="text-sm text-secondary mt-0.5">
-            Define GPS boundaries and Wi-Fi networks to validate on-site employee clock-ins.
+            Configure office branches, GPS coordinates, and geofence perimeter radii for mobile attendance verification.
           </p>
         </div>
-        <Button variant="primary" onClick={openCreateModal}>
-          <Plus className="h-4 w-4" /> Add Geofence Zone
+        <Button onClick={openCreateModal}>
+          <Plus className="h-4 w-4" />
+          Add Location / Zone
         </Button>
       </div>
 
-      {/* KPI Stats */}
+      {/* Live Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface rounded-xl border border-base shadow-card p-4 flex items-center gap-4">
-          <div className="h-11 w-11 rounded-lg bg-accent-50 dark:bg-accent-950/40 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
-            <MapPin className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-primary">{zones.length}</div>
-            <div className="text-xs text-secondary">Total Geofences</div>
-          </div>
-        </div>
-
-        <div className="surface rounded-xl border border-base shadow-card p-4 flex items-center gap-4">
-          <div className="h-11 w-11 rounded-lg bg-success-50 dark:bg-success-950/40 text-success-600 dark:text-success-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-primary">{activeCount}</div>
-            <div className="text-xs text-secondary">Active Zones</div>
-          </div>
-        </div>
-
-        <div className="surface rounded-xl border border-base shadow-card p-4 flex items-center gap-4">
-          <div className="h-11 w-11 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <Wifi className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-primary">
-              {zones.filter((z) => !!z.wifiSsid).length}
+        <Card>
+          <CardBody className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-accent-50 dark:bg-accent-950/50 text-accent-600 dark:text-accent-400">
+              <MapPin className="h-5 w-5" />
             </div>
-            <div className="text-xs text-secondary">Wi-Fi Bound Zones</div>
-          </div>
-        </div>
+            <div>
+              <div className="text-2xl font-bold text-primary">{locations.length}</div>
+              <div className="text-xs text-muted">Total Locations</div>
+            </div>
+          </CardBody>
+        </Card>
 
-        <div className="surface rounded-xl border border-base shadow-card p-4 flex items-center gap-4">
-          <div className="h-11 w-11 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-            <Users className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-primary">{totalEmployees}</div>
-            <div className="text-xs text-secondary">Assigned Employees</div>
-          </div>
-        </div>
+        <Card>
+          <CardBody className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-primary">{geofencedList.length}</div>
+              <div className="text-xs text-muted">Geo-Fenced Active</div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardBody className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+              <Users className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-primary">{totalAssignedStaff}</div>
+              <div className="text-xs text-muted">Assigned Employees</div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardBody className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400">
+              <Shield className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-primary">
+                {avgRadius > 0 ? `${avgRadius}m` : '—'}
+              </div>
+              <div className="text-xs text-muted">Avg. Geofence Radius</div>
+            </div>
+          </CardBody>
+        </Card>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-          <Input
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search zones by name, address, or branch..."
-            className="pl-9"
+            placeholder="Search branch name, address, or timezone..."
+            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg surface border border-base focus:outline-none focus:border-accent-500 text-primary placeholder:text-muted"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-secondary font-medium">Status:</span>
-          {(['All', 'Active', 'Inactive'] as const).map((st) => (
+
+        <div className="flex items-center gap-1.5 bg-[rgb(var(--bg-muted))] p-1 rounded-lg">
+          {(['All', 'Geofenced', 'Unconfigured'] as const).map((tab) => (
             <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                statusFilter === st
-                  ? 'bg-accent-600 text-white shadow-sm'
-                  : 'surface border border-base text-secondary hover:text-primary hover:bg-[rgb(var(--bg-hover))]'
+              key={tab}
+              type="button"
+              onClick={() => setFilterMode(tab)}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                filterMode === tab
+                  ? 'surface text-primary shadow-sm'
+                  : 'text-secondary hover:text-primary'
               }`}
             >
-              {st}
+              {tab}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Geofence Zones List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredZones.map((zone) => (
-          <Card key={zone.id} className="overflow-hidden hover:shadow-card-hover transition-shadow">
-            {/* Visual map preview banner */}
-            <div className="h-28 bg-[rgb(var(--bg-muted))] relative border-b border-base overflow-hidden flex items-center justify-center">
-              <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]" />
-              {/* Center zone pin with animated wave */}
-              <div className="relative flex items-center justify-center">
-                <div className="absolute h-20 w-20 rounded-full bg-accent-500/15 animate-ping" />
-                <div className="absolute h-14 w-14 rounded-full border border-accent-500/40 bg-accent-500/10 flex items-center justify-center text-[10px] font-mono text-accent-600 font-semibold">
-                  {zone.radius}m
-                </div>
-                <div className="relative h-8 w-8 rounded-full bg-accent-600 text-white flex items-center justify-center shadow-lg">
-                  <MapPin className="h-4 w-4" />
-                </div>
-              </div>
+      {error ? (
+        <div className="rounded-xl border border-error-300 bg-error-50 dark:border-error-800 dark:bg-error-950/30 px-4 py-3 text-sm text-error-700 dark:text-error-300">
+          {error}
+        </div>
+      ) : null}
 
-              {/* Coordinates Pill */}
-              <div className="absolute bottom-2 left-3 bg-[rgb(var(--bg-surface))] border border-base px-2 py-0.5 rounded text-[11px] font-mono text-muted flex items-center gap-1.5">
-                <Navigation className="h-3 w-3 text-accent-500" />
-                {zone.latitude.toFixed(4)}, {zone.longitude.toFixed(4)}
-              </div>
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-secondary gap-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span>Loading company locations...</span>
+        </div>
+      ) : filteredLocations.length === 0 ? (
+        <Card>
+          <CardBody className="py-12 text-center space-y-2">
+            <MapPin className="h-8 w-8 mx-auto text-muted" />
+            <div className="text-sm font-semibold text-primary">No locations found</div>
+            <p className="text-xs text-muted">
+              Add an office location with GPS coordinates and a geofence radius to enforce location-based attendance.
+            </p>
+          </CardBody>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredLocations.map((loc) => {
+            const fenced = isGeofenced(loc);
+            return (
+              <Card key={loc.id} className="hover:border-accent-300 dark:hover:border-accent-700 transition-colors">
+                <CardBody className="space-y-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base font-bold text-primary truncate">{loc.name}</h3>
+                        {loc.isHq ? <Badge tone="info">HQ</Badge> : null}
+                        <Badge tone={fenced ? 'success' : 'warning'}>
+                          {fenced ? 'Geo-Fence Active' : 'No GPS Set'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted truncate">
+                        {loc.address || 'No street address configured'}
+                      </p>
+                    </div>
 
-              <div className="absolute top-2 right-3">
-                <Badge tone={zone.status === 'Active' ? 'success' : 'neutral'} dot>
-                  {zone.status}
-                </Badge>
-              </div>
-            </div>
-
-            <CardBody className="space-y-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-primary text-base">{zone.name}</h3>
-                    <Badge tone="accent">{zone.branch}</Badge>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(loc)}
+                        className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-[rgb(var(--bg-hover))] transition-colors cursor-pointer"
+                        title="Edit location & geofence"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(loc)}
+                        className="p-1.5 rounded-lg text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                        title="Delete location"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-xs text-secondary mt-1 line-clamp-1">{zone.address}</p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    onClick={() => openEditModal(zone)}
-                    className="p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-[rgb(var(--bg-hover))] transition-colors"
-                    title="Edit Zone"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => deleteZone(zone.id)}
-                    className="p-1.5 rounded-lg text-secondary hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors"
-                    title="Delete Zone"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
 
-              {/* Zone Details */}
-              <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-base">
-                <div className="flex items-center gap-1.5 text-secondary">
-                  <Navigation className="h-3.5 w-3.5 text-muted" />
-                  <span>Radius: <strong className="text-primary font-medium">{zone.radius} meters</strong></span>
-                </div>
-                <div className="flex items-center gap-1.5 text-secondary">
-                  <Users className="h-3.5 w-3.5 text-muted" />
-                  <span>Staff: <strong className="text-primary font-medium">{zone.activeEmployees}</strong></span>
-                </div>
-                <div className="flex items-center gap-1.5 text-secondary col-span-2">
-                  <Wifi className="h-3.5 w-3.5 text-muted" />
-                  <span>Wi-Fi SSID: <strong className="text-primary font-medium">{zone.wifiSsid || 'None (GPS only)'}</strong></span>
-                </div>
-              </div>
+                  {/* Coordinate & Radius Box */}
+                  <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-[rgb(var(--bg-muted))] text-xs">
+                    <div className="flex items-center gap-2">
+                      <Navigation className="h-4 w-4 text-accent-500 shrink-0" />
+                      <div>
+                        <div className="text-muted">GPS Coordinates</div>
+                        <div className="font-mono font-medium text-primary">
+                          {loc.lat !== null && loc.lng !== null
+                            ? `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`
+                            : 'Not configured'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Compass className="h-4 w-4 text-purple-500 shrink-0" />
+                      <div>
+                        <div className="text-muted">Perimeter Radius</div>
+                        <div className="font-semibold text-primary">
+                          {loc.geofenceRadiusM ? `${loc.geofenceRadiusM} meters` : 'Not set'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-              {/* Security & Enforcement Flags */}
-              <div className="flex items-center justify-between pt-2 border-t border-base text-xs">
-                <div className="flex items-center gap-2">
-                  <Shield className="h-3.5 w-3.5 text-accent-500" />
-                  <span className="text-muted">Strict GPS Enforcement</span>
-                </div>
-                <Toggle
-                  checked={zone.strictGps}
-                  onChange={() => {
-                    setZones((prev) =>
-                      prev.map((z) =>
-                        z.id === zone.id ? { ...z, strictGps: !z.strictGps } : z
-                      )
-                    );
-                  }}
-                  size="sm"
-                />
-              </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-base text-xs">
+                    <div className="flex items-center gap-3 text-secondary">
+                      <span>
+                        Assigned: <strong className="text-primary">{loc.employeeCount} staff</strong>
+                      </span>
+                      {loc.timezone ? <span>· {loc.timezone}</span> : null}
+                    </div>
+                    {loc.lat !== null && loc.lng !== null ? (
+                      <a
+                        href={`https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=17/${loc.lat}/${loc.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-accent-600 hover:underline dark:text-accent-400"
+                      >
+                        View Map
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : null}
+                  </div>
+                </CardBody>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
-              {/* Status Toggle */}
-              <div className="flex items-center justify-between pt-2 border-t border-base text-xs">
-                <span className="text-secondary font-medium">Zone Active</span>
-                <Toggle
-                  checked={zone.status === 'Active'}
-                  onChange={() => toggleZoneStatus(zone.id)}
-                  size="sm"
-                />
-              </div>
-            </CardBody>
-          </Card>
-        ))}
-      </div>
-
-      {/* Add / Edit Geofence Modal */}
+      {/* Create / Edit Modal */}
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingZone ? 'Edit Geofence Zone' : 'Add Geofence Zone'}
-        description="Specify GPS coordinates, radius, and network restrictions."
+        onClose={() => !saving && setModalOpen(false)}
+        title={editing ? `Edit Location: ${editing.name}` : 'Add Office Location & Geo-Fence'}
+        size="md"
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleSave}>
-              {editingZone ? 'Save Changes' : 'Create Geofence'}
+            <Button onClick={() => void handleSave()} disabled={saving}>
+              {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Location'}
             </Button>
-          </>
+          </div>
         }
       >
         <div className="space-y-4">
+          {formError ? (
+            <div className="rounded-lg border border-error-300 bg-error-50 dark:border-error-800 dark:bg-error-950/30 px-3 py-2 text-xs text-error-700 dark:text-error-300">
+              {formError}
+            </div>
+          ) : null}
+
           <div>
-            <Label>Zone Name</Label>
+            <Label>Location / Branch Name *</Label>
             <Input
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
-              placeholder="e.g. San Francisco HQ"
+              placeholder="e.g. Dhaka HQ"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Branch Office</Label>
-              <Select value={formBranch} onChange={(e) => setFormBranch(e.target.value)}>
-                <option value="SF HQ">SF HQ</option>
-                <option value="NY Office">NY Office</option>
-                <option value="London Hub">London Hub</option>
-                <option value="Warehouse East">Warehouse East</option>
-              </Select>
-            </div>
-            <div>
-              <Label>Geofence Radius (meters)</Label>
-              <Input
-                type="number"
-                min="50"
-                max="2000"
-                step="25"
-                value={formRadius}
-                onChange={(e) => setFormRadius(parseInt(e.target.value) || 100)}
-              />
-            </div>
-          </div>
-
           <div>
-            <Label>Physical Address</Label>
+            <Label>Physical Street Address</Label>
             <Input
               value={formAddress}
               onChange={(e) => setFormAddress(e.target.value)}
-              placeholder="e.g. 100 Market St, Suite 400"
+              placeholder="e.g. Gulshan Avenue, Dhaka 1212"
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Latitude</Label>
-              <Input
-                type="number"
-                step="any"
-                value={formLat}
-                onChange={(e) => setFormLat(e.target.value)}
-                placeholder="37.7749"
-              />
-            </div>
-            <div>
-              <Label>Longitude</Label>
-              <Input
-                type="number"
-                step="any"
-                value={formLng}
-                onChange={(e) => setFormLng(e.target.value)}
-                placeholder="-122.4194"
-              />
-            </div>
           </div>
 
           <div>
-            <Label>Allowed Wi-Fi SSID (Optional)</Label>
+            <Label>Timezone</Label>
             <Input
-              value={formWifi}
-              onChange={(e) => setFormWifi(e.target.value)}
-              placeholder="e.g. Acme-Corp-5G"
+              value={formTimezone}
+              onChange={(e) => setFormTimezone(e.target.value)}
+              placeholder="e.g. Asia/Dhaka"
             />
-            <p className="text-[11px] text-muted mt-1">
-              If specified, mobile clock-ins will require connection to this network or GPS match.
-            </p>
           </div>
 
-          <div className="surface border border-base rounded-lg p-3 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-semibold text-primary">Strict GPS Verification</div>
-              <div className="text-[11px] text-secondary">
-                Block check-in attempts if device GPS accuracy is low or mock location is detected.
+          <div className="rounded-xl border border-base p-3.5 space-y-3 bg-[rgb(var(--bg-muted))]/40">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-primary">Geo-Location Coordinates</div>
+                <div className="text-[11px] text-muted">
+                  Used for mobile check-in radius validation
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleUseCurrentGps}
+                disabled={locatingGps}
+                className="gap-1.5"
+              >
+                {locatingGps ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Navigation className="h-3.5 w-3.5" />
+                )}
+                Use Current GPS
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <Label>Latitude</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  value={formLat}
+                  onChange={(e) => setFormLat(e.target.value)}
+                  placeholder="23.8103"
+                />
+              </div>
+              <div>
+                <Label>Longitude</Label>
+                <Input
+                  type="number"
+                  step="any"
+                  value={formLng}
+                  onChange={(e) => setFormLng(e.target.value)}
+                  placeholder="90.4125"
+                />
+              </div>
+              <div>
+                <Label>Radius (Meters)</Label>
+                <Input
+                  type="number"
+                  min={10}
+                  max={50000}
+                  value={formRadius}
+                  onChange={(e) => setFormRadius(e.target.value)}
+                  placeholder="150"
+                />
               </div>
             </div>
-            <Toggle checked={formStrictGps} onChange={() => setFormStrictGps(!formStrictGps)} size="sm" />
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-base">
+            <div>
+              <div className="text-sm font-medium text-primary">Primary Headquarters (HQ)</div>
+              <div className="text-xs text-muted">Mark this branch as the company&apos;s main HQ</div>
+            </div>
+            <Toggle checked={formIsHq} onChange={setFormIsHq} />
           </div>
         </div>
       </Modal>
     </div>
   );
 }
-

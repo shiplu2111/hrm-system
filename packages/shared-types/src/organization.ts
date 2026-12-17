@@ -301,6 +301,9 @@ export interface CompanyBranchRecord {
   name: string;
   address: string | null;
   timezone: string | null;
+  lat: number | null;
+  lng: number | null;
+  geofenceRadiusM: number | null;
   isHq: boolean;
   employeeCount: number;
   createdAt: string;
@@ -311,6 +314,9 @@ export interface CreateCompanyBranchRequest {
   name: string;
   address?: string | null;
   timezone?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  geofenceRadiusM?: number | null;
   isHq?: boolean;
 }
 
@@ -318,5 +324,8 @@ export interface UpdateCompanyBranchRequest {
   name?: string;
   address?: string | null;
   timezone?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  geofenceRadiusM?: number | null;
   isHq?: boolean;
 }
