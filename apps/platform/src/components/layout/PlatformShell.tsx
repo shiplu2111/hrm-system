@@ -51,6 +51,7 @@ import { PlatformLeadsPage } from '@/pages/platform/PlatformLeadsPage';
 import { MyAccountPage } from '@/pages/platform/MyAccountPage';
 import { SupportSessionsLogPage } from '@/pages/platform/SupportSessionsLogPage';
 import { ContentDashboardPage } from '@/pages/platform/ContentDashboardPage';
+import { WebsiteAnalyticsPage } from '@/pages/platform/WebsiteAnalyticsPage';
 import { CmsPagesPage } from '@/pages/platform/CmsPagesPage';
 import { BlogManagementPage } from '@/pages/platform/BlogManagementPage';
 import { ChangelogManagementPage } from '@/pages/platform/ChangelogManagementPage';
@@ -194,6 +195,8 @@ export function PlatformShell({
         return <BrandingDomainsPage />;
       case 'cms-dashboard':
         return <ContentDashboardPage />;
+      case 'website-analytics':
+        return <WebsiteAnalyticsPage />;
       case 'cms-pages':
         return <CmsPagesPage />;
       case 'cms-blog':

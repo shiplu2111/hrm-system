@@ -30,6 +30,7 @@ import { PublicLeadsModule } from './leads/public-leads.module';
 import { PublicComplianceModule } from './legal/public-compliance.module';
 import { PublicLoginModule } from './login/public-login.module';
 import { PublicSignupModule } from './signup/public-signup.module';
+import { WebsiteAnalyticsModule } from './website-analytics/website-analytics.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { PublicSignupModule } from './signup/public-signup.module';
     PublicLeadsModule,
     PublicComplianceModule,
     PublicLoginModule,
+    WebsiteAnalyticsModule,
   ],
   exports: [
     CountriesModule,
@@ -97,6 +99,7 @@ import { PublicSignupModule } from './signup/public-signup.module';
     PublicLeadsModule,
     PublicComplianceModule,
     PublicLoginModule,
+    WebsiteAnalyticsModule,
   ],
 })
 export class PlatformModule { }

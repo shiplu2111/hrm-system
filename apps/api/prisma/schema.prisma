@@ -7815,3 +7815,30 @@ model WfhRequest {
   @@index([employeeId, startDate, endDate])
   @@map("wfh_requests")
 }
+
+model WebsiteVisit {
+  id          String   @id @default(uuid()) @db.Uuid
+  visitorHash String   @map("visitor_hash") @db.VarChar(64)
+  sessionId   String   @map("session_id") @db.VarChar(64)
+  path        String   @db.VarChar(500)
+  locale      String?  @db.VarChar(16)
+  countryCode String   @default("XX") @map("country_code") @db.VarChar(8)
+  city        String?  @db.VarChar(120)
+  referrer    String?  @db.VarChar(500)
+  utmSource   String?  @map("utm_source") @db.VarChar(120)
+  deviceType  String   @default("desktop") @map("device_type") @db.VarChar(24)
+  browser     String?  @db.VarChar(40)
+  os          String?  @db.VarChar(40)
+  durationSec Int      @default(0) @map("duration_sec")
+  isBot       Boolean  @default(false) @map("is_bot")
+  visitDate   DateTime @map("visit_date") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([visitDate])
+  @@index([visitorHash, visitDate])
+  @@index([sessionId, path])
+  @@index([countryCode, visitDate])
+  @@index([path, visitDate])
+  @@map("website_visits")
+}

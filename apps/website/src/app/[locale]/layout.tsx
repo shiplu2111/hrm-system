@@ -5,6 +5,7 @@ import '../../styles/globals.css';
 import { AnnouncementBar, SiteFooter, SiteHeader } from '../../components/layout';
 import { CookieConsentProvider } from '../../components/legal/CookieConsentProvider';
 import { ConsentGatedScripts } from '../../components/legal/ConsentGatedScripts';
+import { WebsiteTelemetryTracker } from '../../components/analytics/WebsiteTelemetryTracker';
 import { apiClient } from '../../api/client';
 import { fetchPublicCmsMenus } from '../../lib/cms-menus';
 import { fetchPublicSiteSettingsBundle } from '../../lib/cms-site-settings';
@@ -210,6 +211,7 @@ export default async function LocaleLayout({
           >
             <CookieConsentProvider bannerWording={siteSettings.cookieBanner}>
               <ConsentGatedScripts />
+              <WebsiteTelemetryTracker />
               <div className="min-h-screen flex flex-col">
                 <AnnouncementBar config={siteSettings.announcementBar} />
                 <SiteHeader

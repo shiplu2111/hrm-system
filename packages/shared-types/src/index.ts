@@ -77,3 +77,4 @@ export * from './platform-backups-compliance';
 export * from './platform-legal';
 export * from './cms';
 export * from './cms-blocks';
+export * from './website-analytics';

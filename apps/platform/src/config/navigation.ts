@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Activity,
   ArrowRightLeft,
+  BarChart3,
   BellRing,
   BookOpen,
   Briefcase,
@@ -64,6 +65,7 @@ export type PlatformViewKey =
   | 'rule-approvals'
   | 'rule-sandbox'
   | 'cms-dashboard'
+  | 'website-analytics'
   | 'cms-pages'
   | 'cms-create-page'
   | 'cms-blog'
@@ -237,6 +239,16 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         icon: FileText,
         badge: 'CMS',
         badgeTone: 'indigo',
+        permission: { module: 'cms', action: 'view' },
+      },
+      {
+        key: 'website-analytics',
+        label: 'Website Analytics',
+        description:
+          'Cookieless visitor tracking: unique visitors, countries, active time on page, top pages, and referrers',
+        icon: BarChart3,
+        badge: 'Live',
+        badgeTone: 'emerald',
         permission: { module: 'cms', action: 'view' },
       },
       {
