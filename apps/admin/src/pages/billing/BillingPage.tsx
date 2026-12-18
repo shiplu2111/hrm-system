@@ -278,6 +278,7 @@ export function BillingPage() {
   } | null>(null);
   const [openInvoices, setOpenInvoices] = useState<InvoiceView[]>([]);
   const [paidInvoices, setPaidInvoices] = useState<InvoiceView[]>([]);
+  const [historyFilter, setHistoryFilter] = useState<'paid' | 'void' | 'all'>('paid');
   const [activeGateways, setActiveGateways] = useState<AvailableBillingGatewayItem[]>([]);
   const [selectedInvoiceGateway, setSelectedInvoiceGateway] = useState<PaymentGatewayId | ''>('');
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
@@ -641,63 +642,106 @@ export function BillingPage() {
           <FeaturesCard view={view} />
 
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-primary">Payment &amp; Invoice History</h2>
                 <p className="text-xs text-secondary mt-0.5">
                   Completed subscription payments and settled invoices for your workspace.
                 </p>
               </div>
-              <span className="text-xs font-mono text-secondary">
-                {paidInvoices.length} record{paidInvoices.length === 1 ? '' : 's'}
-              </span>
+              <div className="inline-flex items-center rounded-lg border border-base bg-surface p-0.5 text-xs">
+                {(
+                  [
+                    {
+                      key: 'paid',
+                      label: `Paid (${paidInvoices.filter((i) => i.status === 'paid').length})`,
+                    },
+                    {
+                      key: 'void',
+                      label: `Void (${paidInvoices.filter((i) => i.status === 'void').length})`,
+                    },
+                    {
+                      key: 'all',
+                      label: `All (${paidInvoices.length})`,
+                    },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setHistoryFilter(tab.key)}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                      historyFilter === tab.key
+                        ? 'bg-primary-600 text-white shadow-sm'
+                        : 'text-secondary hover:text-primary'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {paidInvoices.length === 0 ? (
-              <div className="text-xs text-secondary py-4 text-center border border-dashed border-base rounded-xl">
-                No completed payments recorded yet.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-base text-secondary">
-                    <tr>
-                      <th className="py-2.5 pr-4 font-semibold">Invoice #</th>
-                      <th className="py-2.5 px-4 font-semibold">Billing Period</th>
-                      <th className="py-2.5 px-4 font-semibold">Amount</th>
-                      <th className="py-2.5 px-4 font-semibold">Status</th>
-                      <th className="py-2.5 pl-4 font-semibold text-right">Paid Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-base">
-                    {paidInvoices.map((inv) => (
-                      <tr key={inv.id}>
-                        <td className="py-2.5 pr-4 font-mono font-semibold text-primary">
-                          {inv.invoiceNumber}
-                        </td>
-                        <td className="py-2.5 px-4 text-secondary">
-                          {new Date(inv.periodStart).toLocaleDateString()} –{' '}
-                          {new Date(inv.periodEnd).toLocaleDateString()}
-                        </td>
-                        <td className="py-2.5 px-4 font-mono font-semibold text-primary">
-                          {inv.currency} {Number(inv.total ?? inv.amountPaid ?? 0).toLocaleString()}
-                        </td>
-                        <td className="py-2.5 px-4">
-                          <StatusPill tone={inv.status === 'paid' ? 'success' : 'neutral'}>
-                            {inv.status.toUpperCase()}
-                          </StatusPill>
-                        </td>
-                        <td className="py-2.5 pl-4 text-right text-secondary">
-                          {inv.paidAt
-                            ? new Date(inv.paidAt).toLocaleDateString()
-                            : new Date(inv.createdAt).toLocaleDateString()}
-                        </td>
+            {(() => {
+              const filteredHistory =
+                historyFilter === 'all'
+                  ? paidInvoices
+                  : paidInvoices.filter((i) => i.status === historyFilter);
+
+              if (filteredHistory.length === 0) {
+                return (
+                  <div className="text-xs text-secondary py-4 text-center border border-dashed border-base rounded-xl">
+                    {historyFilter === 'paid'
+                      ? 'No paid invoices recorded yet.'
+                      : historyFilter === 'void'
+                        ? 'No voided invoices.'
+                        : 'No completed payments recorded yet.'}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-base text-secondary">
+                      <tr>
+                        <th className="py-2.5 pr-4 font-semibold">Invoice #</th>
+                        <th className="py-2.5 px-4 font-semibold">Billing Period</th>
+                        <th className="py-2.5 px-4 font-semibold">Amount</th>
+                        <th className="py-2.5 px-4 font-semibold">Status</th>
+                        <th className="py-2.5 pl-4 font-semibold text-right">Paid Date</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                    </thead>
+                    <tbody className="divide-y divide-base">
+                      {filteredHistory.map((inv) => (
+                        <tr key={inv.id}>
+                          <td className="py-2.5 pr-4 font-mono font-semibold text-primary">
+                            {inv.invoiceNumber}
+                          </td>
+                          <td className="py-2.5 px-4 text-secondary">
+                            {new Date(inv.periodStart).toLocaleDateString()} –{' '}
+                            {new Date(inv.periodEnd).toLocaleDateString()}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono font-semibold text-primary">
+                            {inv.currency} {Number(inv.total ?? inv.amountPaid ?? 0).toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <StatusPill tone={inv.status === 'paid' ? 'success' : 'neutral'}>
+                              {inv.status.toUpperCase()}
+                            </StatusPill>
+                          </td>
+                          <td className="py-2.5 pl-4 text-right text-secondary">
+                            {inv.paidAt
+                              ? new Date(inv.paidAt).toLocaleDateString()
+                              : new Date(inv.createdAt).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </Card>
 
           <PlanComparison view={view} onRequest={setRequestPlanId} />
