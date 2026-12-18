@@ -15,6 +15,7 @@ import type {
 } from '@hrm/shared-types';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { SubscriptionService } from '../billing/subscription.service';
 import { PrismaService } from '../database/prisma.service';
 import { CompanyScopeService } from '../organization/company-scope.service';
 import { canRunReportCategory } from './report-access';
@@ -42,6 +43,7 @@ export class DataTransferService {
     private readonly prisma: PrismaService,
     private readonly companyScope: CompanyScopeService,
     private readonly auditService: AuditService,
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   async listExportTemplates(
@@ -357,6 +359,8 @@ export class DataTransferService {
             'Hire Date',
           ]);
           const hireDate = parseDateValue(hireDateRaw) ?? new Date();
+
+          await this.subscriptions.assertEmployeeSeats(company.tenantId, importedCount + 1);
 
           await tx.employee.create({
             data: {

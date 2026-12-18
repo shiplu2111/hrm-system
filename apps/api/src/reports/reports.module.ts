@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AttendanceReportsService } from './attendance-reports.service';
@@ -12,7 +13,7 @@ import { ScheduledReportsController } from './scheduled-reports.controller';
 import { ScheduledReportsService } from './scheduled-reports.service';
 
 @Module({
-  imports: [OrganizationModule, SettingsModule],
+  imports: [BillingModule, OrganizationModule, SettingsModule],
   controllers: [
     ScheduledReportsController,
     DataTransferController,
