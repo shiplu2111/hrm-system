@@ -149,6 +149,33 @@ export function PortalLoginPage({
     providerName?: string;
   }>({ enabled: false });
   const [ssoLoading, setSsoLoading] = useState(false);
+  const [brandHeader, setBrandHeader] = useState<{
+    logoUrl: string | null;
+    appTitle: string | null;
+  }>({ logoUrl: null, appTitle: null });
+
+  useEffect(() => {
+    if (portal !== 'admin') return;
+    let active = true;
+    const sub = tenant.trim() || extractTenantSubdomainFromHost() || '';
+    const apiBase =
+      (import.meta as unknown as { env?: Record<string, string | undefined> })
+        .env?.VITE_API_BASE_URL ?? '/api/v1';
+    const qs = sub ? `?subdomain=${encodeURIComponent(sub)}` : '';
+    void fetch(`${apiBase}/branding/public${qs}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { data?: { name?: string; branding?: { logoUrl?: string | null; appTitle?: string | null } } } | null) => {
+        if (!active || !body?.data?.branding) return;
+        setBrandHeader({
+          logoUrl: body.data.branding.logoUrl ?? null,
+          appTitle: body.data.branding.appTitle || body.data.name || null,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [portal, tenant]);
 
   useEffect(() => {
     if (!meta.tenantRequired) return;
@@ -322,8 +349,8 @@ export function PortalLoginPage({
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-4 py-2 shadow-sm border border-slate-200/70 mb-4">
             <img
-              src="/brand-logo.png"
-              alt="Mono HRM"
+              src={brandHeader.logoUrl || '/brand-logo.png'}
+              alt={brandHeader.appTitle || 'Mono HRM'}
               className="h-10 w-auto object-contain"
             />
           </div>
@@ -335,7 +362,7 @@ export function PortalLoginPage({
               ? 'Forgot Password'
               : view === 'reset-code' || view === 'reset-token'
                 ? 'Set New Password'
-                : meta.title}
+                : brandHeader.appTitle || meta.title}
           </h1>
           <p className={`text-sm mt-1 ${meta.dark ? 'text-indigo-200' : 'text-muted'}`}>
             {view === 'forgot'

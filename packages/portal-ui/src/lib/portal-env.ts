@@ -1,4 +1,5 @@
-const RESERVED_HOST_PREFIXES = new Set(['app', 'api', 'platform', 'admin', 'www']);
+const RESERVED_HOST_PREFIXES = new Set(['app', 'api', 'platform', 'admin', 'www', 'cname']);
+const PLATFORM_BASE_DOMAINS = ['monohr.io', 'monobd.io', 'localhost'];
 
 /**
  * Returns true when running in a production bundle/environment.
@@ -18,8 +19,9 @@ export function isProductionMode(): boolean {
 }
 
 /**
- * Extracts a tenant subdomain from wildcard hosts such as `demo.monohr.io` or `acme.monobd.io`.
- * Returns `null` for localhost, raw IP addresses, apex domains, and reserved prefixes (`app`, `platform`, etc.).
+ * Extracts a tenant subdomain from wildcard platform hosts such as `demo.monohr.io` or `acme.monobd.io`.
+ * Returns `null` for localhost, raw IP addresses, apex domains, external custom domains (e.g. `hr.bazarjai.com`),
+ * and reserved prefixes (`app`, `platform`, etc.).
  */
 export function extractTenantSubdomainFromHost(hostname?: string): string | null {
   const raw =
@@ -34,15 +36,21 @@ export function extractTenantSubdomainFromHost(hostname?: string): string | null
     return null;
   }
 
-  const parts = host.split('.').filter(Boolean);
-  if (parts.length < 3) {
+  const matchedBase = PLATFORM_BASE_DOMAINS.find(
+    (base) => host === base || host.endsWith(`.${base}`),
+  );
+  if (!matchedBase) {
     return null;
   }
 
-  const candidate = parts[0];
-  if (!candidate || RESERVED_HOST_PREFIXES.has(candidate)) {
+  const prefix = host.slice(0, -(matchedBase.length + 1));
+  if (!prefix || prefix.includes('.')) {
     return null;
   }
 
-  return candidate;
+  if (RESERVED_HOST_PREFIXES.has(prefix)) {
+    return null;
+  }
+
+  return prefix;
 }
