@@ -1551,7 +1551,7 @@ export function TenantDetailView({
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">Current MRR</div>
                 <div className="text-2xl font-black font-mono text-slate-900 dark:text-white mt-1">
-                  ${(tenant.status === 'Trial' || tenant.isSandbox ? 0 : (tenantSub?.amount ?? tenant.mrr)).toLocaleString()}
+                  ${Number(tenant.status === 'Trial' || tenant.isSandbox ? 0 : (tenantSub?.baseAmount ?? tenant.mrr ?? 0)).toLocaleString()}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
                   {tenant.isSandbox
@@ -1652,7 +1652,7 @@ export function TenantDetailView({
                         {new Date(inv.periodStart).toLocaleDateString()} – {new Date(inv.periodEnd).toLocaleDateString()}
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">
-                        {inv.currency} {inv.amount.toLocaleString()}
+                        {inv.currency} {Number(inv.total ?? inv.amountPaid ?? inv.subtotal ?? 0).toLocaleString()}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
