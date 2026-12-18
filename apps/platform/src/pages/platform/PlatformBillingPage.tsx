@@ -129,35 +129,35 @@ export function PlatformBillingPage() {
 
       {/* Tenant Context Filter Banner */}
       {selectedTenant && (
-        <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-amber-100 border border-amber-200 dark:bg-amber-500/20 dark:border-amber-500/40 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-400">
+                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-800 dark:text-amber-400">
                   Tenant Scope Active:
                 </span>
-                <span className="text-sm font-bold text-white">{selectedTenant.name}</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-purple-500/20 text-purple-300 border-purple-500/30">
+                <span className="text-sm font-bold text-slate-900 dark:text-white">{selectedTenant.name}</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30">
                   Plan: {selectedTenant.plan}
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30">
                   Status: {selectedTenant.status}
                 </span>
               </div>
-              <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span>Invoices & subscription views filtered to {selectedTenant.subdomain}.monobd.io</span>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                <span>Invoices &amp; subscription views filtered to <span className="font-mono text-slate-800 dark:text-slate-300">{selectedTenant.subdomain}.monohr.io</span></span>
                 <span>·</span>
-                <span className="text-amber-300 font-medium">Business payroll data strictly isolated</span>
+                <span className="text-amber-700 dark:text-amber-300 font-semibold">Business payroll data strictly isolated</span>
               </div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSelectedTenant(null)}
-            className="h-8 px-3 rounded-lg border border-slate-700 hover:border-slate-600 text-xs text-slate-300 hover:text-white transition-colors self-start sm:self-center"
+            className="h-8 px-3 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:bg-transparent dark:border-slate-700 dark:hover:border-slate-600 dark:text-slate-300 dark:hover:text-white transition-colors self-start sm:self-center"
           >
             Clear Filter
           </button>

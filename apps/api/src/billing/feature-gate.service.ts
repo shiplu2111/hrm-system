@@ -537,7 +537,7 @@ export class FeatureGateService {
     });
     let planCode = normalizePlanId(tenant.planId);
 
-    const [dbPlan, featureOverrides, platformFlags, limitOverrides, usedEmployees, usedCompanies] =
+    const [dbPlan, featureOverrides, platformFlags, limitOverrides, usedEmployees, usedCompanies, latestSub] =
       await Promise.all([
         (this.prisma.unscoped as any).plan?.findFirst({
           where: isUuid(tenant.planId)
@@ -554,6 +554,11 @@ export class FeatureGateService {
         }) ?? [],
         this.getCurrentUsage(tenantId, 'employees'),
         this.getCurrentUsage(tenantId, 'companies'),
+        (this.prisma.unscoped as any).subscription?.findFirst({
+          where: { tenantId, status: { not: 'cancelled' } },
+          select: { status: true },
+          orderBy: { createdAt: 'desc' },
+        }),
       ]);
 
     if (dbPlan?.code) {
@@ -693,10 +698,15 @@ export class FeatureGateService {
       };
     });
 
+    const effectiveStatus =
+      tenant.status === 'trial' && latestSub?.status === 'active'
+        ? 'active'
+        : tenant.status;
+
     return {
       planId: planCode,
       planName,
-      status: tenant.status,
+      status: effectiveStatus,
       features,
       limits,
     };
