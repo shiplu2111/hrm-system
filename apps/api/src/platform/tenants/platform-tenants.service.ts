@@ -54,40 +54,75 @@ export class PlatformTenantsService {
    * sortable columns, and pagination metadata.
    */
   async listTenantsPaged(params?: ListTenantsQuery): Promise<PagedTenantsResult> {
-    const tenants = await this.prisma.unscoped.tenant.findMany({
-      include: {
-        companies: {
-          include: {
-            country: true,
+    const [tenants, plans, activeSubscriptions] = await Promise.all([
+      this.prisma.unscoped.tenant.findMany({
+        include: {
+          companies: {
+            include: {
+              country: true,
+            },
+            take: 1,
           },
-          take: 1,
-        },
-        users: {
-          orderBy: { createdAt: 'asc' },
-          take: 1,
-          select: {
-            email: true,
-            employee: {
-              select: {
-                firstName: true,
-                lastName: true,
+          users: {
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+            select: {
+              email: true,
+              employee: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                },
               },
             },
           },
-        },
-        _count: {
-          select: {
-            companies: true,
-            employees: true,
+          _count: {
+            select: {
+              companies: true,
+              employees: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.unscoped.plan.findMany({
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          prices: {
+            where: { billingCycle: 'monthly', currency: 'USD' },
+            orderBy: { effectiveFrom: 'desc' },
+            take: 1,
+            select: { amount: true },
+          },
+        },
+      }),
+      this.prisma.unscoped.subscription.findMany({
+        where: { status: { in: ['active', 'trialing'] } },
+        select: { tenantId: true, status: true, billingCycle: true, planId: true },
+      }),
+    ]);
+
+    const planById = new Map(plans.map((p) => [p.id, p]));
+    const planByCode = new Map(plans.map((p) => [p.code.toLowerCase(), p]));
+    const subByTenantId = new Map(activeSubscriptions.map((s) => [s.tenantId, s]));
 
     let mapped: PlatformTenantSummary[] = tenants.map((t) => {
+      const resolvedPlan =
+        (t.planId ? planById.get(t.planId) ?? planByCode.get(t.planId.toLowerCase()) : undefined);
+      const activeSub = subByTenantId.get(t.id);
+      const subPlan = activeSub?.planId ? planById.get(activeSub.planId) : undefined;
+      const monthlyPrice = Number(subPlan?.prices?.[0]?.amount ?? resolvedPlan?.prices?.[0]?.amount ?? 0);
+      const computedMrr =
+        t.isSandbox || t.status === 'trial'
+          ? 0
+          : activeSub?.status === 'active'
+            ? monthlyPrice
+            : monthlyPrice;
+
       const meta = TENANT_METADATA_DEFAULTS[t.subdomain.toLowerCase()] ?? {
-        mrr: t.planId === 'enterprise' ? 4000 : t.planId === 'business' ? 2000 : 500,
+        mrr: computedMrr,
         health: t.status === 'active' ? 90 : t.status === 'suspended' ? 40 : 20,
         region: 'Global',
         country: 'Global',
@@ -112,9 +147,12 @@ export class PlatformTenantsService {
         ? t.updatedAt.toISOString()
         : t.createdAt.toISOString();
 
-      const planCapitalized = (
-        t.planId ? t.planId.charAt(0).toUpperCase() + t.planId.slice(1).toLowerCase() : 'Starter'
-      ) as PlatformTenantPlan;
+      const rawPlanName =
+        resolvedPlan?.name ||
+        (t.planId && !/^[0-9a-f-]{36}$/i.test(t.planId)
+          ? t.planId.charAt(0).toUpperCase() + t.planId.slice(1).toLowerCase()
+          : 'Starter');
+      const planCapitalized = rawPlanName as PlatformTenantPlan;
 
       const statusCapitalized = (
         t.status.charAt(0).toUpperCase() + t.status.slice(1).toLowerCase()
@@ -308,20 +346,41 @@ export class PlatformTenantsService {
       });
     }
 
+    const resolvedPlan = tenant.planId
+      ? await this.prisma.unscoped.plan.findFirst({
+          where: {
+            OR: [{ id: tenant.planId }, { code: tenant.planId.toLowerCase() }],
+          },
+          select: {
+            name: true,
+            prices: {
+              where: { billingCycle: 'monthly', currency: 'USD' },
+              orderBy: { effectiveFrom: 'desc' },
+              take: 1,
+              select: { amount: true },
+            },
+          },
+        })
+      : null;
+
     const meta = TENANT_METADATA_DEFAULTS[tenant.subdomain.toLowerCase()] ?? {
-      mrr: 1500,
-      health: 85,
+      mrr: tenant.status === 'trial' ? 0 : Number(resolvedPlan?.prices?.[0]?.amount ?? 0),
+      health: tenant.status === 'active' ? 90 : tenant.status === 'suspended' ? 40 : 20,
       region: 'Global',
       country: 'Global',
     };
+
+    const rawPlanName =
+      resolvedPlan?.name ||
+      (tenant.planId && !/^[0-9a-f-]{36}$/i.test(tenant.planId)
+        ? tenant.planId.charAt(0).toUpperCase() + tenant.planId.slice(1).toLowerCase()
+        : 'Starter');
 
     return {
       id: tenant.id,
       name: tenant.name,
       subdomain: tenant.subdomain,
-      plan: (tenant.planId
-        ? tenant.planId.charAt(0).toUpperCase() + tenant.planId.slice(1).toLowerCase()
-        : 'Starter') as PlatformTenantPlan,
+      plan: rawPlanName as PlatformTenantPlan,
       status: (tenant.status.charAt(0).toUpperCase() +
         tenant.status.slice(1).toLowerCase()) as PlatformTenantStatus,
       employeeCount: tenant._count.employees,

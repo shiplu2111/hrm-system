@@ -16,13 +16,13 @@ import { usePlatformTenant } from '@/context/PlatformTenantContext';
 function planBadgeClass(plan: PlatformTenantPlan) {
   switch (plan) {
     case 'Enterprise':
-      return 'bg-purple-500/20 text-purple-300 border-purple-500/30';
+      return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30';
     case 'Business':
-      return 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30';
     case 'Starter':
-      return 'bg-sky-500/20 text-sky-300 border-sky-500/30';
+      return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/30';
     default:
-      return 'bg-slate-500/20 text-slate-300 border-slate-500/30';
+      return 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30';
   }
 }
 
@@ -44,15 +44,15 @@ function statusDotClass(status: PlatformTenantStatus) {
 function statusPillClass(status: PlatformTenantStatus) {
   switch (status) {
     case 'Active':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
     case 'Trial':
-      return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30';
     case 'Suspended':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30';
     case 'Cancelled':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30';
     default:
-      return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+      return 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-300 dark:border-slate-500/30';
   }
 }
 
@@ -129,7 +129,7 @@ export function TenantSelector() {
                 {selectedTenant.name}
               </span>
               <span
-                className={`hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold border ${planBadgeClass(
+                className={`hidden sm:inline-flex max-w-[100px] truncate whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-semibold border ${planBadgeClass(
                   selectedTenant.plan,
                 )}`}
               >
@@ -155,7 +155,7 @@ export function TenantSelector() {
           <button
             type="button"
             onClick={() => setSelectedTenant(null)}
-            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-300 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/50 transition-colors"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50 transition-colors"
             title="Clear tenant context (return to No tenant selected)"
             aria-label="Clear tenant selection"
           >
@@ -166,24 +166,24 @@ export function TenantSelector() {
 
       {/* Searchable Dropdown Panel */}
       {isOpen && (
-        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl shadow-black/80 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 select-none">
+        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/80 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 select-none">
           {/* Header & Isolation Guard Notice */}
-          <div className="p-3 bg-slate-950/80 border-b border-slate-800 space-y-2">
+          <div className="p-3 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
                 <Layers className="h-4 w-4 text-amber-500" />
                 <span>Select Tenant Scope</span>
               </div>
-              <span className="text-[10px] text-slate-400 font-mono">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                 {filteredTenants.length} of {tenants.length} tenants
               </span>
             </div>
 
             {/* Strict multi-tenancy boundary notice */}
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300/90 leading-relaxed flex items-start gap-2">
-              <Lock className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 text-[11px] text-amber-900 dark:text-amber-300/90 leading-relaxed flex items-start gap-2">
+              <Lock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <strong className="text-amber-200 font-semibold">Platform view filter only:</strong>{' '}
+                <strong className="text-amber-950 dark:text-amber-200 font-semibold">Platform view filter only:</strong>{' '}
                 Scopes platform views (Tenant Detail, Subscriptions, Usage). Staff cannot see or
                 edit employee, attendance, or payroll data without an approved Support Access grant
                 (Stage D).
@@ -199,13 +199,13 @@ export function TenantSelector() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, subdomain, plan, or status..."
-                className="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30"
+                className="w-full h-8 pl-8 pr-7 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -214,7 +214,7 @@ export function TenantSelector() {
           </div>
 
           {/* Option: Default State ("No tenant selected") */}
-          <div className="p-1 border-b border-slate-800/60 bg-slate-900/60">
+          <div className="p-1 border-b border-slate-200 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/60">
             <button
               type="button"
               onClick={() => {
@@ -222,27 +222,27 @@ export function TenantSelector() {
                 setIsOpen(false);
               }}
               className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${!selectedTenant
-                ? 'bg-amber-500/15 border border-amber-500/30 text-amber-200'
-                : 'hover:bg-slate-800/60 text-slate-300'
+                ? 'bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-900 dark:text-amber-200'
+                : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
                 }`}
             >
               <div className="flex items-center gap-2.5">
-                <div className="h-7 w-7 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400">
+                <div className="h-7 w-7 rounded-lg bg-slate-200/80 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="text-xs font-semibold">No tenant selected</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
                     Default state · Show global cross-tenant platform views
                   </div>
                 </div>
               </div>
-              {!selectedTenant && <Check className="h-4 w-4 text-amber-400" />}
+              {!selectedTenant && <Check className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
             </button>
           </div>
 
           {/* Tenants List */}
-          <div className="max-h-64 overflow-y-auto p-1 divide-y divide-slate-800/40">
+          <div className="max-h-64 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800/40">
             {filteredTenants.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
                 No tenants matching &quot;{query}&quot;
@@ -259,12 +259,12 @@ export function TenantSelector() {
                       setIsOpen(false);
                     }}
                     className={`w-full p-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${isSelected
-                      ? 'bg-amber-500/15 border border-amber-500/30 text-white'
-                      : 'hover:bg-slate-800/60 text-slate-200'
+                      ? 'bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-slate-900 dark:text-white'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-800 dark:text-slate-200'
                       }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="h-7 w-7 rounded-lg bg-slate-800 text-amber-400 font-bold flex items-center justify-center text-[10px] shrink-0">
+                      <div className="h-7 w-7 rounded-lg bg-amber-100 dark:bg-slate-800 text-amber-700 dark:text-amber-400 font-bold flex items-center justify-center text-[10px] shrink-0">
                         {t.name
                           .split(' ')
                           .map((p) => p[0])
@@ -283,8 +283,8 @@ export function TenantSelector() {
                             {t.plan}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono">{t.subdomain}.monobd.io</span>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                          <span className="font-mono">{t.subdomain}.monohr.io</span>
                           <span>·</span>
                           <span
                             className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] border ${statusPillClass(

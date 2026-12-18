@@ -635,17 +635,17 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
 
       {/* Active Tenant Context Banner (Top Header Selector Scope) */}
       {contextSelectedTenant && (
-        <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-amber-100 border border-amber-200 dark:bg-amber-500/20 dark:border-amber-500/40 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-400">
+                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-800 dark:text-amber-400">
                   Active Tenant Context:
                 </span>
-                <span className="text-sm font-bold text-white">{contextSelectedTenant.name}</span>
+                <span className="text-sm font-bold text-slate-900 dark:text-white">{contextSelectedTenant.name}</span>
                 <Pill className={planTone(contextSelectedTenant.plan as Tenant['plan'])}>
                   {contextSelectedTenant.plan}
                 </Pill>
@@ -653,12 +653,12 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
                   {formatStatusLabel(contextSelectedTenant.status)}
                 </Pill>
               </div>
-              <div className="text-xs text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span className="font-mono">{contextSelectedTenant.subdomain}.monobd.io</span>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-slate-800 dark:text-slate-300">{contextSelectedTenant.subdomain}.monohr.io</span>
                 <span>·</span>
                 <span>Platform views scoped to this organization</span>
                 <span>·</span>
-                <span className="text-amber-300 font-medium">Business data strictly isolated</span>
+                <span className="text-amber-700 dark:text-amber-300 font-semibold">Business data strictly isolated</span>
               </div>
             </div>
           </div>
@@ -683,7 +683,7 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
             <button
               type="button"
               onClick={() => setContextSelectedTenant(null)}
-              className="h-8 px-3 rounded-lg border border-slate-700 hover:border-slate-600 text-xs text-slate-300 hover:text-white transition-colors"
+              className="h-8 px-3 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-xs font-semibold text-slate-700 hover:text-slate-900 dark:bg-transparent dark:border-slate-700 dark:hover:border-slate-600 dark:text-slate-300 dark:hover:text-white transition-colors"
             >
               Reset to All Tenants
             </button>
@@ -1097,9 +1097,30 @@ export function TenantsPage({ initialView = 'list' }: TenantsPageProps) {
 
                       {/* Status */}
                       <td className="px-4 py-3.5">
-                        <Pill className={statusTone(tenant.status)}>
-                          {formatStatusLabel(tenant.status)}
-                        </Pill>
+                        <div className="flex flex-col items-start gap-1">
+                          <Pill className={statusTone(tenant.status)}>
+                            {formatStatusLabel(tenant.status)}
+                          </Pill>
+                          {tenant.status === 'Trial' && tenant.trialEndsAt && (() => {
+                            const diffDays = Math.ceil(
+                              (new Date(tenant.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+                            );
+                            return (
+                              <span
+                                className={`text-[10px] font-medium ${
+                                  diffDays <= 0
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : diffDays <= 3
+                                      ? 'text-amber-600 dark:text-amber-400'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                }`}
+                                title={`Trial ends ${new Date(tenant.trialEndsAt).toLocaleDateString()}`}
+                              >
+                                {diffDays <= 0 ? 'Trial expired' : `${diffDays}d left`}
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </td>
 
                       {/* Country */}

@@ -60,11 +60,18 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  PlatformInvoiceListItem,
+  PlatformSubscriptionListItem,
   PlatformTenantPlan,
   PlatformTenantStatus,
   PlatformTenantSuspensionMode,
   SupportAccessRequestRecord,
+  TenantUsageSummaryItem,
 } from '@hrm/shared-types';
+import { listPlatformSubscriptions } from '@/lib/subscriptions-api';
+import { downloadInvoicePdf, listPlatformInvoices } from '@/lib/invoices-api';
+import { getTenantUsageOverview } from '@/lib/platform-usage-health-api';
+import { listPlatformAuditLogs } from '@/lib/platform-audit-api';
 import { PermissionGate } from '@/components/rbac';
 import { usePermissions } from '@/hooks/usePermission';
 import { usePlatformAuth } from '@/context/PlatformAuthContext';
@@ -233,25 +240,8 @@ export function TenantDetailView({
     },
   ]);
 
-  // Internal Notes state
-  const [notes, setNotes] = useState<InternalNote[]>([
-    {
-      id: 'note-1',
-      authorName: 'Platform Owner',
-      authorRole: 'Platform Owner',
-      category: 'Onboarding',
-      timestamp: '2 hours ago',
-      content: `Completed initial workspace provisioning with isolated RLS partition and S3 storage driver. Primary contact ${tenant.email} invited with welcome email.`,
-    },
-    {
-      id: 'note-2',
-      authorName: 'Billing Admin',
-      authorRole: 'Billing Operations',
-      category: 'Billing / Contract',
-      timestamp: '1 day ago',
-      content: `Enterprise agreement approved with annual billing cycle. Prorated invoice INV-2026-904 generated and settled via credit card.`,
-    },
-  ]);
+  // Internal Notes state (staff-added notes in session)
+  const [notes, setNotes] = useState<InternalNote[]>([]);
   const [newNoteCategory, setNewNoteCategory] = useState<InternalNote['category']>('General');
   const [newNoteContent, setNewNoteContent] = useState('');
 
@@ -259,56 +249,99 @@ export function TenantDetailView({
   const [auditFilter, setAuditFilter] = useState('All');
   const [auditSearch, setAuditSearch] = useState('');
   const [selectedAuditDiff, setSelectedAuditDiff] = useState<TenantAuditEntry | null>(null);
+  const [auditLogs, setAuditLogs] = useState<TenantAuditEntry[]>([]);
+  const [usageData, setUsageData] = useState<TenantUsageSummaryItem | null>(null);
+  const [usageLoading, setUsageLoading] = useState(false);
 
-  const [auditLogs, setAuditLogs] = useState<TenantAuditEntry[]>([
-    {
-      id: `audit-${tenant.id}-1`,
-      timestamp: tenant.createdAt || 'Nov 19, 2026, 11:27:18',
-      action: 'tenant.provisioned',
-      actor: 'superadmin@monobd.io',
-      ip: '10.24.8.1',
-      status: 'SUCCESS',
-      reason: 'Official onboarding approval via Platform Super Admin',
-      newValue: {
-        name: tenant.name,
-        subdomain: tenant.domain.replace('.monobd.io', ''),
-        plan: tenant.plan,
-        storageDriver: tenant.id.includes('wayne') ? 's3' : 'local',
-        country: tenant.country,
-      },
-    },
-    {
-      id: `audit-${tenant.id}-2`,
-      timestamp: 'Nov 19, 2026, 11:28:02',
-      action: 'storage.driver_configured',
-      actor: 'system-queue',
-      ip: '127.0.0.1',
-      status: 'SUCCESS',
-      reason: 'Automated storage driver bucket allocation ({tenant_id}/{module}/{entity_id}/{filename})',
-      newValue: {
-        driver: tenant.id.includes('wayne') ? 's3' : 'local',
-        bucket: 'hrm-tenants-private-us-east-1',
-        encryption: 'AES-256',
-      },
-    },
-    {
-      id: `audit-${tenant.id}-3`,
-      timestamp: 'Nov 19, 2026, 11:28:15',
-      action: 'flag.overridden',
-      actor: 'superadmin@monobd.io',
-      ip: '10.24.8.1',
-      status: 'SUCCESS',
-      reason: 'Enabled offline_sync_v2 per enterprise SLA agreement requirements',
-      oldValue: { offline_sync_v2: false },
-      newValue: { offline_sync_v2: true },
-    },
-  ]);
+  useEffect(() => {
+    if (activeTab !== 'usage') return;
+    let mounted = true;
+    const loadUsage = async () => {
+      setUsageLoading(true);
+      try {
+        const subdomain = tenant.domain.split('.')[0];
+        const res = await getTenantUsageOverview({ search: subdomain, limit: 10 });
+        if (!mounted) return;
+        const matched =
+          res.items.find((u) => u.tenantId === tenant.id || u.subdomain === subdomain) ?? null;
+        setUsageData(matched);
+      } catch {
+        if (mounted) setUsageData(null);
+      } finally {
+        if (mounted) setUsageLoading(false);
+      }
+    };
+    void loadUsage();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, tenant.id, tenant.domain]);
+
+  useEffect(() => {
+    if (activeTab !== 'activity') return;
+    let mounted = true;
+    const loadAudit = async () => {
+      try {
+        const res = await listPlatformAuditLogs({ tenantId: tenant.id, limit: 25 });
+        if (!mounted) return;
+        setAuditLogs(
+          res.items.map((item) => ({
+            id: item.id,
+            timestamp: new Date(item.createdAt).toLocaleString(),
+            action: item.action,
+            actor: item.actorEmail || item.actorRole || 'platform-system',
+            ip: item.ipAddress || '—',
+            status: 'SUCCESS',
+            reason: item.reason || item.entityType || 'Platform operation',
+            oldValue: item.oldValue ?? undefined,
+            newValue: item.newValue ?? undefined,
+          })),
+        );
+      } catch {
+        if (mounted) setAuditLogs([]);
+      }
+    };
+    void loadAudit();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, tenant.id]);
 
   const copyToClipboard = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
+
+  const [tenantSub, setTenantSub] = useState<PlatformSubscriptionListItem | null>(null);
+  const [tenantInvoices, setTenantInvoices] = useState<PlatformInvoiceListItem[]>([]);
+  const [billingLoading, setBillingLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== 'subscription') return;
+    let mounted = true;
+    const loadBilling = async () => {
+      setBillingLoading(true);
+      try {
+        const subdomain = tenant.domain.split('.')[0];
+        const [subs, invs] = await Promise.all([
+          listPlatformSubscriptions({ search: subdomain }).catch(() => []),
+          listPlatformInvoices({ tenantId: tenant.id, limit: 20 }).catch(() => []),
+        ]);
+        if (!mounted) return;
+        const matchedSub =
+          subs.find((s) => s.tenantId === tenant.id || s.tenantSubdomain === subdomain) ?? null;
+        setTenantSub(matchedSub);
+        setTenantInvoices(invs);
+      } finally {
+        if (mounted) setBillingLoading(false);
+      }
+    };
+    void loadBilling();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, tenant.id, tenant.domain]);
 
   useEffect(() => {
     let mounted = true;
@@ -1488,9 +1521,17 @@ export function TenantDetailView({
                   </h2>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${tenant.isSandbox
                     ? 'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-500/20'
-                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                    : tenant.status === 'Trial'
+                      ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/20'
+                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                     }`}>
-                    {tenant.isSandbox ? 'Non-Billable Demo ($0)' : 'Annual Billing (Save ~17%)'}
+                    {tenant.isSandbox
+                      ? 'Non-Billable Demo ($0)'
+                      : tenant.status === 'Trial'
+                        ? 'Free Trial Evaluation'
+                        : tenantSub?.billingCycle === 'annual'
+                          ? 'Annual Billing'
+                          : 'Monthly Billing'}
                   </span>
                 </div>
               </div>
@@ -1510,34 +1551,63 @@ export function TenantDetailView({
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">Current MRR</div>
                 <div className="text-2xl font-black font-mono text-slate-900 dark:text-white mt-1">
-                  ${tenant.mrr.toLocaleString()}
+                  ${(tenant.status === 'Trial' || tenant.isSandbox ? 0 : (tenantSub?.amount ?? tenant.mrr)).toLocaleString()}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  {tenant.isSandbox ? '100% Waived (Sales Demo)' : 'Billed annually'}
+                  {tenant.isSandbox
+                    ? '100% Waived (Sales Demo)'
+                    : tenant.status === 'Trial'
+                      ? 'No active charge during trial'
+                      : tenantSub?.billingCycle === 'annual'
+                        ? 'Billed annually'
+                        : 'Billed monthly'}
                 </div>
               </div>
 
               <div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">Billing Cycle</div>
-                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1">Next Renewal: Oct 15, 2027</div>
-                <div className="text-[11px] text-emerald-500 font-semibold mt-0.5">Automatic recurring debit</div>
-              </div>
-
-              <div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Payment Method on File</div>
-                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 flex items-center gap-2 font-mono">
-                  <CreditCard className="h-4 w-4 text-slate-400" />
-                  Visa ending in 4242
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Expires 08/29 · Stripe Gateway</div>
-              </div>
-
-              <div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Trial & Lifecycle</div>
                 <div className="text-sm font-bold text-slate-900 dark:text-white mt-1">
-                  {tenant.status === 'Trial' ? 'Evaluation Active' : 'Regular Subscription'}
+                  {tenant.status === 'Trial'
+                    ? tenant.trialEndsAt
+                      ? `Trial ends ${new Date(tenant.trialEndsAt).toLocaleDateString()}`
+                      : 'Free Trial Active'
+                    : tenantSub?.currentPeriodEnd
+                      ? `Next Renewal: ${new Date(tenantSub.currentPeriodEnd).toLocaleDateString()}`
+                      : 'No active renewal'}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Zero outstanding chargebacks</div>
+                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
+                  {tenantSub?.autoRenew ? 'Auto-renew enabled' : 'Manual / Checkout billing'}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Subscription Status</div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-slate-400" />
+                  <span className="capitalize">{tenantSub?.status ?? tenant.status}</span>
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {tenantSub ? `Currency: ${tenantSub.currency}` : 'No paid subscription record yet'}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Trial &amp; Lifecycle</div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1">
+                  {tenant.status === 'Trial'
+                    ? tenant.trialEndsAt
+                      ? (() => {
+                          const d = Math.ceil(
+                            (new Date(tenant.trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+                          );
+                          return d <= 0 ? 'Trial Expired' : `${d} day(s) remaining`;
+                        })()
+                      : 'Evaluation Active'
+                    : 'Active Subscription'}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {tenantInvoices.filter((i) => i.status === 'paid').length} paid invoice(s)
+                </div>
               </div>
             </div>
           </div>
@@ -1549,61 +1619,73 @@ export function TenantDetailView({
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent Subscription Invoices</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Platform billing ledger for this organization</p>
               </div>
-              <span className="text-xs font-mono text-slate-400">Cur: USD</span>
+              <span className="text-xs font-mono text-slate-400">
+                Cur: {tenantSub?.currency ?? 'USD'}
+              </span>
             </div>
 
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
-                <tr>
-                  <th className="py-3 px-5">Invoice #</th>
-                  <th className="py-3 px-4">Billing Period</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Date Paid</th>
-                  <th className="py-3 px-5 text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr>
-                  <td className="py-3.5 px-5 font-mono font-bold text-slate-900 dark:text-white">INV-2026-904</td>
-                  <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">Oct 2026 – Oct 2027 (Annual)</td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">${tenant.mrr * 10}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      PAID
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400">Oct 15, 2026</td>
-                  <td className="py-3.5 px-5 text-right">
-                    <button
-                      type="button"
-                      className="text-amber-600 dark:text-amber-400 hover:underline font-bold inline-flex items-center gap-1"
-                    >
-                      <Download className="h-3 w-3" /> PDF
-                    </button>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-3.5 px-5 font-mono font-bold text-slate-900 dark:text-white">INV-2025-412</td>
-                  <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">Oct 2025 – Oct 2026 (Annual)</td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">${tenant.mrr * 10}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      PAID
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400">Oct 15, 2025</td>
-                  <td className="py-3.5 px-5 text-right">
-                    <button
-                      type="button"
-                      className="text-amber-600 dark:text-amber-400 hover:underline font-bold inline-flex items-center gap-1"
-                    >
-                      <Download className="h-3 w-3" /> PDF
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            {billingLoading ? (
+              <div className="p-8 text-center text-xs text-slate-400">Loading billing ledger...</div>
+            ) : tenantInvoices.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                No invoices generated yet{tenant.status === 'Trial' ? ' (organization is currently on a free trial).' : '.'}
+              </div>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th className="py-3 px-5">Invoice #</th>
+                    <th className="py-3 px-4">Billing Period</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Date Paid / Due</th>
+                    <th className="py-3 px-5 text-right">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {tenantInvoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td className="py-3.5 px-5 font-mono font-bold text-slate-900 dark:text-white">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                        {new Date(inv.periodStart).toLocaleDateString()} – {new Date(inv.periodEnd).toLocaleDateString()}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                        {inv.currency} {inv.amount.toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                            inv.status === 'paid'
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                              : inv.status === 'overdue'
+                                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+                                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                          }`}
+                        >
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400">
+                        {inv.paidAt
+                          ? new Date(inv.paidAt).toLocaleDateString()
+                          : new Date(inv.dueDate).toLocaleDateString()}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void downloadInvoicePdf(inv.id, inv.invoiceNumber)}
+                          className="text-amber-600 dark:text-amber-400 hover:underline font-bold inline-flex items-center gap-1"
+                        >
+                          <Download className="h-3 w-3" /> PDF
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}
@@ -1653,44 +1735,69 @@ export function TenantDetailView({
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-800 dark:text-slate-200">Storage Volume Allocation</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">24.6 GB / 100 GB</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {usageLoading
+                      ? 'Loading...'
+                      : `${(usageData?.storageMb ?? 0).toFixed(1)} MB / ${((usageData?.storageLimitMb ?? 10240) / 1024).toFixed(0)} GB`}
+                  </span>
                 </div>
                 <div className="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-purple-500 rounded-full" style={{ width: '24.6%' }} />
+                  <div
+                    className="h-full bg-purple-500 rounded-full"
+                    style={{ width: `${Math.min(100, usageData?.storagePct ?? 0)}%` }}
+                  />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>Payslips: 14.2 GB · Documents: 8.1 GB</span>
-                  <span className="text-emerald-500 font-bold">24.6% utilized</span>
+                  <span>Metered tenant storage</span>
+                  <span className="text-emerald-500 font-bold">
+                    {(usageData?.storagePct ?? 0).toFixed(1)}% utilized
+                  </span>
                 </div>
               </div>
 
               {/* API Calls (Last 30 Days) */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800 dark:text-slate-200">API Call Volume (Last 30 Days)</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">342,810 / 1,000,000</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">API Call Volume (Current Period)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {usageLoading
+                      ? 'Loading...'
+                      : `${(usageData?.apiRequests ?? 0).toLocaleString()} / ${(usageData?.apiLimit ?? 1000000).toLocaleString()}`}
+                  </span>
                 </div>
                 <div className="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full" style={{ width: '34.3%' }} />
+                  <div
+                    className="h-full bg-blue-500 rounded-full"
+                    style={{ width: `${Math.min(100, usageData?.apiPct ?? 0)}%` }}
+                  />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>Rate limits: 1,000 req/min</span>
-                  <span className="text-emerald-500 font-bold">Error rate: 0.02%</span>
+                  <span>Live usage metering</span>
+                  <span className="text-emerald-500 font-bold">
+                    {(usageData?.apiPct ?? 0).toFixed(1)}% of quota
+                  </span>
                 </div>
               </div>
 
-              {/* Offline Sync Operations */}
+              {/* Offline Sync / Active Users */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800 dark:text-slate-200">Mobile Offline Sync Telemetry</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">1,420 punches today</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">Active Users (Metered)</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                    {usageLoading
+                      ? 'Loading...'
+                      : `${(usageData?.activeUsers ?? tenant.employees).toLocaleString()} active`}
+                  </span>
                 </div>
                 <div className="h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: '100%' }} />
+                  <div
+                    className="h-full bg-emerald-500 rounded-full"
+                    style={{ width: `${Math.min(100, usageData?.employeesPct ?? 0)}%` }}
+                  />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>Average latency: 84ms</span>
-                  <span className="text-emerald-500 font-bold">0 clock anomalies</span>
+                  <span>Last metered: {usageData?.lastMeteredDate ?? 'Pending'}</span>
+                  <span className="text-emerald-500 font-bold">Status: {usageData?.status ?? tenant.status}</span>
                 </div>
               </div>
             </div>

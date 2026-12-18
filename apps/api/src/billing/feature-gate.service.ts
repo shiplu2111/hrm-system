@@ -279,7 +279,7 @@ export class FeatureGateService {
       });
       if (sub) {
         const isExpiredTrial =
-          sub.status === 'trial' &&
+          (sub.status === 'trial' || sub.status === 'trialing') &&
           sub.trialEndsAt &&
           new Date(sub.trialEndsAt).getTime() < Date.now();
         if (
