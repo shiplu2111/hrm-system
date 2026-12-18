@@ -14,7 +14,7 @@ import {
   switchPortalTenant,
 } from '@hrm/portal-ui';
 import { useAuth } from '@hrm/portal-ui';
-import { getTenantBranding } from '@/lib/branding-domains-api';
+import { getPublicTenantBranding } from '@/lib/branding-domains-api';
 import { ApiError } from '@/lib/tenant-api-client';
 
 function parseHexToRgb(hex: string): [number, number, number] | null {
@@ -112,13 +112,29 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const data = await getTenantBranding();
-      setBranding(data);
-      applyTenantBrandingToDom(data);
+      const active =
+        memberships.find((m) => m.tenantId === user.tenantId) ??
+        memberships.find((m) => m.isCurrent) ??
+        null;
+      const resolved = await getPublicTenantBranding(active?.subdomain);
+      const view: TenantBrandingView = {
+        tenantId: resolved.tenantId,
+        logoUrl: resolved.branding.logoUrl,
+        faviconUrl: resolved.branding.faviconUrl,
+        primaryColor: resolved.branding.primaryColor,
+        secondaryColor: resolved.branding.secondaryColor,
+        appTitle: resolved.branding.appTitle,
+        emailSenderName: resolved.branding.emailSenderName,
+        emailSenderAddress: resolved.branding.emailSenderAddress,
+        showPoweredBy: resolved.branding.showPoweredBy,
+        updatedAt: null,
+      };
+      setBranding(view);
+      applyTenantBrandingToDom(view);
     } catch {
-      // Non-fatal if tenant lacks branding permission or endpoint unavailable
+      // Non-fatal if endpoint unavailable
     }
-  }, [user?.tenantId]);
+  }, [memberships, user?.tenantId]);
 
   const refreshMemberships = useCallback(async () => {
     if (!user) {

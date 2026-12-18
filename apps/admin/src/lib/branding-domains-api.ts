@@ -1,10 +1,18 @@
 import type {
   CustomDomainView,
   TenantBrandingView,
+  TenantPublicResolveView,
   UpdateTenantBrandingInput,
   VerifyCustomDomainResult,
 } from '@hrm/shared-types';
 import { tenantApiRequest } from './tenant-api-client';
+
+export function getPublicTenantBranding(
+  subdomain?: string,
+): Promise<TenantPublicResolveView> {
+  const qs = subdomain ? `?subdomain=${encodeURIComponent(subdomain)}` : '';
+  return tenantApiRequest<TenantPublicResolveView>(`/branding/public${qs}`);
+}
 
 export function getTenantBranding(): Promise<TenantBrandingView> {
   return tenantApiRequest<TenantBrandingView>('/branding');
