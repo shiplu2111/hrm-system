@@ -355,6 +355,13 @@ export class PlatformTenantLifecycleService {
           'attendance',
           'leave',
           'roster',
+          'recruitment',
+          'performance',
+          'training',
+          'employee_relations',
+          'engagement',
+          'health_safety',
+          'contractors',
           'settings',
           'documents',
           'audit',
@@ -380,6 +387,66 @@ export class PlatformTenantLifecycleService {
               },
             });
           }
+        }
+      }
+
+      // Add default permissions for HR Admin if not explicitly defined
+      const hrRoleDef = rolesList.find((r) => r.name === 'HR Admin');
+      const hrRoleId = roleMap['HR Admin'];
+      if (hrRoleId && (!hrRoleDef?.permissions || hrRoleDef.permissions.length === 0)) {
+        const hrModules = [
+          'employee',
+          'attendance',
+          'leave',
+          'roster',
+          'recruitment',
+          'performance',
+          'training',
+          'employee_relations',
+          'engagement',
+          'health_safety',
+          'documents',
+        ];
+        const hrActions: PermissionAction[] = [
+          PermissionAction.view,
+          PermissionAction.create,
+          PermissionAction.edit,
+          PermissionAction.approve,
+        ];
+        for (const mod of hrModules) {
+          for (const act of hrActions) {
+            await tx.permission.create({
+              data: {
+                roleId: hrRoleId,
+                module: mod,
+                action: act,
+              },
+            });
+          }
+        }
+      }
+
+      // Add default permissions for Recruiter if not explicitly defined
+      const recruiterRoleDef = rolesList.find((r) => r.name === 'Recruiter');
+      const recruiterRoleId = roleMap['Recruiter'];
+      if (
+        recruiterRoleId &&
+        (!recruiterRoleDef?.permissions || recruiterRoleDef.permissions.length === 0)
+      ) {
+        const recruiterActions: PermissionAction[] = [
+          PermissionAction.view,
+          PermissionAction.create,
+          PermissionAction.edit,
+          PermissionAction.approve,
+        ];
+        for (const act of recruiterActions) {
+          await tx.permission.create({
+            data: {
+              roleId: recruiterRoleId,
+              module: 'recruitment',
+              action: act,
+            },
+          });
         }
       }
 
