@@ -421,72 +421,78 @@ export function HealthSafetyPage() {
       {tab === 'incidents' && (
         <div className="space-y-4">
           {/* Filters Toolbar */}
-          <div className="surface flex flex-col gap-3 rounded-xl border border-base p-4 shadow-card lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative flex-1 lg:max-w-sm">
+          <div className="surface flex flex-col gap-3 rounded-xl border border-base p-3.5 shadow-card xl:flex-row xl:items-center xl:justify-between">
+            <div className="relative flex-1 min-w-[220px] xl:max-w-xs">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search incident #, location, or description…"
-                className="pl-9"
+                className="h-9 pl-9 text-xs"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Filter className="h-4 w-4 text-muted" />
-              <Select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as WorkplaceIncidentStatus | '')
-                }
-                className="w-40"
-              >
-                <option value="">All statuses</option>
-                {Object.entries(INCIDENT_STATUS_LABELS).map(([val, lbl]) => (
-                  <option key={val} value={val}>
-                    {lbl}
-                  </option>
-                ))}
-              </Select>
+              <Filter className="h-4 w-4 text-muted shrink-0 hidden sm:block" />
+              <div className="w-full sm:w-36">
+                <Select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as WorkplaceIncidentStatus | '')
+                  }
+                  className="h-9 py-1.5 text-xs"
+                >
+                  <option value="">All statuses</option>
+                  {Object.entries(INCIDENT_STATUS_LABELS).map(([val, lbl]) => (
+                    <option key={val} value={val}>
+                      {lbl}
+                    </option>
+                  ))}
+                </Select>
+              </div>
 
-              <Select
-                value={severityFilter}
-                onChange={(e) =>
-                  setSeverityFilter(e.target.value as WorkplaceIncidentSeverity | '')
-                }
-                className="w-36"
-              >
-                <option value="">All severities</option>
-                {Object.entries(INCIDENT_SEVERITY_LABELS).map(([val, lbl]) => (
-                  <option key={val} value={val}>
-                    {lbl}
-                  </option>
-                ))}
-              </Select>
+              <div className="w-full sm:w-36">
+                <Select
+                  value={severityFilter}
+                  onChange={(e) =>
+                    setSeverityFilter(e.target.value as WorkplaceIncidentSeverity | '')
+                  }
+                  className="h-9 py-1.5 text-xs"
+                >
+                  <option value="">All severities</option>
+                  {Object.entries(INCIDENT_SEVERITY_LABELS).map(([val, lbl]) => (
+                    <option key={val} value={val}>
+                      {lbl}
+                    </option>
+                  ))}
+                </Select>
+              </div>
 
-              <Select
-                value={typeFilter}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value as WorkplaceIncidentType | '')
-                }
-                className="w-40"
-              >
-                <option value="">All types</option>
-                {Object.entries(INCIDENT_TYPE_LABELS).map(([val, lbl]) => (
-                  <option key={val} value={val}>
-                    {lbl}
-                  </option>
-                ))}
-              </Select>
+              <div className="w-full sm:w-36">
+                <Select
+                  value={typeFilter}
+                  onChange={(e) =>
+                    setTypeFilter(e.target.value as WorkplaceIncidentType | '')
+                  }
+                  className="h-9 py-1.5 text-xs"
+                >
+                  <option value="">All types</option>
+                  {Object.entries(INCIDENT_TYPE_LABELS).map(([val, lbl]) => (
+                    <option key={val} value={val}>
+                      {lbl}
+                    </option>
+                  ))}
+                </Select>
+              </div>
 
-              <div className="flex items-center gap-2 rounded-lg border border-base bg-[rgb(var(--bg-muted))]/50 px-3 py-1.5">
+              <div className="flex h-9 items-center gap-2 rounded-lg border border-base bg-[rgb(var(--bg-muted))]/50 px-3">
                 <Toggle
                   checked={regulatorOnly}
                   size="sm"
                   label="Regulator notifiable only"
                   onChange={setRegulatorOnly}
                 />
-                <span className="text-xs font-medium text-secondary">
+                <span className="text-xs font-medium text-secondary whitespace-nowrap">
                   Regulator only
                 </span>
               </div>
