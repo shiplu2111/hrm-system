@@ -159,7 +159,20 @@ export class PublicSignupService {
   }
 
   private buildLoginUrl(subdomain: string): string {
-    return `${this.getPortalBaseUrl()}/login?tenant=${encodeURIComponent(subdomain)}`;
+    const base = this.getPortalBaseUrl();
+    const safeSubdomain = encodeURIComponent(subdomain.trim().toLowerCase());
+    try {
+      const parsed = new URL(base);
+      const host = parsed.hostname.toLowerCase();
+      if (host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+        return `${base}/login?tenant=${safeSubdomain}`;
+      }
+      const rootHost = host.replace(/^(app|portal)\./, '');
+      const portPart = parsed.port ? `:${parsed.port}` : '';
+      return `${parsed.protocol}//${safeSubdomain}.${rootHost}${portPart}/login`;
+    } catch {
+      return `${base}/login?tenant=${safeSubdomain}`;
+    }
   }
 
   private assertNotDisposableEmail(email: string): void {
