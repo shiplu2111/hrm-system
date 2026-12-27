@@ -3,9 +3,16 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
-import { EmploymentStatus, Prisma } from '@prisma/client';
+import {
+  EmploymentStatus,
+  PlatformSettingCategory,
+  Prisma,
+  TenantSettingCategory,
+} from '@prisma/client';
 import { randomInt } from 'crypto';
 import type {
   EmployeePortalAccessState,
@@ -17,7 +24,13 @@ import type {
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser, PermissionClaim } from '../auth/auth.types';
 import { hashPassword } from '../auth/password-policy.utils';
+import { FieldEncryptionService } from '../crypto/field-encryption.service';
 import { PrismaService } from '../database/prisma.service';
+import { escapeHtml, MailService } from '../settings/mail.service';
+import {
+  type DecryptedSmtpSettings,
+  resolvePlatformEmailToDecryptedSmtp,
+} from '../settings/smtp-settings.utils';
 import { getTenantIdFromSession } from '../tenant/tenant.context';
 import type {
   CreatePortalAccessDto,
@@ -59,9 +72,13 @@ export function generateTemporaryPassword(): string {
 
 @Injectable()
 export class PortalAccessService {
+  private readonly logger = new Logger(PortalAccessService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional() private readonly mailService?: MailService,
+    @Optional() private readonly fieldEncryption?: FieldEncryptionService,
   ) {}
 
   async listAssignableRoles(actor: AuthenticatedUser): Promise<EmployeePortalRoleOption[]> {
@@ -186,7 +203,151 @@ export class PortalAccessService {
       return updated;
     });
 
+    const employeeName = `${employee.firstName} ${employee.lastName}`.trim() || 'Team Member';
+    void this.sendResetCredentialsEmail(tenantId, employeeName, user.email, temporaryPassword);
+
     return { access: this.toView(user), temporaryPassword };
+  }
+
+  private async resolveSmtpForTenantOrPlatform(
+    tenantId: string,
+  ): Promise<DecryptedSmtpSettings | null> {
+    if (!this.fieldEncryption) return null;
+
+    const tenantSmtpRows = await this.prisma.unscoped.tenantSetting.findMany({
+      where: {
+        tenantId,
+        category: TenantSettingCategory.smtp,
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 1,
+    });
+    const rawTenant = tenantSmtpRows[0]?.value;
+    if (rawTenant && typeof rawTenant === 'object') {
+      const r = rawTenant as Record<string, unknown>;
+      const host = String(r.host ?? '').trim();
+      const fromAddress = String(r.fromAddress ?? '').trim();
+      const passwordEnc = r.passwordEnc ? String(r.passwordEnc) : null;
+      if (host && fromAddress && passwordEnc) {
+        return {
+          host,
+          port: Number(r.port ?? 587) || 587,
+          username: String(r.username ?? '').trim(),
+          password: this.fieldEncryption.decrypt(passwordEnc),
+          fromAddress,
+          fromName: String(r.fromName ?? '').trim() || 'MONO-HR',
+          useTls: Boolean(r.useTls ?? true),
+        };
+      }
+    }
+
+    const platformRow = await this.prisma.unscoped.platformSetting?.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.email,
+          key: 'default',
+        },
+      },
+      select: { value: true },
+    });
+    if (!platformRow) return null;
+
+    return resolvePlatformEmailToDecryptedSmtp(
+      platformRow.value,
+      (enc) => this.fieldEncryption!.decrypt(enc),
+    );
+  }
+
+  private async buildPortalLoginUrl(tenantId: string): Promise<{ tenantName: string; loginUrl: string }> {
+    const [tenant, customDomain] = await Promise.all([
+      this.prisma.unscoped.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true, subdomain: true },
+      }),
+      (this.prisma.unscoped as any).tenantCustomDomain?.findFirst({
+        where: { tenantId, status: 'active' },
+        select: { domain: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ]);
+    const tenantName = tenant?.name || 'Company Portal';
+    if (customDomain?.domain) {
+      return { tenantName, loginUrl: `https://${customDomain.domain}/login` };
+    }
+    const base = (
+      process.env.APP_PORTAL_URL ||
+      process.env.NEXT_PUBLIC_PORTAL_URL ||
+      'http://localhost:5174'
+    ).replace(/\/$/, '');
+    const subdomain = tenant?.subdomain?.trim().toLowerCase();
+    if (!subdomain) {
+      return { tenantName, loginUrl: `${base}/login` };
+    }
+    try {
+      const parsed = new URL(base);
+      const host = parsed.hostname.toLowerCase();
+      if (host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+        return { tenantName, loginUrl: `${base}/login?tenant=${encodeURIComponent(subdomain)}` };
+      }
+      const rootHost = host.replace(/^(app|portal)\./, '');
+      const portPart = parsed.port ? `:${parsed.port}` : '';
+      return { tenantName, loginUrl: `${parsed.protocol}//${subdomain}.${rootHost}${portPart}/login` };
+    } catch {
+      return { tenantName, loginUrl: `${base}/login?tenant=${encodeURIComponent(subdomain)}` };
+    }
+  }
+
+  private async sendResetCredentialsEmail(
+    tenantId: string,
+    employeeName: string,
+    email: string,
+    temporaryPassword: string,
+  ): Promise<void> {
+    if (!this.mailService) return;
+    try {
+      const [smtp, portalInfo] = await Promise.all([
+        this.resolveSmtpForTenantOrPlatform(tenantId),
+        this.buildPortalLoginUrl(tenantId),
+      ]);
+      if (!smtp) {
+        this.logger.warn(`Skipping reset credentials email for ${email}: no SMTP configured.`);
+        return;
+      }
+      const safeTenant = portalInfo.tenantName.replace(/[\r\n]/g, ' ').trim();
+      await this.mailService.sendMail({
+        settings: smtp,
+        to: email,
+        subject: `${safeTenant} — Your Portal Password Was Reset`,
+        text: [
+          `Hello ${employeeName},`,
+          ``,
+          `Your administrator has reset your ${safeTenant} portal password.`,
+          ``,
+          `Portal URL: ${portalInfo.loginUrl}`,
+          `Login Email: ${email}`,
+          `Temporary Password: ${temporaryPassword}`,
+          ``,
+          `You will be required to change this temporary password the first time you sign in.`,
+        ].join('\n'),
+        html: [
+          `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; color: #0f172a;">`,
+          `<h2 style="margin: 0 0 12px; font-size: 20px;">Your ${escapeHtml(safeTenant)} password was reset</h2>`,
+          `<p style="color: #475569; line-height: 1.5;">Hello ${escapeHtml(employeeName)},</p>`,
+          `<p style="color: #475569; line-height: 1.5;">Your portal sign-in password has been reset by your administrator. Use the credentials below to sign in:</p>`,
+          `<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin: 16px 0; font-size: 14px;">`,
+          `<div style="margin-bottom: 6px;"><strong>Email:</strong> ${escapeHtml(email)}</div>`,
+          `<div><strong>Temporary Password:</strong> <code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 14px;">${escapeHtml(temporaryPassword)}</code></div>`,
+          `</div>`,
+          `<p style="margin: 20px 0;"><a href="${escapeHtml(portalInfo.loginUrl)}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-weight: 600;">Sign In to Portal</a></p>`,
+          `<p style="color: #64748b; font-size: 12px;">You will be required to set a new password when you sign in.</p>`,
+          `</div>`,
+        ].join('\n'),
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to send reset credentials email to ${email}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   async updateAccess(
@@ -277,7 +438,7 @@ export class PortalAccessService {
   private async findEmployee(employeeId: string) {
     const employee = await this.prisma.scoped.employee.findFirst({
       where: { id: employeeId, deletedAt: null },
-      select: { id: true, employmentStatus: true, personalInfo: true },
+      select: { id: true, firstName: true, lastName: true, employmentStatus: true, personalInfo: true },
     });
     if (!employee) {
       throw new NotFoundException({

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
 import { PrismaModule } from '../database/prisma.module';
 import { OrganizationModule } from '../organization/organization.module';
+import { SettingsModule } from '../settings/settings.module';
 import { WebhooksModule } from '../webhooks/webhooks.module';
 import { EmployeeDirectoryController, EmployeesController } from './employees.controller';
 import { EmployeesService } from './employees.service';
@@ -11,7 +12,7 @@ import { ProfileUpdateRequestsController } from './profile-update-requests.contr
 import { ProfileUpdateRequestsService } from './profile-update-requests.service';
 
 @Module({
-  imports: [PrismaModule, OrganizationModule, WebhooksModule, BillingModule],
+  imports: [PrismaModule, OrganizationModule, SettingsModule, WebhooksModule, BillingModule],
   controllers: [
     EmployeesController,
     EmployeeDirectoryController,
