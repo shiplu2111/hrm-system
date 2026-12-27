@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -106,15 +107,27 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [sessionVersion, setSessionVersion] = useState(0);
 
+  const membershipsRef = useRef<TenantMembershipView[]>([]);
+  membershipsRef.current = memberships;
+
+  const activeSubdomain = useMemo(() => {
+    const active =
+      memberships.find((m) => m.tenantId === user?.tenantId) ??
+      memberships.find((m) => m.isCurrent) ??
+      null;
+    return active?.subdomain;
+  }, [memberships, user?.tenantId]);
+
   const refreshBranding = useCallback(async () => {
     if (!user?.tenantId) {
       setBranding(null);
       return;
     }
     try {
+      const currentMemberships = membershipsRef.current;
       const active =
-        memberships.find((m) => m.tenantId === user.tenantId) ??
-        memberships.find((m) => m.isCurrent) ??
+        currentMemberships.find((m) => m.tenantId === user.tenantId) ??
+        currentMemberships.find((m) => m.isCurrent) ??
         null;
       const resolved = await getPublicTenantBranding(active?.subdomain);
       const view: TenantBrandingView = {
@@ -134,7 +147,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     } catch {
       // Non-fatal if endpoint unavailable
     }
-  }, [memberships, user?.tenantId]);
+  }, [user?.tenantId]);
 
   const refreshMemberships = useCallback(async () => {
     if (!user) {
@@ -162,8 +175,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshMemberships();
+  }, [refreshMemberships, sessionVersion]);
+
+  useEffect(() => {
     void refreshBranding();
-  }, [refreshMemberships, refreshBranding, user?.tenantId, sessionVersion]);
+  }, [refreshBranding, activeSubdomain, sessionVersion]);
 
   const switchOrganization = useCallback(
     async (tenantId: string) => {
