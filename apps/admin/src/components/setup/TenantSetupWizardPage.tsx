@@ -94,6 +94,26 @@ const DEPARTMENT_PRESETS = [
   'Sales & Marketing',
 ];
 
+function StepField({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label>
+        {label}
+        {required ? <span className="text-error-600 ml-0.5">*</span> : null}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
 const COLOR_PRESETS = ['#2563EB', '#0F766E', '#4F46E5', '#D97706', '#DC2626', '#0F172A'];
 
 function errText(err: unknown, fallback: string): string {
@@ -338,24 +358,6 @@ export function TenantSetupWizardPage({ initialStatus, onCompleted, onLogout }: 
       setSaving(false);
     }
   };
-
-  const StepField = ({
-    label,
-    required,
-    children,
-  }: {
-    label: string;
-    required?: boolean;
-    children: ReactNode;
-  }) => (
-    <div className="space-y-1.5">
-      <Label>
-        {label}
-        {required ? <span className="text-error-600 ml-0.5">*</span> : null}
-      </Label>
-      {children}
-    </div>
-  );
 
   return (
     <div
