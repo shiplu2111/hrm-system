@@ -83,20 +83,50 @@ export class BillingCheckoutService {
     return raw.replace(/\/+$/, '');
   }
 
-  private resolveAdminBaseUrl(subdomain?: string | null, override?: string): string {
+  private async resolveAdminBaseUrl(
+    tenantId: string,
+    subdomain?: string | null,
+    override?: string,
+  ): Promise<string> {
     if (override) return override.replace(/\/+$/, '');
-    const envAdmin = process.env.ADMIN_URL || process.env.PORTAL_URL;
-    if (envAdmin) return envAdmin.replace(/\/+$/, '');
-    const websiteUrl = process.env.WEBSITE_URL;
-    if (websiteUrl && subdomain) {
+
+    try {
+      const customDomain = await (this.prisma.unscoped as any).tenantCustomDomain?.findFirst({
+        where: { tenantId, status: 'active' },
+        select: { domain: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      if (customDomain?.domain) {
+        return `https://${customDomain.domain.trim().toLowerCase()}`;
+      }
+    } catch {
+      // fall through to subdomain / env fallback
+    }
+
+    const rawBase = (
+      process.env.ADMIN_URL ||
+      process.env.PORTAL_URL ||
+      process.env.APP_PORTAL_URL ||
+      process.env.NEXT_PUBLIC_PORTAL_URL ||
+      (process.env.WEBSITE_URL ? process.env.WEBSITE_URL : 'http://localhost:5174')
+    ).replace(/\/+$/, '');
+
+    const safeSubdomain = subdomain?.trim().toLowerCase();
+    if (safeSubdomain) {
       try {
-        const parsed = new URL(websiteUrl);
-        return `${parsed.protocol}//${subdomain}.${parsed.host}`;
+        const parsed = new URL(rawBase);
+        const host = parsed.hostname.toLowerCase();
+        if (host !== 'localhost' && host !== '127.0.0.1' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+          const rootHost = host.replace(/^(app|portal|www)\./, '');
+          const portPart = parsed.port ? `:${parsed.port}` : '';
+          return `${parsed.protocol}//${encodeURIComponent(safeSubdomain)}.${rootHost}${portPart}`;
+        }
       } catch {
         // fall through
       }
     }
-    return 'http://localhost:5174';
+
+    return rawBase;
   }
 
   async initiateCheckout(
@@ -287,7 +317,7 @@ export class BillingCheckoutService {
       throw new NotFoundException(`Checkout session ${resolvedSessionId} not found.`);
     }
 
-    const adminBase = this.resolveAdminBaseUrl(session.tenant.subdomain);
+    const adminBase = await this.resolveAdminBaseUrl(session.tenantId, session.tenant.subdomain);
     const buildRedirect = (status: string) =>
       `${adminBase}/billing?checkoutSessionId=${encodeURIComponent(session.id)}&payment=${encodeURIComponent(status)}`;
 
