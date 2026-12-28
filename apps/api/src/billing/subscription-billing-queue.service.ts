@@ -11,6 +11,7 @@ import {
   isRedisConfigured,
 } from '../queue/redis.connection';
 import { PrismaService } from '../database/prisma.service';
+import { resolveTenantPortalOrigin } from '../auth/host-tenant.utils';
 import { PlatformSettingsService } from '../platform/settings/platform-settings.service';
 import { BillingInvoicingService } from './billing-invoicing.service';
 import { DunningService } from './dunning.service';
@@ -406,12 +407,11 @@ export class SubscriptionBillingQueueService
         const invoice =
           existingOpen ?? (await this.invoicingService.generateCycleInvoice(sub.id));
 
-        const adminBase =
-          process.env.ADMIN_URL ||
-          process.env.PORTAL_URL ||
-          (process.env.WEBSITE_URL && sub.tenant.subdomain
-            ? `https://${sub.tenant.subdomain}.${new URL(process.env.WEBSITE_URL).host}`
-            : 'http://localhost:5174');
+        const { origin: adminBase } = await resolveTenantPortalOrigin(
+          this.prisma,
+          sub.tenantId,
+          sub.tenant.subdomain,
+        );
         const payNowUrl = `${adminBase.replace(/\/+$/, '')}/billing?payInvoice=${encodeURIComponent(invoice.id)}`;
 
         const ownerUser = await this.prisma.unscoped.user.findFirst({
@@ -518,10 +518,11 @@ export class SubscriptionBillingQueueService
             orderBy: { createdAt: 'asc' },
           });
           if (ownerUser?.email) {
-            const adminBase =
-              process.env.ADMIN_URL ||
-              process.env.PORTAL_URL ||
-              'http://localhost:5174';
+            const { origin: adminBase } = await resolveTenantPortalOrigin(
+              this.prisma,
+              sub.tenantId,
+              sub.tenant.subdomain,
+            );
             const payNowUrl = `${adminBase.replace(/\/+$/, '')}/billing?payInvoice=${encodeURIComponent(unpaidInvoice.id)}`;
             await this.platformSettings.sendTransactionalPlatformEmail({
               to: ownerUser.email,

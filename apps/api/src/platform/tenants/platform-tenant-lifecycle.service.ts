@@ -25,6 +25,7 @@ import type {
 } from '@hrm/shared-types';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
 import { PrismaService } from '../../database/prisma.service';
+import { buildTenantPortalOrigin } from '../../auth/host-tenant.utils';
 import { escapeHtml, MailService } from '../../settings/mail.service';
 import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
 import { PlatformAuditService } from '../audit/platform-audit.service';
@@ -688,13 +689,12 @@ export class PlatformTenantLifecycleService {
             `[INVITATION_EMAIL_SKIPPED] ${inviteFailureNote} to=${input.ownerEmail} tenant=${result.tenant.subdomain}`,
           );
         } else {
-          const portalBase = (
-            process.env.APP_PORTAL_URL ||
-            process.env.NEXT_PUBLIC_PORTAL_URL ||
-            process.env.ADMIN_URL ||
-            'http://localhost:5174'
-          ).replace(/\/$/, '');
-          const loginUrl = `${portalBase}/login?tenant=${encodeURIComponent(result.tenant.subdomain)}`;
+          const { origin, isLocalhost } = buildTenantPortalOrigin({
+            subdomain: result.tenant.subdomain,
+          });
+          const loginUrl = isLocalhost
+            ? `${origin}/login?tenant=${encodeURIComponent(result.tenant.subdomain)}`
+            : `${origin}/login`;
           const ownerFullName = `${input.ownerFirstName.trim()} ${input.ownerLastName.trim()}`.trim();
           const safeTenantName = result.tenant.name.replace(/[\r\n]/g, ' ').trim();
           const subject = `Welcome to ${safeTenantName} on MONO-HR`;

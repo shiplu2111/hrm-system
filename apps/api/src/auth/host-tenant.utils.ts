@@ -64,3 +64,78 @@ export function resolveTenantFromHostHeader(rawHost?: string): {
 
   return { customDomain: host };
 }
+
+/**
+ * Builds the canonical portal origin for a tenant:
+ * 1. Active custom domain (`https://hr.acme.com`)
+ * 2. Tenant subdomain (`https://acme.monohr.io`, stripping `app.`/`portal.`/`www.`)
+ * 3. Localhost fallback (`http://localhost:5174`, with `isLocalhost: true`)
+ */
+export function buildTenantPortalOrigin(params: {
+  subdomain?: string | null;
+  customDomain?: string | null;
+  baseUrlOverride?: string | null;
+}): { origin: string; isLocalhost: boolean } {
+  const customDomain = params.customDomain?.trim().toLowerCase();
+  if (customDomain) {
+    return { origin: `https://${customDomain}`, isLocalhost: false };
+  }
+
+  const rawBase = (
+    params.baseUrlOverride ||
+    process.env.APP_PORTAL_URL ||
+    process.env.NEXT_PUBLIC_PORTAL_URL ||
+    process.env.ADMIN_URL ||
+    process.env.PORTAL_URL ||
+    'http://localhost:5174'
+  ).replace(/\/+$/, '');
+
+  const subdomain = params.subdomain?.trim().toLowerCase();
+  try {
+    const parsed = new URL(rawBase);
+    const host = parsed.hostname.toLowerCase();
+    const isLocal =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+    if (isLocal) {
+      return { origin: rawBase, isLocalhost: true };
+    }
+    if (subdomain) {
+      const rootHost = host.replace(/^(app|portal|www)\./, '');
+      const portPart = parsed.port ? `:${parsed.port}` : '';
+      return {
+        origin: `${parsed.protocol}//${encodeURIComponent(subdomain)}.${rootHost}${portPart}`,
+        isLocalhost: false,
+      };
+    }
+    return { origin: rawBase, isLocalhost: false };
+  } catch {
+    return { origin: rawBase, isLocalhost: true };
+  }
+}
+
+export async function resolveTenantPortalOrigin(
+  prisma: any,
+  tenantId: string,
+  subdomain?: string | null,
+  baseUrlOverride?: string | null,
+): Promise<{ origin: string; isLocalhost: boolean }> {
+  try {
+    const customDomain = await prisma?.unscoped?.tenantCustomDomain?.findFirst({
+      where: { tenantId, status: 'active' },
+      select: { domain: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    if (customDomain?.domain) {
+      return buildTenantPortalOrigin({
+        subdomain,
+        customDomain: customDomain.domain,
+        baseUrlOverride,
+      });
+    }
+  } catch {
+    // Fall through to subdomain/base fallback
+  }
+  return buildTenantPortalOrigin({ subdomain, baseUrlOverride });
+}

@@ -1127,8 +1127,8 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                         host === 'localhost' || host === '127.0.0.1'
                           ? `http://localhost:5174/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
                           : host.startsWith('platform.')
-                            ? `https://app.${host.slice('platform.'.length)}/login?tenant=${encodeURIComponent(provisionResult.subdomain)}`
-                            : `https://${provisionResult.subdomain}.monobd.io`;
+                            ? `https://${encodeURIComponent(provisionResult.subdomain)}.${host.slice('platform.'.length)}/login`
+                            : `https://${encodeURIComponent(provisionResult.subdomain)}.monohr.io/login`;
                       return (
                         <a
                           href={workspaceLoginUrl}

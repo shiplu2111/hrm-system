@@ -6,6 +6,7 @@ import type {
   PublicPortalTarget,
 } from '@hrm/shared-types';
 import { FieldEncryptionService } from '../../crypto/field-encryption.service';
+import { buildTenantPortalOrigin } from '../../auth/host-tenant.utils';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from '../../settings/mail.service';
 import { resolvePlatformEmailToDecryptedSmtp } from '../../settings/smtp-settings.utils';
@@ -57,13 +58,18 @@ export class PublicLoginService {
     portal: PublicPortalTarget = 'portal',
     verifiedCustomDomain?: string | null,
   ): string {
-    if (verifiedCustomDomain && portal === 'portal') {
-      return `https://${verifiedCustomDomain}/login`;
-    }
-    const base =
+    const baseOverride =
       portal === 'employee' ? this.getEmployeeAppBaseUrl() : this.getPortalBaseUrl();
+    const { origin, isLocalhost } = buildTenantPortalOrigin({
+      subdomain,
+      customDomain: portal === 'portal' ? verifiedCustomDomain : null,
+      baseUrlOverride: baseOverride,
+    });
+    if (!isLocalhost) {
+      return portal === 'employee' ? `${origin}/login?portal=employee` : `${origin}/login`;
+    }
     const suffix = portal === 'employee' ? '&portal=employee' : '';
-    return `${base}/login?tenant=${encodeURIComponent(subdomain)}${suffix}`;
+    return `${origin}/login?tenant=${encodeURIComponent(subdomain)}${suffix}`;
   }
 
   private normalizeSubdomainOrHost(raw: string): { slug: string; host: string | null } {
