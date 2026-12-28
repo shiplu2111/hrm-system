@@ -118,7 +118,7 @@ export class EmployeesController {
 
   @SelfService()
   @Patch(':id/self-profile')
-  @RequirePermission('employee', 'edit')
+  @RequirePermission('employee', 'view')
   @ApiOperation({ summary: 'Direct-edit own contact, emergency contact, and address fields' })
   async updateSelfProfile(
     @Param('id', ParseUUIDPipe) id: string,
@@ -150,7 +150,7 @@ export class EmployeesController {
 
   @SelfService()
   @Post(':id/profile-update-requests')
-  @RequirePermission('employee', 'edit')
+  @RequirePermission('employee', 'view')
   @ApiOperation({ summary: 'Submit an HR-approval-required profile update request' })
   async createProfileUpdateRequest(
     @Param('id', ParseUUIDPipe) id: string,

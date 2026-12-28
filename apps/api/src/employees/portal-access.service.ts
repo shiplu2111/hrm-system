@@ -155,6 +155,9 @@ export class PortalAccessService {
       return created;
     });
 
+    const employeeName = `${employee.firstName} ${employee.lastName}`.trim() || 'Team Member';
+    void this.sendPortalCredentialsEmail(tenantId, employeeName, user.email, temporaryPassword, 'created');
+
     return { access: this.toView(user), temporaryPassword };
   }
 
@@ -204,7 +207,7 @@ export class PortalAccessService {
     });
 
     const employeeName = `${employee.firstName} ${employee.lastName}`.trim() || 'Team Member';
-    void this.sendResetCredentialsEmail(tenantId, employeeName, user.email, temporaryPassword);
+    void this.sendPortalCredentialsEmail(tenantId, employeeName, user.email, temporaryPassword, 'reset');
 
     return { access: this.toView(user), temporaryPassword };
   }
@@ -297,11 +300,12 @@ export class PortalAccessService {
     }
   }
 
-  private async sendResetCredentialsEmail(
+  private async sendPortalCredentialsEmail(
     tenantId: string,
     employeeName: string,
     email: string,
     temporaryPassword: string,
+    mode: 'created' | 'reset',
   ): Promise<void> {
     if (!this.mailService) return;
     try {
@@ -310,18 +314,32 @@ export class PortalAccessService {
         this.buildPortalLoginUrl(tenantId),
       ]);
       if (!smtp) {
-        this.logger.warn(`Skipping reset credentials email for ${email}: no SMTP configured.`);
+        this.logger.warn(`Skipping portal credentials email for ${email}: no SMTP configured.`);
         return;
       }
       const safeTenant = portalInfo.tenantName.replace(/[\r\n]/g, ' ').trim();
+      const isCreated = mode === 'created';
+      const subject = isCreated
+        ? `Welcome to ${safeTenant} — Your Portal Sign-In Credentials`
+        : `${safeTenant} — Your Portal Password Was Reset`;
+      const heading = isCreated
+        ? `Welcome to ${escapeHtml(safeTenant)}`
+        : `Your ${escapeHtml(safeTenant)} password was reset`;
+      const intro = isCreated
+        ? `Your administrator has created your portal sign-in account on <strong>${escapeHtml(safeTenant)}</strong>. Use the credentials below to sign in:`
+        : `Your portal sign-in password has been reset by your administrator. Use the credentials below to sign in:`;
+      const plainIntro = isCreated
+        ? `Your administrator has created your ${safeTenant} portal login.`
+        : `Your administrator has reset your ${safeTenant} portal password.`;
+
       await this.mailService.sendMail({
         settings: smtp,
         to: email,
-        subject: `${safeTenant} — Your Portal Password Was Reset`,
+        subject,
         text: [
           `Hello ${employeeName},`,
           ``,
-          `Your administrator has reset your ${safeTenant} portal password.`,
+          plainIntro,
           ``,
           `Portal URL: ${portalInfo.loginUrl}`,
           `Login Email: ${email}`,
@@ -331,9 +349,9 @@ export class PortalAccessService {
         ].join('\n'),
         html: [
           `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; color: #0f172a;">`,
-          `<h2 style="margin: 0 0 12px; font-size: 20px;">Your ${escapeHtml(safeTenant)} password was reset</h2>`,
+          `<h2 style="margin: 0 0 12px; font-size: 20px;">${heading}</h2>`,
           `<p style="color: #475569; line-height: 1.5;">Hello ${escapeHtml(employeeName)},</p>`,
-          `<p style="color: #475569; line-height: 1.5;">Your portal sign-in password has been reset by your administrator. Use the credentials below to sign in:</p>`,
+          `<p style="color: #475569; line-height: 1.5;">${intro}</p>`,
           `<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin: 16px 0; font-size: 14px;">`,
           `<div style="margin-bottom: 6px;"><strong>Email:</strong> ${escapeHtml(email)}</div>`,
           `<div><strong>Temporary Password:</strong> <code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 14px;">${escapeHtml(temporaryPassword)}</code></div>`,
@@ -345,7 +363,7 @@ export class PortalAccessService {
       });
     } catch (err) {
       this.logger.warn(
-        `Failed to send reset credentials email to ${email}: ${err instanceof Error ? err.message : String(err)}`,
+        `Failed to send portal credentials email (${mode}) to ${email}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
   }

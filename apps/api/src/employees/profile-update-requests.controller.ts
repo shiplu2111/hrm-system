@@ -46,7 +46,7 @@ export class ProfileUpdateRequestsController {
   @SelfService()
   @Post('profile-update-requests/:requestId/cancel')
   @HttpCode(HttpStatus.OK)
-  @RequirePermission('employee', 'edit')
+  @RequirePermission('employee', 'view')
   @ApiOperation({ summary: 'Cancel own pending profile update request' })
   async cancelProfileUpdateRequest(
     @Param('requestId', ParseUUIDPipe) requestId: string,
