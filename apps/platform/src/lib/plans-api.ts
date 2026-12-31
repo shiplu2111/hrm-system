@@ -17,7 +17,7 @@ export interface CreatePlatformPlanInput {
 export interface UpdatePlatformPlanInput {
   name?: string;
   code?: string;
-  description?: string;
+  description?: string | null;
   rank?: number;
   isActive?: boolean;
   isCustom?: boolean;
@@ -39,6 +39,15 @@ export interface CreatePlanPriceInput {
   amount: number;
   perSeatAmount?: number | null;
   effectiveFrom: string;
+}
+
+export interface UpdatePlanPriceInput {
+  currency?: string;
+  billingCycle?: 'monthly' | 'annual';
+  amount?: number;
+  perSeatAmount?: number | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
 }
 
 export async function listPlatformPlans(): Promise<PlatformPlanDetailView[]> {
@@ -106,5 +115,33 @@ export async function createPlanPrice(
   return apiRequest<PlatformPlanPriceView>(`/platform/plans/${planId}/prices`, {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+export async function updatePlanPrice(
+  planId: string,
+  priceId: string,
+  data: UpdatePlanPriceInput,
+): Promise<PlatformPlanPriceView> {
+  return apiRequest<PlatformPlanPriceView>(`/platform/plans/${planId}/prices/${priceId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deletePlanPrice(
+  planId: string,
+  priceId: string,
+): Promise<{ deleted: true; id: string }> {
+  return apiRequest<{ deleted: true; id: string }>(`/platform/plans/${planId}/prices/${priceId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function deletePlatformPlan(
+  planId: string,
+): Promise<{ deleted: true; id: string }> {
+  return apiRequest<{ deleted: true; id: string }>(`/platform/plans/${planId}`, {
+    method: 'DELETE',
   });
 }

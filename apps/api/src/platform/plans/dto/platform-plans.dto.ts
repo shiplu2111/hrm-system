@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -57,10 +58,11 @@ export class UpdatePlatformPlanDto {
   @IsOptional()
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Plan marketing description' })
+  @ApiPropertyOptional({ description: 'Plan marketing description', nullable: true })
+  @ValidateIf((_, value) => value !== null)
   @IsString()
   @IsOptional()
-  description?: string;
+  description?: string | null;
 
   @ApiPropertyOptional({ description: 'Ranking order' })
   @IsInt()
@@ -157,4 +159,40 @@ export class CreatePlanPriceDto {
   @ApiProperty({ description: 'Effective from date (ISO string)', example: '2026-12-01T00:00:00.000Z' })
   @IsDateString()
   effectiveFrom!: string;
+}
+
+export class UpdatePlanPriceDto {
+  @ApiPropertyOptional({ description: 'ISO 4217 currency code (USD, AUD, EUR, GBP, BDT)', example: 'BDT' })
+  @IsString()
+  @IsOptional()
+  currency?: string;
+
+  @ApiPropertyOptional({ description: 'Billing cycle (monthly or annual)', enum: ['monthly', 'annual'] })
+  @IsIn(['monthly', 'annual'])
+  @IsOptional()
+  billingCycle?: 'monthly' | 'annual';
+
+  @ApiPropertyOptional({ description: 'Base subscription price', example: 2990.0 })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  amount?: number;
+
+  @ApiPropertyOptional({ description: 'Per-seat price (null to clear)', nullable: true, example: 99.0 })
+  @ValidateIf((_, value) => value !== null)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  perSeatAmount?: number | null;
+
+  @ApiPropertyOptional({ description: 'Effective from date (ISO string)', example: '2026-01-01T00:00:00.000Z' })
+  @IsDateString()
+  @IsOptional()
+  effectiveFrom?: string;
+
+  @ApiPropertyOptional({ description: 'Effective to date (ISO string or null for ongoing active price)', nullable: true })
+  @ValidateIf((_, value) => value !== null)
+  @IsDateString()
+  @IsOptional()
+  effectiveTo?: string | null;
 }

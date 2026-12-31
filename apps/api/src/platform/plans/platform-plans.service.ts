@@ -19,6 +19,7 @@ import {
   TogglePlanFeatureDto,
   UpdatePlanFeaturesDto,
   UpdatePlanLimitsDto,
+  UpdatePlanPriceDto,
   UpdatePlatformPlanDto,
 } from './dto/platform-plans.dto';
 
@@ -242,6 +243,61 @@ export class PlatformPlansService {
     });
 
     return this.mapPlanToDetailView(updated);
+  }
+
+  /**
+   * Delete an unused subscription plan. Plans with active or historical subscriptions
+   * cannot be hard-deleted to preserve financial integrity.
+   */
+  async deletePlan(
+    id: string,
+    actor?: PlatformUserView | null,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<{ deleted: true; id: string }> {
+    const existing = await this.prisma.unscoped.plan.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: `Plan with ID '${id}' was not found`,
+      });
+    }
+
+    const referencingSubs = await this.prisma.unscoped.subscription.count({
+      where: {
+        OR: [{ planId: id }, { pendingPlanId: id }],
+      },
+    });
+    if (referencingSubs > 0) {
+      throw new ConflictException({
+        code: 'PLAN_IN_USE',
+        message: `Cannot delete plan '${existing.name}' because ${referencingSubs} tenant subscription(s) reference it. Disable/hide the plan instead or migrate tenants first.`,
+      });
+    }
+
+    await this.prisma.unscoped.plan.delete({
+      where: { id },
+    });
+
+    await this.platformAudit.log({
+      userId: actor?.id,
+      action: 'platform.plan_deleted',
+      module: 'billing',
+      recordId: id,
+      oldValue: {
+        code: existing.code,
+        name: existing.name,
+        rank: existing.rank,
+        isActive: existing.isActive,
+      },
+      reason: `Platform staff deleted unused plan '${existing.name}' (${existing.code})`,
+      ipAddress,
+      userAgent,
+    });
+
+    return { deleted: true, id };
   }
 
   /**
@@ -503,6 +559,154 @@ export class PlatformPlansService {
       effectiveFrom: createdPrice.effectiveFrom.toISOString(),
       effectiveTo: createdPrice.effectiveTo ? createdPrice.effectiveTo.toISOString() : null,
     };
+  }
+
+  /**
+   * Update an existing plan price entry (amount, perSeatAmount, currency, billingCycle, effective dates).
+   */
+  async updatePrice(
+    planId: string,
+    priceId: string,
+    dto: UpdatePlanPriceDto,
+    actor?: PlatformUserView | null,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<PlatformPlanPriceView> {
+    const existing = await this.prisma.unscoped.planPrice.findFirst({
+      where: { id: priceId, planId },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: `Price record '${priceId}' was not found on plan '${planId}'`,
+      });
+    }
+
+    const nextFrom =
+      dto.effectiveFrom !== undefined ? new Date(dto.effectiveFrom) : existing.effectiveFrom;
+    if (isNaN(nextFrom.getTime())) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid effectiveFrom date format',
+      });
+    }
+
+    let nextTo: Date | null = existing.effectiveTo;
+    if (dto.effectiveTo !== undefined) {
+      if (dto.effectiveTo === null) {
+        nextTo = null;
+      } else {
+        const parsedTo = new Date(dto.effectiveTo);
+        if (isNaN(parsedTo.getTime())) {
+          throw new BadRequestException({
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid effectiveTo date format',
+          });
+        }
+        nextTo = parsedTo;
+      }
+    }
+
+    if (nextTo && nextTo <= nextFrom) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'effectiveTo must be after effectiveFrom',
+      });
+    }
+
+    const updated = await this.prisma.unscoped.planPrice.update({
+      where: { id: priceId },
+      data: {
+        ...(dto.currency !== undefined ? { currency: dto.currency.trim().toUpperCase() } : {}),
+        ...(dto.billingCycle !== undefined ? { billingCycle: dto.billingCycle } : {}),
+        ...(dto.amount !== undefined ? { amount: dto.amount } : {}),
+        ...(dto.perSeatAmount !== undefined ? { perSeatAmount: dto.perSeatAmount } : {}),
+        effectiveFrom: nextFrom,
+        effectiveTo: nextTo,
+      },
+    });
+
+    await this.platformAudit.log({
+      userId: actor?.id,
+      action: 'platform.plan_price_updated',
+      module: 'billing',
+      recordId: updated.id,
+      oldValue: {
+        currency: existing.currency,
+        billingCycle: existing.billingCycle,
+        amount: Number(existing.amount),
+        perSeatAmount: existing.perSeatAmount ? Number(existing.perSeatAmount) : null,
+        effectiveFrom: existing.effectiveFrom.toISOString(),
+        effectiveTo: existing.effectiveTo ? existing.effectiveTo.toISOString() : null,
+      },
+      newValue: {
+        currency: updated.currency,
+        billingCycle: updated.billingCycle,
+        amount: Number(updated.amount),
+        perSeatAmount: updated.perSeatAmount ? Number(updated.perSeatAmount) : null,
+        effectiveFrom: updated.effectiveFrom.toISOString(),
+        effectiveTo: updated.effectiveTo ? updated.effectiveTo.toISOString() : null,
+      },
+      reason: `Platform staff updated ${updated.currency} ${updated.billingCycle} price record on plan '${planId}'`,
+      ipAddress,
+      userAgent,
+    });
+
+    return {
+      id: updated.id,
+      planId: updated.planId,
+      currency: updated.currency,
+      billingCycle: updated.billingCycle as 'monthly' | 'annual',
+      amount: Number(updated.amount),
+      perSeatAmount: updated.perSeatAmount !== null && updated.perSeatAmount !== undefined
+        ? Number(updated.perSeatAmount)
+        : null,
+      effectiveFrom: updated.effectiveFrom.toISOString(),
+      effectiveTo: updated.effectiveTo ? updated.effectiveTo.toISOString() : null,
+    };
+  }
+
+  /**
+   * Delete a plan price entry.
+   */
+  async deletePrice(
+    planId: string,
+    priceId: string,
+    actor?: PlatformUserView | null,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<{ deleted: true; id: string }> {
+    const existing = await this.prisma.unscoped.planPrice.findFirst({
+      where: { id: priceId, planId },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'NOT_FOUND',
+        message: `Price record '${priceId}' was not found on plan '${planId}'`,
+      });
+    }
+
+    await this.prisma.unscoped.planPrice.delete({
+      where: { id: priceId },
+    });
+
+    await this.platformAudit.log({
+      userId: actor?.id,
+      action: 'platform.plan_price_deleted',
+      module: 'billing',
+      recordId: priceId,
+      oldValue: {
+        planId,
+        currency: existing.currency,
+        billingCycle: existing.billingCycle,
+        amount: Number(existing.amount),
+      },
+      reason: `Platform staff deleted ${existing.currency} ${existing.billingCycle} price record from plan '${planId}'`,
+      ipAddress,
+      userAgent,
+    });
+
+    return { deleted: true, id: priceId };
   }
 
   /**

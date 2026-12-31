@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -22,6 +23,7 @@ import {
   TogglePlanFeatureDto,
   UpdatePlanFeaturesDto,
   UpdatePlanLimitsDto,
+  UpdatePlanPriceDto,
   UpdatePlatformPlanDto,
 } from './dto/platform-plans.dto';
 import { PlatformPlansService } from './platform-plans.service';
@@ -79,6 +81,20 @@ export class PlatformPlansController {
     const userAgent = req.headers['user-agent'];
     const plan = await this.platformPlansService.updatePlan(id, dto, actor, ipAddress, userAgent);
     return { data: plan };
+  }
+
+  @Delete(':id')
+  @RequirePlatformPermission('billing', 'delete')
+  @ApiOperation({ summary: 'Delete an unused subscription plan' })
+  async deletePlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: any,
+  ): Promise<ApiEnvelope<{ deleted: true; id: string }>> {
+    const actor = req.platformUser ?? req.user;
+    const ipAddress = req.ip || req.headers['x-forwarded-for'];
+    const userAgent = req.headers['user-agent'];
+    const res = await this.platformPlansService.deletePlan(id, actor, ipAddress, userAgent);
+    return { data: res };
   }
 
   @Put(':id/limits')
@@ -140,5 +156,36 @@ export class PlatformPlansController {
     const userAgent = req.headers['user-agent'];
     const price = await this.platformPlansService.createPrice(id, dto, actor, ipAddress, userAgent);
     return { data: price };
+  }
+
+  @Patch(':id/prices/:priceId')
+  @RequirePlatformPermission('billing', 'edit')
+  @ApiOperation({ summary: 'Update an existing effective-dated price record on a plan' })
+  async updatePrice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('priceId', ParseUUIDPipe) priceId: string,
+    @Body() dto: UpdatePlanPriceDto,
+    @Req() req: any,
+  ): Promise<ApiEnvelope<PlatformPlanPriceView>> {
+    const actor = req.platformUser ?? req.user;
+    const ipAddress = req.ip || req.headers['x-forwarded-for'];
+    const userAgent = req.headers['user-agent'];
+    const price = await this.platformPlansService.updatePrice(id, priceId, dto, actor, ipAddress, userAgent);
+    return { data: price };
+  }
+
+  @Delete(':id/prices/:priceId')
+  @RequirePlatformPermission('billing', 'delete')
+  @ApiOperation({ summary: 'Delete an effective-dated price record from a plan' })
+  async deletePrice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('priceId', ParseUUIDPipe) priceId: string,
+    @Req() req: any,
+  ): Promise<ApiEnvelope<{ deleted: true; id: string }>> {
+    const actor = req.platformUser ?? req.user;
+    const ipAddress = req.ip || req.headers['x-forwarded-for'];
+    const userAgent = req.headers['user-agent'];
+    const res = await this.platformPlansService.deletePrice(id, priceId, actor, ipAddress, userAgent);
+    return { data: res };
   }
 }

@@ -17,13 +17,14 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Trash2,
   Users,
 } from 'lucide-react';
 import type { PlatformPlanDetailView } from '@hrm/shared-types';
 import { usePlatformTenant } from '@/context/PlatformTenantContext';
 import { PermissionGate } from '@/components/rbac';
 import { usePermission } from '@/hooks/usePermission';
-import { listPlatformPlans } from '@/lib/plans-api';
+import { deletePlatformPlan, listPlatformPlans } from '@/lib/plans-api';
 import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
 import { PlanEditorModal } from '@/components/plans/PlanEditorModal';
 import { FeatureMatrixGrid } from '@/components/plans/FeatureMatrixGrid';
@@ -44,6 +45,7 @@ export function PlatformBillingPage() {
   const { selectedTenant, setSelectedTenant } = usePlatformTenant();
   const canEditBilling = usePermission('billing', 'edit');
   const canCreateBilling = usePermission('billing', 'create');
+  const canDeleteBilling = usePermission('billing', 'delete');
 
   // Active Tab state
   const [activeTab, setActiveTab] = useState<'subscriptions' | 'plans' | 'matrix' | 'invoices' | 'payments'>('subscriptions');
@@ -57,6 +59,8 @@ export function PlatformBillingPage() {
   // Editor Modal state
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlatformPlanDetailView | null>(null);
+  const [confirmDeletePlanId, setConfirmDeletePlanId] = useState<string | null>(null);
+  const [isDeletingPlanId, setIsDeletingPlanId] = useState<string | null>(null);
 
   const loadPlans = async () => {
     try {
@@ -70,10 +74,26 @@ export function PlatformBillingPage() {
         setDefaultCurrency(regional.defaultCurrencyCode);
       }
       setPlans(data);
+      setEditingPlan((prev) => (prev ? data.find((p) => p.id === prev.id) ?? null : null));
     } catch (err: any) {
       setPlansError(err.message || 'Failed to load plans from server.');
     } finally {
       setIsLoadingPlans(false);
+    }
+  };
+
+  const handleDeletePlanFromCard = async (plan: PlatformPlanDetailView) => {
+    try {
+      setIsDeletingPlanId(plan.id);
+      setPlansError(null);
+      await deletePlatformPlan(plan.id);
+      setConfirmDeletePlanId(null);
+      await loadPlans();
+    } catch (err: any) {
+      setConfirmDeletePlanId(null);
+      setPlansError(err.message || `Failed to delete plan '${plan.name}'.`);
+    } finally {
+      setIsDeletingPlanId(null);
     }
   };
 
@@ -393,15 +413,54 @@ export function PlatformBillingPage() {
                       </div>
                     </div>
 
-                    {/* Edit Plan Action */}
-                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(plan)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl transition"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" /> Edit Plan & Pricing
-                      </button>
+                    {/* Edit & Delete Plan Actions */}
+                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                      {confirmDeletePlanId === plan.id ? (
+                        <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 space-y-2">
+                          <div className="text-[11px] font-bold text-red-700 dark:text-red-300">
+                            Delete &ldquo;{plan.name}&rdquo;? Only unused plans can be deleted.
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePlanFromCard(plan)}
+                              disabled={isDeletingPlanId === plan.id}
+                              className="flex-1 px-2.5 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition disabled:opacity-50"
+                            >
+                              {isDeletingPlanId === plan.id ? 'Deleting...' : 'Confirm Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeletePlanId(null)}
+                              disabled={isDeletingPlanId === plan.id}
+                              className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(plan)}
+                            className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl transition"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" /> Edit Plan & Pricing
+                          </button>
+                          {canDeleteBilling && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeletePlanId(plan.id)}
+                              className="inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 rounded-xl transition"
+                              title={`Delete ${plan.name} plan`}
+                              aria-label={`Delete ${plan.name} plan`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
@@ -439,6 +498,7 @@ export function PlatformBillingPage() {
         plan={editingPlan}
         onSuccess={loadPlans}
         canEdit={canEditBilling || canCreateBilling}
+        canDelete={canDeleteBilling}
         defaultCurrency={defaultCurrency}
       />
     </div>

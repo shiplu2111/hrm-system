@@ -54,6 +54,10 @@ describe('PlatformPlansService', () => {
           findUnique: jest.fn(),
           create: jest.fn(),
           update: jest.fn(),
+          delete: jest.fn(),
+        },
+        subscription: {
+          count: jest.fn().mockResolvedValue(0),
         },
         planLimit: {
           upsert: jest.fn(),
@@ -65,6 +69,7 @@ describe('PlatformPlansService', () => {
           findFirst: jest.fn(),
           update: jest.fn(),
           create: jest.fn(),
+          delete: jest.fn(),
         },
         $transaction: jest.fn(async (ops: any) => Promise.all(ops)),
       },
@@ -250,6 +255,82 @@ describe('PlatformPlansService', () => {
 
       expect(result.amount).toBe(59);
       expect(result.effectiveTo).toBeNull();
+    });
+  });
+
+  describe('updatePrice & deletePrice', () => {
+    it('updates an existing plan price and logs audit', async () => {
+      mockPrisma.unscoped.planPrice.findFirst.mockResolvedValue({
+        id: 'p-1',
+        planId: 'plan-starter-uuid',
+        currency: 'BDT',
+        billingCycle: 'annual',
+        amount: 50000,
+        perSeatAmount: 2000,
+        effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+        effectiveTo: new Date('2026-12-15T00:00:00Z'),
+      });
+      mockPrisma.unscoped.planPrice.update.mockResolvedValue({
+        id: 'p-1',
+        planId: 'plan-starter-uuid',
+        currency: 'BDT',
+        billingCycle: 'annual',
+        amount: 29990,
+        perSeatAmount: 1500,
+        effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+        effectiveTo: null,
+      });
+
+      const updated = await service.updatePrice('plan-starter-uuid', 'p-1', {
+        amount: 29990,
+        perSeatAmount: 1500,
+        effectiveTo: null,
+      });
+
+      expect(updated.amount).toBe(29990);
+      expect(updated.effectiveTo).toBeNull();
+      expect(mockPlatformAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'platform.plan_price_updated', recordId: 'p-1' }),
+      );
+    });
+
+    it('deletes a plan price record and logs audit', async () => {
+      mockPrisma.unscoped.planPrice.findFirst.mockResolvedValue({
+        id: 'p-1',
+        planId: 'plan-starter-uuid',
+        currency: 'BDT',
+        billingCycle: 'monthly',
+        amount: 5000,
+      });
+      mockPrisma.unscoped.planPrice.delete.mockResolvedValue({ id: 'p-1' });
+
+      const res = await service.deletePrice('plan-starter-uuid', 'p-1');
+      expect(res).toEqual({ deleted: true, id: 'p-1' });
+      expect(mockPlatformAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'platform.plan_price_deleted', recordId: 'p-1' }),
+      );
+    });
+  });
+
+  describe('deletePlan', () => {
+    it('deletes an unused plan cleanly', async () => {
+      mockPrisma.unscoped.plan.findUnique.mockResolvedValue(mockPlan);
+      mockPrisma.unscoped.subscription.count.mockResolvedValue(0);
+      mockPrisma.unscoped.plan.delete.mockResolvedValue(mockPlan);
+
+      const res = await service.deletePlan('plan-starter-uuid');
+      expect(res).toEqual({ deleted: true, id: 'plan-starter-uuid' });
+      expect(mockPlatformAudit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'platform.plan_deleted', recordId: 'plan-starter-uuid' }),
+      );
+    });
+
+    it('throws ConflictException when subscriptions still reference the plan', async () => {
+      mockPrisma.unscoped.plan.findUnique.mockResolvedValue(mockPlan);
+      mockPrisma.unscoped.subscription.count.mockResolvedValue(3);
+
+      await expect(service.deletePlan('plan-starter-uuid')).rejects.toThrow(ConflictException);
+      expect(mockPrisma.unscoped.plan.delete).not.toHaveBeenCalled();
     });
   });
 });

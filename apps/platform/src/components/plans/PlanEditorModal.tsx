@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   Calendar,
   Check,
   Coins,
   DollarSign,
+  Edit3,
   Eye,
   EyeOff,
   Gauge,
@@ -14,6 +15,7 @@ import {
   Loader2,
   Plus,
   Shield,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -24,7 +26,10 @@ import type {
 import {
   createPlanPrice,
   createPlatformPlan,
+  deletePlanPrice,
+  deletePlatformPlan,
   updatePlanLimits,
+  updatePlanPrice,
   updatePlatformPlan,
 } from '@/lib/plans-api';
 import { getPlatformRegionalDefaults } from '@/lib/platform-settings-api';
@@ -35,10 +40,28 @@ interface PlanEditorModalProps {
   plan: PlatformPlanDetailView | null; // null for creating a new plan
   onSuccess: () => void;
   canEdit: boolean;
+  canDelete?: boolean;
   defaultCurrency?: string;
 }
 
 const SUPPORTED_CURRENCIES = ['USD', 'AUD', 'EUR', 'GBP', 'BDT', 'SGD'];
+
+function getCurrencySymbol(code: string): string {
+  switch (code.toUpperCase()) {
+    case 'BDT':
+      return '৳';
+    case 'EUR':
+      return '€';
+    case 'GBP':
+      return '£';
+    case 'AUD':
+      return 'A$';
+    case 'SGD':
+      return 'S$';
+    default:
+      return '$';
+  }
+}
 
 const LIMIT_DEFINITIONS: { key: string; label: string; description: string; defaultUnlimited: boolean }[] = [
   { key: 'employees', label: 'Maximum Employees', description: 'Cap on active employee profiles in tenant', defaultUnlimited: false },
@@ -53,6 +76,7 @@ export function PlanEditorModal({
   plan,
   onSuccess,
   canEdit,
+  canDelete = false,
   defaultCurrency,
 }: PlanEditorModalProps) {
   const isEditing = Boolean(plan);
@@ -76,7 +100,8 @@ export function PlanEditorModal({
     companies: 1,
   });
 
-  // Price form fields
+  // Price form fields (supports creating new or editing existing price row)
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [currency, setCurrency] = useState(defaultCurrency || 'USD');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [amount, setAmount] = useState<string>('49.00');
@@ -85,19 +110,47 @@ export function PlanEditorModal({
     const today = new Date();
     return today.toISOString().slice(0, 10);
   });
+  const [effectiveTo, setEffectiveTo] = useState<string>('');
 
   const [pricesList, setPricesList] = useState<PlatformPlanPriceView[]>([]);
 
   // State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingPrice, setIsSavingPrice] = useState(false);
+  const [deletingPriceId, setDeletingPriceId] = useState<string | null>(null);
+  const [confirmDeletePlan, setConfirmDeletePlan] = useState(false);
+  const [isDeletingPlan, setIsDeletingPlan] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
+  const sessionKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      sessionKeyRef.current = null;
+      return;
+    }
+
+    const nextKey = plan?.id ?? 'new';
+    const isFreshSession = sessionKeyRef.current !== nextKey;
+    sessionKeyRef.current = nextKey;
+
+    if (!isFreshSession) {
+      if (plan) {
+        setPricesList(plan.prices ?? []);
+      }
+      return;
+    }
+
     setErrorMessage(null);
     setSuccessNotice(null);
+    setEditingPriceId(null);
+    setDeletingPriceId(null);
+    setConfirmDeletePlan(false);
+    setEffectiveTo('');
+    setAmount('49.00');
+    setPerSeatAmount('');
+    setEffectiveFrom(new Date().toISOString().slice(0, 10));
 
     if (defaultCurrency) {
       setCurrency(defaultCurrency);
@@ -162,10 +215,15 @@ export function PlanEditorModal({
       setErrorMessage(null);
 
       if (isEditing && plan) {
+        if (editingPriceId) {
+          const savedPrice = await persistPriceForm();
+          if (!savedPrice) return;
+        }
+
         await updatePlatformPlan(plan.id, {
           name: name.trim(),
           code: code.trim().toLowerCase(),
-          description: description.trim() || undefined,
+          description: description.trim() || null,
           rank: Number(rank),
           isActive,
           isCustom,
@@ -213,50 +271,129 @@ export function PlanEditorModal({
     }
   };
 
-  const handleAddPrice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canEdit || isSavingPrice || !plan) return;
+  const resetPriceForm = () => {
+    setEditingPriceId(null);
+    setCurrency(defaultCurrency || 'USD');
+    setBillingCycle('monthly');
+    setAmount('49.00');
+    setPerSeatAmount('');
+    setEffectiveFrom(new Date().toISOString().slice(0, 10));
+    setEffectiveTo('');
+  };
+
+  const startEditPrice = (p: PlatformPlanPriceView) => {
+    setErrorMessage(null);
+    setSuccessNotice(null);
+    setEditingPriceId(p.id);
+    setCurrency(p.currency);
+    setBillingCycle(p.billingCycle);
+    setAmount(String(p.amount));
+    setPerSeatAmount(p.perSeatAmount !== null && p.perSeatAmount !== undefined ? String(p.perSeatAmount) : '');
+    setEffectiveFrom(p.effectiveFrom ? p.effectiveFrom.slice(0, 10) : new Date().toISOString().slice(0, 10));
+    setEffectiveTo(p.effectiveTo ? p.effectiveTo.slice(0, 10) : '');
+  };
+
+  const persistPriceForm = async (): Promise<boolean> => {
+    if (!canEdit || isSavingPrice || !plan) return false;
 
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount < 0) {
       setErrorMessage('Please enter a valid price amount.');
-      return;
+      return false;
     }
 
-    const parsedSeat = perSeatAmount ? parseFloat(perSeatAmount) : null;
+    const parsedSeat = perSeatAmount.trim() !== '' ? parseFloat(perSeatAmount) : null;
     if (parsedSeat !== null && (isNaN(parsedSeat) || parsedSeat < 0)) {
       setErrorMessage('Please enter a valid per-seat price amount.');
-      return;
+      return false;
     }
 
     if (!effectiveFrom) {
       setErrorMessage('Effective date is required.');
-      return;
+      return false;
     }
 
     try {
       setIsSavingPrice(true);
       setErrorMessage(null);
 
-      const effectiveDateIso = new Date(effectiveFrom).toISOString();
-      const newPrice = await createPlanPrice(plan.id, {
-        currency: currency.toUpperCase(),
-        billingCycle,
-        amount: parsedAmount,
-        perSeatAmount: parsedSeat,
-        effectiveFrom: effectiveDateIso,
-      });
+      const effectiveFromIso = new Date(effectiveFrom).toISOString();
+      const effectiveToIso = effectiveTo ? new Date(effectiveTo).toISOString() : null;
 
-      setPricesList((prev) => [newPrice, ...prev]);
-      setSuccessNotice(
-        `Scheduled ${currency} ${billingCycle} price of ${currency} ${parsedAmount} effective ${effectiveFrom}. Existing customers remain grandfathered.`,
-      );
-      setAmount('49.00');
-      setPerSeatAmount('');
+      if (editingPriceId) {
+        const updatedPrice = await updatePlanPrice(plan.id, editingPriceId, {
+          currency: currency.toUpperCase(),
+          billingCycle,
+          amount: parsedAmount,
+          perSeatAmount: parsedSeat,
+          effectiveFrom: effectiveFromIso,
+          effectiveTo: effectiveToIso,
+        });
+        setPricesList((prev) => prev.map((row) => (row.id === editingPriceId ? updatedPrice : row)));
+        setSuccessNotice(
+          `Updated ${currency} ${billingCycle} price (${getCurrencySymbol(currency)}${parsedAmount.toLocaleString()}).`,
+        );
+        resetPriceForm();
+        onSuccess();
+      } else {
+        const newPrice = await createPlanPrice(plan.id, {
+          currency: currency.toUpperCase(),
+          billingCycle,
+          amount: parsedAmount,
+          perSeatAmount: parsedSeat,
+          effectiveFrom: effectiveFromIso,
+        });
+        setPricesList((prev) => [newPrice, ...prev]);
+        setSuccessNotice(
+          `Scheduled ${currency} ${billingCycle} price of ${getCurrencySymbol(currency)}${parsedAmount.toLocaleString()} effective ${effectiveFrom}. Existing customers remain grandfathered.`,
+        );
+        resetPriceForm();
+        onSuccess();
+      }
+      return true;
     } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to schedule price update.');
+      setErrorMessage(err.message || 'Failed to save price update.');
+      return false;
     } finally {
       setIsSavingPrice(false);
+    }
+  };
+
+  const handleAddPrice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await persistPriceForm();
+  };
+
+  const handleDeletePrice = async (priceId: string) => {
+    if (!canEdit || !plan) return;
+    try {
+      setErrorMessage(null);
+      await deletePlanPrice(plan.id, priceId);
+      setPricesList((prev) => prev.filter((row) => row.id !== priceId));
+      if (editingPriceId === priceId) {
+        resetPriceForm();
+      }
+      setDeletingPriceId(null);
+      setSuccessNotice('Price entry deleted.');
+      onSuccess();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to delete price entry.');
+    }
+  };
+
+  const handleDeletePlan = async () => {
+    if (!canDelete || !plan || isDeletingPlan) return;
+    try {
+      setIsDeletingPlan(true);
+      setErrorMessage(null);
+      await deletePlatformPlan(plan.id);
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      setConfirmDeletePlan(false);
+      setErrorMessage(err.message || 'Failed to delete plan.');
+    } finally {
+      setIsDeletingPlan(false);
     }
   };
 
@@ -564,11 +701,30 @@ export function PlanEditorModal({
                 </p>
               </div>
 
-              {/* Schedule New Price Form */}
+              {/* Schedule / Edit Price Form */}
               {canEdit && (
                 <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-4">
-                  <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">
-                    <Plus className="h-4 w-4" /> Schedule New Effective-Dated Price
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                      {editingPriceId ? (
+                        <>
+                          <Edit3 className="h-4 w-4" /> Editing Price Record
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-4 w-4" /> Schedule New Effective-Dated Price
+                        </>
+                      )}
+                    </div>
+                    {editingPriceId && (
+                      <button
+                        type="button"
+                        onClick={resetPriceForm}
+                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -605,7 +761,7 @@ export function PlanEditorModal({
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                        Base Amount ($)
+                        Base Amount ({getCurrencySymbol(currency)})
                       </label>
                       <input
                         type="number"
@@ -620,7 +776,7 @@ export function PlanEditorModal({
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                        Per-Seat ($) <span className="text-slate-400 font-normal">opt</span>
+                        Per-Seat ({getCurrencySymbol(currency)}) <span className="text-slate-400 font-normal">opt</span>
                       </label>
                       <input
                         type="number"
@@ -635,16 +791,44 @@ export function PlanEditorModal({
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-end justify-between gap-3 pt-1">
-                    <div className="w-full sm:w-auto">
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                        Effective From Date
-                      </label>
-                      <input
-                        type="date"
-                        value={effectiveFrom}
-                        onChange={(e) => setEffectiveFrom(e.target.value)}
-                        className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
-                      />
+                    <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                          Effective From Date
+                        </label>
+                        <input
+                          type="date"
+                          value={effectiveFrom}
+                          onChange={(e) => setEffectiveFrom(e.target.value)}
+                          className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                        />
+                      </div>
+
+                      {editingPriceId && (
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                            Effective To <span className="text-slate-400 font-normal">(blank = Active)</span>
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="date"
+                              value={effectiveTo}
+                              onChange={(e) => setEffectiveTo(e.target.value)}
+                              className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                            />
+                            {effectiveTo && (
+                              <button
+                                type="button"
+                                onClick={() => setEffectiveTo('')}
+                                className="px-2 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-100 dark:text-indigo-400 dark:hover:bg-indigo-900/40 rounded-lg"
+                                title="Clear end date to mark active"
+                              >
+                                Reactivate
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <button
@@ -655,7 +839,11 @@ export function PlanEditorModal({
                     >
                       {isSavingPrice ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Scheduling...
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {editingPriceId ? 'Updating...' : 'Scheduling...'}
+                        </>
+                      ) : editingPriceId ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" /> Update Price
                         </>
                       ) : (
                         <>
@@ -672,7 +860,7 @@ export function PlanEditorModal({
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Effective-Dated Price History
                 </div>
-                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 dark:bg-slate-950 text-[10px] uppercase font-bold text-slate-500">
                       <tr>
@@ -683,20 +871,28 @@ export function PlanEditorModal({
                         <th className="px-3 py-2.5">Effective From</th>
                         <th className="px-3 py-2.5">Effective To</th>
                         <th className="px-3 py-2.5">Status</th>
+                        {canEdit && <th className="px-3 py-2.5 text-right">Actions</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {pricesList.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-3 py-6 text-center text-slate-400 text-xs">
+                          <td colSpan={canEdit ? 8 : 7} className="px-3 py-6 text-center text-slate-400 text-xs">
                             No price records configured yet for this plan.
                           </td>
                         </tr>
                       ) : (
                         pricesList.map((p) => {
                           const isActivePrice = !p.effectiveTo || new Date(p.effectiveTo) > new Date();
+                          const sym = getCurrencySymbol(p.currency);
+                          const isRowEditing = editingPriceId === p.id;
                           return (
-                            <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                            <tr
+                              key={p.id}
+                              className={`hover:bg-slate-50/50 dark:hover:bg-slate-900/50 ${
+                                isRowEditing ? 'bg-indigo-50/60 dark:bg-indigo-950/30' : ''
+                              }`}
+                            >
                               <td className="px-3 py-2 font-bold font-mono text-slate-900 dark:text-white">
                                 {p.currency}
                               </td>
@@ -704,10 +900,12 @@ export function PlanEditorModal({
                                 {p.billingCycle}
                               </td>
                               <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-white">
-                                ${p.amount.toFixed(2)}
+                                {sym}{p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                               <td className="px-3 py-2 font-mono text-slate-500">
-                                {p.perSeatAmount !== null ? `$${p.perSeatAmount.toFixed(2)}` : '—'}
+                                {p.perSeatAmount !== null && p.perSeatAmount !== undefined
+                                  ? `${sym}${p.perSeatAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                  : '—'}
                               </td>
                               <td className="px-3 py-2 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
                                 {p.effectiveFrom ? p.effectiveFrom.slice(0, 10) : '—'}
@@ -726,6 +924,47 @@ export function PlanEditorModal({
                                   {isActivePrice ? 'Active' : 'Closed'}
                                 </span>
                               </td>
+                              {canEdit && (
+                                <td className="px-3 py-2 text-right whitespace-nowrap">
+                                  {deletingPriceId === p.id ? (
+                                    <div className="inline-flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeletePrice(p.id)}
+                                        className="px-2 py-1 rounded bg-red-600 text-white text-[10px] font-bold hover:bg-red-500"
+                                      >
+                                        Delete
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingPriceId(null)}
+                                        className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="inline-flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditPrice(p)}
+                                        className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition"
+                                        title="Edit this price row"
+                                      >
+                                        <Edit3 className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setDeletingPriceId(p.id)}
+                                        className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition"
+                                        title="Delete this price row"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+                                </td>
+                              )}
                             </tr>
                           );
                         })
@@ -739,14 +978,50 @@ export function PlanEditorModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
-          >
-            Cancel
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition"
+            >
+              Cancel
+            </button>
+
+            {isEditing && plan && canDelete && (
+              confirmDeletePlan ? (
+                <div className="inline-flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
+                  <span className="text-[11px] font-bold text-red-600 dark:text-red-400">
+                    Delete &ldquo;{plan.name}&rdquo;?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDeletePlan}
+                    disabled={isDeletingPlan}
+                    className="px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition disabled:opacity-50"
+                  >
+                    {isDeletingPlan ? 'Deleting...' : 'Confirm Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeletePlan(false)}
+                    disabled={isDeletingPlan}
+                    className="px-2.5 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeletePlan(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete Plan
+                </button>
+              )
+            )}
+          </div>
 
           {canEdit && (
             <button
