@@ -56,13 +56,14 @@ import {
   updatePlatformEmailSettings,
   updatePlatformPushSettings,
   updatePlatformRegionalDefaults,
+  updatePlatformSignupPolicySettings,
   updatePlatformSmsSettings,
   updatePlatformStorageSettings,
 } from '@/lib/platform-settings-api';
 import { listCountries } from '@/lib/platform-countries-api';
 import { PaymentGatewaysPanel } from '@/components/settings/PaymentGatewaysPanel';
 
-type TabKey = 'email' | 'sms' | 'push' | 'storage' | 'billing' | 'regional';
+type TabKey = 'email' | 'sms' | 'push' | 'storage' | 'billing' | 'regional' | 'early-access';
 
 export function PlatformSettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('email');
@@ -156,6 +157,15 @@ export function PlatformSettingsPage() {
     defaultLanguage: 'en',
   });
 
+  // 7. Early Access & Signup Policy
+  const [signupPolicyForm, setSignupPolicyForm] = useState({
+    requireApproval: true,
+    earlyAccessPilotDays: 90,
+    trialDays: 90,
+    requirePaymentCardOnTrial: false,
+    termsVersion: '2026-11',
+  });
+
   useEffect(() => {
     loadAllSettings();
   }, []);
@@ -174,6 +184,15 @@ export function PlatformSettingsPage() {
           defaultCountryIso: res.regionalDefaults.defaultCountryIso,
           defaultCurrencyCode: res.regionalDefaults.defaultCurrencyCode,
           defaultLanguage: res.regionalDefaults.defaultLanguage,
+        });
+      }
+      if (res.signupPolicy) {
+        setSignupPolicyForm({
+          requireApproval: res.signupPolicy.requireApproval,
+          earlyAccessPilotDays: res.signupPolicy.earlyAccessPilotDays,
+          trialDays: res.signupPolicy.trialDays,
+          requirePaymentCardOnTrial: res.signupPolicy.requirePaymentCardOnTrial,
+          termsVersion: res.signupPolicy.termsVersion,
         });
       }
       setEmailSettings(res.email);
@@ -616,6 +635,23 @@ export function PlatformSettingsPage() {
           <Globe className="h-4 w-4" />
           <span>Regional &amp; Defaults</span>
           <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('early-access')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 whitespace-nowrap ${activeTab === 'early-access'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 shadow-sm'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+            }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          <span>Early Access &amp; Signup</span>
+          <span
+            className={`h-2 w-2 rounded-full inline-block ${
+              signupPolicyForm.requireApproval ? 'bg-amber-500' : 'bg-emerald-500'
+            }`}
+          />
         </button>
       </div>
 
@@ -2023,6 +2059,133 @@ export function PlatformSettingsPage() {
             >
               <Save className="h-3.5 w-3.5" />
               <span>{saving ? 'Saving...' : 'Save Regional Defaults'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* =====================================================================
+          TAB 7: EARLY ACCESS & PUBLIC SIGNUP POLICY
+         ===================================================================== */}
+      {activeTab === 'early-access' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSaving(true);
+            setErrorMsg(null);
+            setSaveSuccessMsg(null);
+            try {
+              const updated = await updatePlatformSignupPolicySettings(signupPolicyForm);
+              setSignupPolicyForm({
+                requireApproval: updated.requireApproval,
+                earlyAccessPilotDays: updated.earlyAccessPilotDays,
+                trialDays: updated.trialDays,
+                requirePaymentCardOnTrial: updated.requirePaymentCardOnTrial,
+                termsVersion: updated.termsVersion,
+              });
+              showSuccessBanner(
+                updated.requireApproval
+                  ? `Early Access Approval Gate enabled (${updated.earlyAccessPilotDays}-day pilot on approval).`
+                  : `Instant Self-Service Signup enabled (${updated.trialDays}-day trial).`,
+              );
+            } catch (err) {
+              setErrorMsg(
+                err instanceof Error
+                  ? err.message
+                  : 'Failed to update Early Access & Signup Policy',
+              );
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 max-w-3xl"
+        >
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-indigo-500" />
+              <span>Early Access Registration &amp; Provisioning Gate</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Control whether public registrations enter the Super Admin approval queue after email verification or provision workspaces immediately.
+            </p>
+          </div>
+
+          <label className="flex items-start justify-between gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 cursor-pointer">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                Require Admin Approval (Early Access Mode)
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                When enabled, verified signups pause at <code>pending_approval</code> until a Platform Admin approves them in Early Access Approvals. Disable only for open instant self-service signups.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={signupPolicyForm.requireApproval}
+              onChange={(e) =>
+                setSignupPolicyForm((prev) => ({
+                  ...prev,
+                  requireApproval: e.target.checked,
+                }))
+              }
+              className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Early Access Pilot Duration (Days)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={signupPolicyForm.earlyAccessPilotDays}
+                onChange={(e) =>
+                  setSignupPolicyForm((prev) => ({
+                    ...prev,
+                    earlyAccessPilotDays: Number(e.target.value) || 90,
+                  }))
+                }
+                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Default trial length granted when an Early Access application is approved (recommended: 90 days).
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Open Self-Service Trial Duration (Days)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={365}
+                value={signupPolicyForm.trialDays}
+                onChange={(e) =>
+                  setSignupPolicyForm((prev) => ({
+                    ...prev,
+                    trialDays: Number(e.target.value) || 0,
+                  }))
+                }
+                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Used only when Early Access Approval Gate is turned off.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{saving ? 'Saving...' : 'Save Signup Policy'}</span>
             </button>
           </div>
         </form>

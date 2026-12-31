@@ -285,5 +285,36 @@ describe('PlanChangeService', () => {
       expect(mockPrisma.unscoped.tenant.update).not.toHaveBeenCalled();
       expect(mockAudit.log).toHaveBeenCalled();
     });
+
+    it('blocks direct self-serve upgrade to custom/bespoke plans and directs to bespoke quote', async () => {
+      mockPrisma.unscoped.plan.findUnique.mockResolvedValueOnce({
+        id: 'plan-custom-id',
+        code: 'custom',
+        name: 'Custom',
+        rank: 4,
+        isCustom: false,
+        limits: [],
+        features: [],
+        prices: [],
+      });
+
+      const preview = await service.previewPlanChange('tenant-123', 'custom');
+      expect(preview.allowed).toBe(false);
+      expect(preview.blockReasons[0]).toContain('Custom plans require a bespoke agreement');
+
+      mockPrisma.unscoped.plan.findUnique.mockResolvedValueOnce({
+        id: 'plan-custom-id',
+        code: 'custom',
+        name: 'Custom',
+        rank: 4,
+        isCustom: false,
+        limits: [],
+        features: [],
+        prices: [],
+      });
+      await expect(service.executePlanChange('tenant-123', 'custom')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
   });
 });

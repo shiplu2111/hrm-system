@@ -208,12 +208,144 @@ describe('PublicSignupService & PublicCaptchaService', () => {
     ).rejects.toThrow(/Too many signup attempts/i);
   });
 
-  it('verifies token, reads trialDays from platform settings, calls provisioning, and returns tenant loginUrl', async () => {
+  it('queues verified signup for admin approval by default when Early Access approval mode is enabled', async () => {
+    const rawToken = 'early-access-verify-token-123';
+    const digest = createHash('sha256').update(rawToken).digest('hex');
+
+    mockPrisma.unscoped.pendingSignup.findUnique.mockResolvedValue({
+      id: 'pending-ea-1',
+      companyName: 'Dhaka Knitwear Ltd',
+      countryCode: 'BD',
+      employeeCountBand: '101-500',
+      workEmail: 'hr@dhakaknit.com.bd',
+      ownerFirstName: 'Tariq',
+      ownerLastName: 'Rahman',
+      authMethod: 'password',
+      passwordHash: '$2a$10$hashedpw',
+      desiredSubdomain: 'dhaka-knit',
+      termsVersion: '2026-11',
+      termsAcceptedAt: new Date('2026-12-30T00:00:00Z'),
+      marketingConsent: true,
+      verificationTokenHash: digest,
+      status: PendingSignupStatus.pending,
+      expiresAt: new Date(Date.now() + 3600_000),
+    });
+
+    const result = await service.verifyAndProvision(rawToken, '127.0.0.1', 'jest');
+
+    expect(mockQueue.enqueueProvisioning).not.toHaveBeenCalled();
+    expect(result.status).toBe('pending_approval');
+    expect(result.subdomain).toBe('dhaka-knit');
+    expect(mockPrisma.unscoped.pendingSignup.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'pending-ea-1' },
+        data: expect.objectContaining({
+          status: PendingSignupStatus.pending_approval,
+        }),
+      }),
+    );
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'public_signup.verified_awaiting_approval',
+        recordId: 'pending-ea-1',
+      }),
+    );
+  });
+
+  it('approves verified Early Access application, provisions 90-day pilot, logs audit, and rejects unapproved requests with reason', async () => {
+    mockPrisma.unscoped.pendingSignup.findUnique.mockResolvedValueOnce({
+      id: 'pending-ea-approve-1',
+      companyName: 'Acme BD',
+      countryCode: 'BGD',
+      employeeCountBand: '26-100',
+      workEmail: 'ops@acmebd.com',
+      ownerName: 'Sadia Islam',
+      ownerFirstName: 'Sadia',
+      ownerLastName: 'Islam',
+      authMethod: 'password',
+      passwordHash: '$2a$10$preservedhash',
+      desiredSubdomain: 'acme-bd',
+      termsVersion: '2026-11',
+      termsAcceptedAt: new Date('2026-12-30T00:00:00Z'),
+      marketingConsent: false,
+      status: PendingSignupStatus.pending_approval,
+      expiresAt: new Date(Date.now() + 3600_000),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const approved = await service.approveEarlyAccessRequest(
+      'pending-ea-approve-1',
+      {},
+      'admin-user-1',
+      { ipAddress: '127.0.0.1', userAgent: 'jest' },
+    );
+
+    expect(mockQueue.enqueueProvisioning).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Acme BD',
+        subdomain: 'acme-bd',
+        planId: 'trial',
+        trialDays: 90,
+        ownerEmail: 'ops@acmebd.com',
+      }),
+    );
+    expect(approved.trialDays).toBe(90);
+    expect(approved.loginUrl).toContain('/login');
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'early_access.approved',
+        userId: 'admin-user-1',
+        recordId: 'pending-ea-approve-1',
+      }),
+    );
+
+    // Reject path
+    mockPrisma.unscoped.pendingSignup.findUnique.mockResolvedValueOnce({
+      id: 'pending-ea-reject-1',
+      companyName: 'Spam Co',
+      countryCode: 'BGD',
+      workEmail: 'owner@spamco.com',
+      ownerName: 'Test User',
+      desiredSubdomain: 'spam-co',
+      status: PendingSignupStatus.pending_approval,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const rejected = await service.rejectEarlyAccessRequest(
+      'pending-ea-reject-1',
+      { reason: 'Unverified business entity' },
+      'admin-user-1',
+    );
+
+    expect(rejected.status).toBe('rejected');
+    expect(mockPrisma.unscoped.pendingSignup.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { id: 'pending-ea-reject-1' },
+        data: expect.objectContaining({
+          status: PendingSignupStatus.rejected,
+          rejectionReason: 'Unverified business entity',
+          passwordHash: null,
+        }),
+      }),
+    );
+    expect(mockAudit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'early_access.rejected',
+        userId: 'admin-user-1',
+        recordId: 'pending-ea-reject-1',
+        reason: 'Unverified business entity',
+      }),
+    );
+  });
+
+  it('verifies token, reads trialDays from platform settings, calls provisioning, and returns tenant loginUrl when requireApproval=false', async () => {
     const rawToken = 'raw-secret-verification-token-123';
     const digest = createHash('sha256').update(rawToken).digest('hex');
 
     mockPrisma.unscoped.platformSetting.findMany.mockResolvedValue([
-      { key: 'trial', value: { trialDays: 21 } },
+      { key: 'trial', value: { trialDays: 21, requireApproval: false } },
     ]);
 
     mockPrisma.unscoped.pendingSignup.findUnique.mockResolvedValue({
@@ -290,6 +422,10 @@ describe('PublicSignupService & PublicCaptchaService', () => {
       status: PendingSignupStatus.pending,
       expiresAt: new Date(Date.now() + 3600_000),
     });
+
+    mockPrisma.unscoped.platformSetting.findMany.mockResolvedValue([
+      { key: 'trial', value: { trialDays: 14, requireApproval: false } },
+    ]);
 
     mockQueue.enqueueProvisioning.mockRejectedValueOnce(new Error('Simulated DB deadlock'));
 

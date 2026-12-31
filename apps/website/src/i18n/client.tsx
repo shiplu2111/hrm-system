@@ -1,15 +1,14 @@
 'use client';
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { WebsiteDictionary } from './dictionaries/en';
+import { createTranslator } from './translator';
 import {
-  createTranslator,
   DEFAULT_LOCALE,
-  getDictionary,
   type DictionaryKey,
   type TranslationParams,
-  type WebsiteDictionary,
   type WebsiteLocale,
-} from './index';
+} from './types';
 
 interface WebsiteI18nContextValue {
   locale: WebsiteLocale;
@@ -17,12 +16,12 @@ interface WebsiteI18nContextValue {
   t: (key: DictionaryKey<WebsiteDictionary>, params?: TranslationParams) => string;
 }
 
-const defaultDictionary = getDictionary(DEFAULT_LOCALE);
+const emptyDictionary = {} as WebsiteDictionary;
 
 const WebsiteI18nContext = createContext<WebsiteI18nContextValue>({
   locale: DEFAULT_LOCALE,
-  dictionary: defaultDictionary,
-  t: createTranslator(defaultDictionary),
+  dictionary: emptyDictionary,
+  t: (key) => key,
 });
 
 interface WebsiteI18nProviderProps {
@@ -33,7 +32,7 @@ interface WebsiteI18nProviderProps {
 
 export function WebsiteI18nProvider({
   locale = DEFAULT_LOCALE,
-  dictionary = defaultDictionary,
+  dictionary = emptyDictionary,
   children,
 }: WebsiteI18nProviderProps) {
   const value = useMemo<WebsiteI18nContextValue>(

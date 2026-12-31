@@ -4,7 +4,7 @@ export const customersEn = {
     metaDescription:
       'Verified customer stories and implementation case studies from organizations running HR, attendance, and payroll on MONO-HR.',
     eyebrow: 'Customers & Case Studies',
-    hiddenBadge: 'Unlisted (Phase 2) · noindex until an approved case study is published',
+    hiddenBadge: 'Customer case study archive',
     title: 'How organizations run payroll and attendance on MONO-HR.',
     subtitle:
       'Real customer implementation stories and approved operational outcomes will be published here once participating teams sign off for public release.',
@@ -34,8 +34,8 @@ export const customersEn = {
   },
   cta: {
     heading: 'Ready to evaluate MONO-HR with your team?',
-    body: 'Start a trial workspace or walk through your country rules, shifts, and payroll workflow with our team.',
-    primaryCta: 'Start free trial',
+    body: 'Apply for our 90-day Early Access pilot or walk through your shifts, leave, and payroll workflow with our team.',
+    primaryCta: 'Join Early Access',
     secondaryCta: 'Book a demo',
   },
 } as const;

@@ -13,6 +13,7 @@ import {
   FileCheck2,
   GitBranch,
   Globe2,
+  MessageCircle,
   ShieldCheck,
   Sliders,
   Smartphone,
@@ -46,6 +47,7 @@ import {
   resolveWebsiteLocale,
 } from '../../i18n';
 import { fetchPublicCmsFaqs } from '../../lib/cms-faqs';
+import { buildWhatsAppHref, fetchPublicSiteSettingsBundle } from '../../lib/cms-site-settings';
 import { buildPageMetadata, buildSoftwareApplicationJsonLd, safeJsonLdStringify } from '../../lib/seo';
 
 // Server-rendered with ISR caching (revalidates every 60 seconds)
@@ -90,11 +92,13 @@ export default async function HomePage({
   const dict = getDictionary(locale);
   const t = createTranslator(dict);
 
-  const [healthResult, systemStatusResult, homeCmsFaqResult] = await Promise.allSettled([
-    apiClient.health.get({ revalidate: 30 }),
-    apiClient.system.getStatus({ revalidate: 30 }),
-    fetchPublicCmsFaqs({ locale, pageSlug: 'home' }),
-  ]);
+  const [healthResult, systemStatusResult, homeCmsFaqResult, siteSettingsResult] =
+    await Promise.allSettled([
+      apiClient.health.get({ revalidate: 30 }),
+      apiClient.system.getStatus({ revalidate: 30 }),
+      fetchPublicCmsFaqs({ locale, pageSlug: 'home' }),
+      fetchPublicSiteSettingsBundle(),
+    ]);
   const homeFaqItems =
     homeCmsFaqResult.status === 'fulfilled' && homeCmsFaqResult.value.items.length > 0
       ? homeCmsFaqResult.value.items
@@ -102,6 +106,14 @@ export default async function HomePage({
 
   const health = healthResult.status === 'fulfilled' ? healthResult.value : null;
   const systemStatus = systemStatusResult.status === 'fulfilled' ? systemStatusResult.value : null;
+  const siteSettings =
+    siteSettingsResult.status === 'fulfilled' ? siteSettingsResult.value : null;
+  const whatsappHref = buildWhatsAppHref(
+    siteSettings?.contact.whatsappNumber || siteSettings?.contact.phone,
+    locale === 'bn'
+      ? 'হ্যালো MONO-HR টিম, আমি আর্লি অ্যাক্সেস পাইলট ও ডেমো সম্পর্কে কথা বলতে চাই।'
+      : 'Hello MONO-HR team, I would like to discuss the 90-day Early Access Pilot and a demo.',
+  );
 
   const diff = dict.home.differentiators;
 
@@ -121,7 +133,7 @@ export default async function HomePage({
         </aside>
       )}
 
-      {/* 1. Hero with one clear promise, 2 buttons (Start free trial, Book a demo), and honest product visual */}
+      {/* 1. Hero with Bangladesh-first promise, Join Early Access & Book a Demo, and real Admin Dashboard screenshot */}
       <Hero
         layout="centered"
         eyebrow={t('home.hero.eyebrow')}
@@ -411,6 +423,134 @@ export default async function HomePage({
         </Container>
       </Section>
 
+      {/* 4B. Pricing & 90-Day Early Access Pilot Overview */}
+      <Section id="pricing-pilot" surface="surface" rhythm="default" bordered>
+        <Container>
+          <SectionHeader
+            eyebrow={t('home.pricingPilot.eyebrow')}
+            title={t('home.pricingPilot.title')}
+            subtitle={t('home.pricingPilot.subtitle')}
+          />
+
+          <div className="rounded-2xl border border-primary-200 bg-primary-50/60 p-6 sm:p-8 mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-success-50 border border-success-200 text-xs font-semibold text-success-700">
+                {t('home.pricingPilot.pilotBadge')}
+              </span>
+              <h3 className="text-display-xs sm:text-display-sm font-semibold text-[rgb(var(--text-primary))]">
+                {t('home.pricingPilot.pilotTitle')}
+              </h3>
+              <p className="text-sm sm:text-base text-[rgb(var(--text-secondary))] leading-relaxed">
+                {t('home.pricingPilot.pilotDescription')}
+              </p>
+              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                {dict.home.pricingPilot.pilotBullets.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2 text-xs sm:text-sm text-[rgb(var(--text-primary))]"
+                  >
+                    <Check className="w-4 h-4 text-success-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <ButtonLink
+                href="/signup"
+                variant="primary"
+                size="md"
+                trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              >
+                {t('home.pricingPilot.primaryCta')}
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="outline" size="md">
+                {t('home.pricingPilot.secondaryCta')}
+              </ButtonLink>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {dict.home.pricingPilot.tiers.map((tier) => (
+              <div
+                key={tier.id}
+                className="surface rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
+                      {tier.name}
+                    </h3>
+                    <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-secondary-100 text-secondary-700 border border-secondary-200">
+                      {tier.target}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[rgb(var(--text-secondary))] leading-relaxed">
+                    {tier.summary}
+                  </p>
+                </div>
+                <ButtonLink
+                  href={tier.id === 'custom' ? '/contact?topic=sales' : '/pricing'}
+                  variant="ghost"
+                  size="sm"
+                  className="self-start px-0"
+                  trailingIcon={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  {t('home.pricingPilot.secondaryCta')}
+                </ButtonLink>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      {/* 4C. Customer Trust: Live Demo, WhatsApp Support & Pilot Validation */}
+      <Section id="trust" surface="base" rhythm="default" bordered>
+        <Container>
+          <SectionHeader
+            eyebrow={t('home.trust.eyebrow')}
+            title={t('home.trust.title')}
+            subtitle={t('home.trust.subtitle')}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {dict.home.trust.cards.map((card) => (
+              <article key={card.id} className="surface rounded-xl p-6 space-y-3">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-sm text-2xs font-semibold bg-primary-50 text-primary-700 border border-primary-200">
+                  {card.badge}
+                </span>
+                <h3 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
+                  {card.title}
+                </h3>
+                <p className="text-sm text-[rgb(var(--text-secondary))] leading-relaxed">
+                  {card.description}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {whatsappHref ? (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-success-600 hover:bg-success-700 text-white px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>{t('home.trust.whatsappCta')}</span>
+              </a>
+            ) : null}
+            <ButtonLink href="/demo" variant="outline" size="md">
+              {t('home.trust.demoCta')}
+            </ButtonLink>
+            <ButtonLink href="/security" variant="ghost" size="md">
+              {t('home.trust.securityCta')}
+            </ButtonLink>
+          </div>
+        </Container>
+      </Section>
+
       {/* 5. Live Platform Health Strip (linked from Footer / Nav Status) */}
       <Section id="system-health" surface="base" rhythm="compact" bordered>
         <Container>
@@ -509,6 +649,17 @@ export default async function HomePage({
             >
               {t('home.cta.secondaryButton')}
             </ButtonLink>
+            {whatsappHref ? (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-lg border border-success-400 bg-success-600/90 hover:bg-success-600 text-white px-5 py-3 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>{t('home.cta.whatsappButton')}</span>
+              </a>
+            ) : null}
           </>
         }
         footnote={t('home.cta.footnote')}

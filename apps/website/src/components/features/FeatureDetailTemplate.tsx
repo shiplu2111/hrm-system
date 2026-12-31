@@ -16,6 +16,7 @@ import {
 import type { WebsiteDictionary } from '../../i18n';
 import type { FeaturePageSpec } from '../../i18n/dictionaries/features.en';
 import { ButtonLink, Container, CtaBand, FeatureCard, LocaleLink, Section, SectionHeader } from '../marketing';
+import { OptimizedImage } from '../marketing/OptimizedImage';
 
 export const FEATURE_ICON_MAP = {
   payroll: Calculator,
@@ -31,6 +32,27 @@ interface FeatureDetailTemplateProps {
   spec: FeaturePageSpec;
   dict: WebsiteDictionary;
 }
+
+const FEATURE_SCREENSHOTS: Record<string, { src: string; width?: number; height?: number }> = {
+  'tax-brackets': { src: '/images/screenshots/payroll-tax-profiles.webp' },
+  'simulation-pipeline': { src: '/images/screenshots/payroll-simulation.webp' },
+  'payslips-payments': { src: '/images/screenshots/payroll-payslips.webp' },
+  'audit-lock': { src: '/images/screenshots/audit-log.webp' },
+  'offline-clockin': { src: '/images/screenshots/attendance-daily.webp' },
+  'geofencing-security': { src: '/images/screenshots/attendance-geofence.webp' },
+  'shift-roster': { src: '/images/screenshots/attendance-roster.webp' },
+  'overtime-rules': { src: '/images/screenshots/attendance-overtime.webp' },
+  'leave-policies': { src: '/images/screenshots/leave-policies.webp' },
+  'leave-approvals': { src: '/images/screenshots/leave-approvals.webp' },
+  'holiday-calendars': { src: '/images/screenshots/holiday-calendar.webp' },
+  'leave-payroll-sync': { src: '/images/screenshots/leave-balances.webp' },
+  'mobile-app-clockin': { src: '/images/screenshots/my-space-mobile.webp', width: 430, height: 844 },
+  'my-space-portal': { src: '/images/screenshots/my-space.webp' },
+  'payslips-leave-ess': { src: '/images/screenshots/my-payslips.webp' },
+  'admin-dashboard': { src: '/images/screenshots/admin-dashboard.webp' },
+  'payroll-reports': { src: '/images/screenshots/payroll-runs.webp' },
+  'attendance-hr-reports': { src: '/images/screenshots/reports-hub.webp' },
+};
 
 export function FeatureDetailTemplate({ spec, dict }: FeatureDetailTemplateProps) {
   const isComingSoonPage = spec.phaseStatus === 'coming_soon';
@@ -218,41 +240,80 @@ export function FeatureDetailTemplate({ spec, dict }: FeatureDetailTemplateProps
                     </ul>
                   </div>
 
-                  {/* Honest Image Slot */}
-                  <div className={`lg:col-span-6 ${isEven ? '' : 'lg:order-1'}`}>
-                    <figure className="surface rounded-xl overflow-hidden border border-[rgb(var(--border-strong))] bg-[rgb(var(--bg-surface))]">
-                      <div className="px-4 py-2.5 bg-secondary-50 border-b border-[rgb(var(--border-base))] flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-muted))]">
-                          <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{labels.imageSlotPendingPrefix}</span>
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-sm text-2xs font-mono font-semibold border ${
-                            blockComingSoon
-                              ? 'bg-warning-50 text-warning-700 border-warning-200'
-                              : 'bg-secondary-100 text-secondary-700 border-secondary-200'
-                          }`}
-                        >
-                          {block.imageSlot.badge}
-                        </span>
-                      </div>
-
-                      <div className="p-6 space-y-2.5 bg-[rgb(var(--bg-base))]/40">
-                        {block.imageSlot.previewLines.map((line) => (
-                          <div
-                            key={line}
-                            className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] px-3.5 py-2.5 font-mono text-xs text-[rgb(var(--text-primary))]"
-                          >
-                            {line}
+                  {/* Product Visual Slot */}
+                  {(() => {
+                    const screenshot = FEATURE_SCREENSHOTS[block.id];
+                    const isPortrait =
+                      screenshot?.height && screenshot?.width && screenshot.height > screenshot.width;
+                    return (
+                      <div className={`lg:col-span-6 ${isEven ? '' : 'lg:order-1'}`}>
+                        <figure className="surface rounded-xl overflow-hidden border border-[rgb(var(--border-strong))] bg-[rgb(var(--bg-surface))]">
+                          <div className="px-4 py-2.5 bg-secondary-50 border-b border-[rgb(var(--border-base))] flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--text-muted))]">
+                              <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {screenshot ? labels.imageSlotLivePrefix : labels.imageSlotPendingPrefix}
+                              </span>
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-sm text-2xs font-mono font-semibold border ${
+                                blockComingSoon
+                                  ? 'bg-warning-50 text-warning-700 border-warning-200'
+                                  : screenshot
+                                    ? 'bg-success-50 text-success-700 border-success-200'
+                                    : 'bg-secondary-100 text-secondary-700 border-secondary-200'
+                              }`}
+                            >
+                              {block.imageSlot.badge}
+                            </span>
                           </div>
-                        ))}
-                      </div>
 
-                      <figcaption className="px-4 py-2.5 bg-secondary-50 border-t border-[rgb(var(--border-base))] text-xs text-[rgb(var(--text-muted))]">
-                        {block.imageSlot.caption}
-                      </figcaption>
-                    </figure>
-                  </div>
+                          {screenshot ? (
+                            <div className="bg-[rgb(var(--bg-base))]/40">
+                              {isPortrait ? (
+                                <div className="py-5 px-4 flex justify-center">
+                                  <div className="w-full max-w-[290px] rounded-2xl overflow-hidden border border-[rgb(var(--border-strong))] shadow-md bg-[rgb(var(--bg-surface))]">
+                                    <OptimizedImage
+                                      src={screenshot.src}
+                                      alt={`${block.title} — ${block.imageSlot.caption}`}
+                                      width={screenshot.width}
+                                      height={screenshot.height}
+                                      sizes="(max-width: 1024px) 290px, 290px"
+                                      className="w-full h-auto block"
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <OptimizedImage
+                                  src={screenshot.src}
+                                  alt={`${block.title} — ${block.imageSlot.caption}`}
+                                  width={screenshot.width ?? 1280}
+                                  height={screenshot.height ?? 800}
+                                  sizes="(max-width: 1024px) 100vw, 600px"
+                                  className="w-full h-auto block"
+                                />
+                              )}
+                            </div>
+                          ) : (
+                            <div className="p-6 space-y-2.5 bg-[rgb(var(--bg-base))]/40">
+                              {block.imageSlot.previewLines.map((line) => (
+                                <div
+                                  key={line}
+                                  className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] px-3.5 py-2.5 font-mono text-xs text-[rgb(var(--text-primary))]"
+                                >
+                                  {line}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <figcaption className="px-4 py-2.5 bg-secondary-50 border-t border-[rgb(var(--border-base))] text-xs text-[rgb(var(--text-muted))]">
+                            {block.imageSlot.caption}
+                          </figcaption>
+                        </figure>
+                      </div>
+                    );
+                  })()}
                 </div>
               </Container>
             </Section>

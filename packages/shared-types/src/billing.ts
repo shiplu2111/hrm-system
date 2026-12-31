@@ -4,7 +4,8 @@ export type SubscriptionPlanTier =
   | 'free'
   | 'starter'
   | 'business'
-  | 'enterprise';
+  | 'enterprise'
+  | 'custom';
 
 export type EnterpriseFeature =
   | 'api_access'
@@ -46,12 +47,16 @@ export type TenantSubscriptionStatus =
 
 export interface PlanDefinition {
   planId: SubscriptionPlanTier;
+  name?: string;
+  description?: string | null;
   features: PlanFeatureKey[];
   /** `null` means unlimited. */
   limits: Partial<Record<PlanLimitKey, number | null>>;
   monthlyPrice?: number | null;
   annualPrice?: number | null;
   currency?: string | null;
+  pricingModel?: 'base_plus_employee' | 'flat' | 'custom';
+  isCustom?: boolean;
 }
 
 export interface PlanUsageMetric {
@@ -80,6 +85,8 @@ export interface TenantSubscriptionView {
   autoPayEnabled?: boolean;
   autoPayGateway?: string | null;
   hasSavedPaymentMethod?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysRemaining?: number | null;
 }
 
 export interface TenantPlanInfo {

@@ -6,6 +6,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
   Optional,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -13,11 +14,18 @@ import { PendingSignupStatus, PlatformSettingCategory } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import type {
+  ApproveEarlyAccessInput,
+  ApproveEarlyAccessResult,
+  EarlyAccessStatus,
+  PlatformEarlyAccessCounts,
+  PlatformEarlyAccessListResponse,
+  PlatformEarlyAccessRequestView,
   PublicSignupAcceptedResponse,
   PublicSignupAuthMethod,
   PublicSignupVerificationResponse,
   PublicSubdomainAvailabilityResponse,
   PublicTrialConfigResponse,
+  RejectEarlyAccessInput,
   ResendSignupVerificationResponse,
 } from '@hrm/shared-types';
 import { PrismaService } from '../../database/prisma.service';
@@ -86,11 +94,13 @@ export const DISPOSABLE_EMAIL_DOMAINS = new Set<string>([
 
 const SIGNUP_TTL_HOURS = 24;
 const SIGNUP_TTL_MS = SIGNUP_TTL_HOURS * 60 * 60 * 1000;
+const APPROVAL_HOLD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const PER_EMAIL_RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_PER_EMAIL_WINDOW = 3;
 const RESEND_COOLDOWN_SECONDS = 45;
 const RESEND_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * 1000;
-const DEFAULT_TRIAL_DAYS = 14;
+const DEFAULT_TRIAL_DAYS = 90;
+const DEFAULT_EARLY_ACCESS_PILOT_DAYS = 90;
 
 const GENERIC_RESEND_RESPONSE: ResendSignupVerificationResponse = {
   accepted: true,
@@ -276,6 +286,7 @@ export class PublicSignupService {
           in: [
             PendingSignupStatus.pending,
             PendingSignupStatus.verified,
+            PendingSignupStatus.pending_approval,
             PendingSignupStatus.provisioning,
           ],
         },
@@ -350,9 +361,16 @@ export class PublicSignupService {
   }
 
   /**
-   * Reads trial length in days from platform settings, defaulting to 14 days.
+   * Resolves signup & pilot policy from platform settings, defaulting to
+   * Early Access approval required (`requireApproval = true`) and 90-day pilot.
    */
-  async resolveTrialLengthDays(): Promise<number> {
+  async resolveSignupPolicy(): Promise<{
+    requireApproval: boolean;
+    trialDays: number;
+    earlyAccessPilotDays: number;
+    requirePaymentCard: boolean;
+    termsVersion: string;
+  }> {
     const settings = await this.prisma.unscoped.platformSetting.findMany({
       where: {
         category: PlatformSettingCategory.billing,
@@ -361,58 +379,83 @@ export class PublicSignupService {
       select: { key: true, value: true },
     });
 
-    const priorityOrder = ['trial', 'signup_trial', 'default'];
-    for (const key of priorityOrder) {
+    let requireApproval = true;
+    let trialDays = DEFAULT_TRIAL_DAYS;
+    let earlyAccessPilotDays = DEFAULT_EARLY_ACCESS_PILOT_DAYS;
+    let requirePaymentCard = false;
+    let termsVersion = '2026-11';
+
+    let foundRequireApproval = false;
+    let foundTrialDays = false;
+    let foundEarlyAccessDays = false;
+    let foundRequireCard = false;
+    let foundTerms = false;
+
+    for (const key of ['trial', 'signup_trial', 'default']) {
       const row = settings.find((s) => s.key === key);
       const val = row?.value as Record<string, unknown> | null;
-      if (val && typeof val.trialDays === 'number' && val.trialDays >= 0 && val.trialDays <= 365) {
-        return Math.floor(val.trialDays);
+      if (!val) continue;
+
+      if (!foundRequireApproval && typeof val.requireApproval === 'boolean') {
+        requireApproval = val.requireApproval;
+        foundRequireApproval = true;
       }
-      if (val && typeof val.trialLengthDays === 'number' && val.trialLengthDays >= 0) {
-        return Math.floor(val.trialLengthDays);
+      if (!foundTrialDays) {
+        if (typeof val.trialDays === 'number' && val.trialDays >= 0 && val.trialDays <= 365) {
+          trialDays = Math.floor(val.trialDays);
+          foundTrialDays = true;
+        } else if (typeof val.trialLengthDays === 'number' && val.trialLengthDays >= 0) {
+          trialDays = Math.floor(val.trialLengthDays);
+          foundTrialDays = true;
+        }
+      }
+      if (
+        !foundEarlyAccessDays &&
+        typeof val.earlyAccessPilotDays === 'number' &&
+        val.earlyAccessPilotDays >= 1 &&
+        val.earlyAccessPilotDays <= 365
+      ) {
+        earlyAccessPilotDays = Math.floor(val.earlyAccessPilotDays);
+        foundEarlyAccessDays = true;
+      }
+      if (!foundRequireCard && typeof val.requirePaymentCardOnTrial === 'boolean') {
+        requirePaymentCard = val.requirePaymentCardOnTrial;
+        foundRequireCard = true;
+      }
+      if (!foundTerms && typeof val.termsVersion === 'string' && val.termsVersion.trim()) {
+        termsVersion = val.termsVersion.trim();
+        foundTerms = true;
       }
     }
 
-    return DEFAULT_TRIAL_DAYS;
+    return {
+      requireApproval,
+      trialDays,
+      earlyAccessPilotDays,
+      requirePaymentCard,
+      termsVersion,
+    };
   }
 
   /**
-   * Reads live trial duration, payment-card requirement flag from PlatformSetting,
+   * Reads trial length in days from platform settings, defaulting to 14 days.
+   */
+  async resolveTrialLengthDays(): Promise<number> {
+    const policy = await this.resolveSignupPolicy();
+    return policy.trialDays;
+  }
+
+  /**
+   * Reads live trial duration, approval requirement, payment-card setting from PlatformSetting,
    * and included features/limits directly from the platform's public trial/starter plan.
    */
   async getTrialConfig(): Promise<PublicTrialConfigResponse> {
-    const [trialDays, billingSettings, publicPlans] = await Promise.all([
-      this.resolveTrialLengthDays(),
-      this.prisma.unscoped.platformSetting.findMany({
-        where: {
-          category: PlatformSettingCategory.billing,
-          key: { in: ['trial', 'signup_trial', 'default'] },
-        },
-        select: { key: true, value: true },
-      }),
+    const [policy, publicPlans] = await Promise.all([
+      this.resolveSignupPolicy(),
       this.publicPlansService
         ? this.publicPlansService.listPublicPlans()
         : Promise.resolve([]),
     ]);
-
-    let requirePaymentCard = false;
-    let termsVersion = '2026-11';
-    for (const key of ['trial', 'signup_trial', 'default']) {
-      const row = billingSettings.find((s) => s.key === key);
-      const val = row?.value as Record<string, unknown> | null;
-      if (val && typeof val.requirePaymentCardOnTrial === 'boolean') {
-        requirePaymentCard = val.requirePaymentCardOnTrial;
-        break;
-      }
-    }
-    for (const key of ['trial', 'signup_trial', 'default']) {
-      const row = billingSettings.find((s) => s.key === key);
-      const val = row?.value as Record<string, unknown> | null;
-      if (val && typeof val.termsVersion === 'string' && val.termsVersion.trim()) {
-        termsVersion = val.termsVersion.trim();
-        break;
-      }
-    }
 
     const trialPlan =
       publicPlans.find((p) => p.code === 'trial') ??
@@ -420,9 +463,11 @@ export class PublicSignupService {
       publicPlans[0];
 
     return {
-      trialDays,
-      requirePaymentCard,
-      termsVersion,
+      trialDays: policy.requireApproval ? policy.earlyAccessPilotDays : policy.trialDays,
+      requirePaymentCard: policy.requirePaymentCard,
+      requireApproval: policy.requireApproval,
+      earlyAccessPilotDays: policy.earlyAccessPilotDays,
+      termsVersion: policy.termsVersion,
       planCode: trialPlan?.code ?? 'starter',
       planName: trialPlan?.name ?? 'Trial',
       planDescription:
@@ -490,6 +535,24 @@ export class PublicSignupService {
       );
     }
 
+    const policy = await this.resolveSignupPolicy();
+    const existingAwaitingApproval = await this.prisma.unscoped.pendingSignup.findFirst({
+      where: {
+        workEmail: normalizedEmail,
+        status: PendingSignupStatus.pending_approval,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (existingAwaitingApproval) {
+      await this.dispatchAwaitingApprovalEmail(
+        normalizedEmail,
+        existingAwaitingApproval.companyName,
+        existingAwaitingApproval.desiredSubdomain,
+      );
+      return { ...GENERIC_ACCEPTED_RESPONSE, requireApproval: policy.requireApproval };
+    }
+
     // 1. Check whether owner email (or company + owner email) already exists in provisioned users
     const existingRegisteredUser = await this.prisma.unscoped.user.findFirst({
       where: {
@@ -536,7 +599,7 @@ export class PublicSignupService {
           userAgent: userAgent ?? null,
         });
 
-        return { ...GENERIC_ACCEPTED_RESPONSE };
+        return { ...GENERIC_ACCEPTED_RESPONSE, requireApproval: policy.requireApproval };
       }
     }
 
@@ -588,6 +651,8 @@ export class PublicSignupService {
         referrer: null,
       };
 
+    const employeeCountBand = dto.employeeCountBand?.trim() || null;
+
     // 4. Refresh existing pending signup (company + email / work email) OR create new pending record
     if (dbRecentAttempts) {
       const withinWindow =
@@ -599,6 +664,7 @@ export class PublicSignupService {
           companyName,
           companyNameNormalized,
           countryCode: country.isoCode,
+          employeeCountBand,
           ownerName: dto.ownerName.trim(),
           ownerFirstName: firstName,
           ownerLastName: lastName,
@@ -635,6 +701,7 @@ export class PublicSignupService {
           companyName,
           desiredSubdomain,
           countryCode: country.isoCode,
+          employeeCountBand,
           termsVersion: dto.termsVersion.trim(),
           marketingConsent,
         },
@@ -642,7 +709,7 @@ export class PublicSignupService {
         userAgent: userAgent ?? null,
       });
 
-      return { ...GENERIC_ACCEPTED_RESPONSE };
+      return { ...GENERIC_ACCEPTED_RESPONSE, requireApproval: policy.requireApproval };
     }
 
     const created = await this.prisma.unscoped.pendingSignup.create({
@@ -650,6 +717,7 @@ export class PublicSignupService {
         companyName,
         companyNameNormalized,
         countryCode: country.isoCode,
+        employeeCountBand,
         workEmail: normalizedEmail,
         ownerName: dto.ownerName.trim(),
         ownerFirstName: firstName,
@@ -683,11 +751,14 @@ export class PublicSignupService {
       action: 'public_signup.requested',
       module: 'signup',
       recordId: created.id,
-      reason: 'Public self-service signup initiated; awaiting email verification',
+      reason: policy.requireApproval
+        ? 'Early Access application initiated; awaiting email verification'
+        : 'Public self-service signup initiated; awaiting email verification',
       newValue: {
         companyName,
         desiredSubdomain,
         countryCode: country.isoCode,
+        employeeCountBand,
         authMethod,
         termsVersion: created.termsVersion,
         termsAcceptedAt: created.termsAcceptedAt.toISOString(),
@@ -698,7 +769,7 @@ export class PublicSignupService {
       userAgent: userAgent ?? null,
     });
 
-    return { ...GENERIC_ACCEPTED_RESPONSE };
+    return { ...GENERIC_ACCEPTED_RESPONSE, requireApproval: policy.requireApproval };
   }
 
   /**
@@ -905,6 +976,32 @@ export class PublicSignupService {
       };
     }
 
+    if (pending.status === PendingSignupStatus.pending_approval) {
+      return {
+        status: 'pending_approval',
+        subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
+        authMethod: pending.authMethod as PublicSignupAuthMethod,
+        message:
+          'Your email is verified and your Early Access application is awaiting platform admin approval.',
+      };
+    }
+
+    if (pending.status === PendingSignupStatus.rejected) {
+      return {
+        status: 'rejected',
+        subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
+        rejectionReason: pending.rejectionReason ?? null,
+        authMethod: pending.authMethod as PublicSignupAuthMethod,
+        message: pending.rejectionReason
+          ? `Your Early Access application was not approved: ${pending.rejectionReason}`
+          : 'Your Early Access application was not approved.',
+      };
+    }
+
     if (pending.status === PendingSignupStatus.provisioning && asyncMode) {
       return {
         status: 'provisioning',
@@ -945,7 +1042,56 @@ export class PublicSignupService {
       });
     }
 
-    const trialDays = await this.resolveTrialLengthDays();
+    const policy = await this.resolveSignupPolicy();
+
+    // Early Access Approval Gate: hold verified application in admin review queue
+    if (policy.requireApproval) {
+      await this.prisma.unscoped.pendingSignup.update({
+        where: { id: pending.id },
+        data: {
+          status: PendingSignupStatus.pending_approval,
+          verifiedAt: pending.verifiedAt ?? now,
+          expiresAt: new Date(now.getTime() + APPROVAL_HOLD_TTL_MS),
+          failureReason: null,
+        },
+      });
+
+      await this.dispatchAwaitingApprovalEmail(
+        pending.workEmail,
+        pending.companyName,
+        pending.desiredSubdomain,
+      );
+
+      await this.platformAudit.log({
+        userId: null,
+        action: 'public_signup.verified_awaiting_approval',
+        module: 'signup',
+        recordId: pending.id,
+        reason: 'Email verified; application queued for Early Access admin approval',
+        newValue: {
+          pendingSignupId: pending.id,
+          companyName: pending.companyName,
+          desiredSubdomain: pending.desiredSubdomain,
+          countryCode: pending.countryCode,
+          employeeCountBand: pending.employeeCountBand ?? null,
+        },
+        ipAddress: ipAddress ?? null,
+        userAgent: userAgent ?? null,
+      });
+
+      return {
+        status: 'pending_approval',
+        subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
+        trialDays: policy.earlyAccessPilotDays,
+        authMethod: pending.authMethod as PublicSignupAuthMethod,
+        message:
+          'Email verified! Your Early Access application has been queued for admin approval.',
+      };
+    }
+
+    const trialDays = policy.trialDays;
 
     await this.prisma.unscoped.pendingSignup.update({
       where: { id: pending.id },
@@ -1136,6 +1282,9 @@ export class PublicSignupService {
         status: true,
         provisionedTenantId: true,
         desiredSubdomain: true,
+        companyName: true,
+        workEmail: true,
+        rejectionReason: true,
         loginUrl: true,
         authMethod: true,
         expiresAt: true,
@@ -1154,9 +1303,37 @@ export class PublicSignupService {
         status: 'provisioned',
         tenantId: pending.provisionedTenantId ?? undefined,
         subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
         loginUrl: pending.loginUrl,
         authMethod: pending.authMethod as PublicSignupAuthMethod,
         message: 'Workspace provisioned and ready for login.',
+      };
+    }
+
+    if (pending.status === PendingSignupStatus.pending_approval) {
+      return {
+        status: 'pending_approval',
+        subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
+        authMethod: pending.authMethod as PublicSignupAuthMethod,
+        message:
+          'Application verified and awaiting platform admin approval.',
+      };
+    }
+
+    if (pending.status === PendingSignupStatus.rejected) {
+      return {
+        status: 'rejected',
+        subdomain: pending.desiredSubdomain,
+        companyName: pending.companyName,
+        workEmail: pending.workEmail,
+        rejectionReason: pending.rejectionReason ?? null,
+        authMethod: pending.authMethod as PublicSignupAuthMethod,
+        message: pending.rejectionReason
+          ? `Your Early Access application was not approved: ${pending.rejectionReason}`
+          : 'Your Early Access application was not approved.',
       };
     }
 
@@ -1289,5 +1466,405 @@ export class PublicSignupService {
 <p>Sign in to your existing workspace here: <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a></p>`;
 
     await this.trySendPlatformEmail(to, subject, text, html);
+  }
+
+  private async dispatchAwaitingApprovalEmail(
+    to: string,
+    companyName: string,
+    subdomain: string,
+  ): Promise<void> {
+    const safeCompany = stripHeaderInjection(companyName);
+    const subject = `Application verified: ${safeCompany} Early Access on MONO-HR`;
+    const text = [
+      `Hello,`,
+      ``,
+      `Thank you for verifying your email for ${safeCompany} (${subdomain}).`,
+      `Your Early Access application is now in review with the MONO-HR platform team.`,
+      ``,
+      `Once approved, you will receive a welcome email with your direct workspace sign-in link and 90-day pilot access.`,
+    ].join('\n');
+
+    const html = `<p>Hello,</p>
+<p>Thank you for verifying your email for <strong>${escapeHtml(companyName)}</strong> (<code>${escapeHtml(subdomain)}</code>).</p>
+<p>Your <strong>Early Access</strong> application is verified and currently awaiting platform admin approval. Once approved, we will send your welcome email with your dedicated login URL and 90-day free pilot access.</p>`;
+
+    await this.trySendPlatformEmail(to, subject, text, html);
+  }
+
+  private async dispatchEarlyAccessApprovedEmail(
+    to: string,
+    companyName: string,
+    subdomain: string,
+    loginUrl: string,
+    trialDays: number,
+  ): Promise<boolean> {
+    const safeCompany = stripHeaderInjection(companyName);
+    const subject = `Welcome to MONO-HR! ${safeCompany} Early Access Approved`;
+    const text = [
+      `Hello,`,
+      ``,
+      `Great news! Your Early Access application for ${safeCompany} (${subdomain}) has been approved.`,
+      `Your dedicated workspace is live with a ${trialDays}-day free pilot.`,
+      ``,
+      `Sign in here:`,
+      loginUrl,
+      ``,
+      `Use the work email and password you configured during registration.`,
+    ].join('\n');
+
+    const html = `<p>Hello,</p>
+<p>Great news! Your Early Access application for <strong>${escapeHtml(companyName)}</strong> (<code>${escapeHtml(subdomain)}</code>) has been approved.</p>
+<p>Your workspace is now provisioned with a <strong>${trialDays}-day free pilot</strong>.</p>
+<p>Sign in here: <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a></p>
+<p>Use the work email and password you set during registration.</p>`;
+
+    return this.trySendPlatformEmail(to, subject, text, html);
+  }
+
+  private async dispatchEarlyAccessRejectedEmail(
+    to: string,
+    companyName: string,
+    reason: string,
+  ): Promise<void> {
+    const safeCompany = stripHeaderInjection(companyName);
+    const safeReason = stripHeaderInjection(reason);
+    const subject = `Update on your ${safeCompany} MONO-HR Early Access request`;
+    const text = [
+      `Hello,`,
+      ``,
+      `Thank you for your interest in MONO-HR Early Access for ${safeCompany}.`,
+      `After reviewing your application, we are unable to provision this workspace at the moment.`,
+      ``,
+      `Reason: ${safeReason}`,
+      ``,
+      `If you believe this was in error or would like to discuss custom onboarding, please reply to our team or book a demo at ${this.getWebsiteBaseUrl()}/contact.`,
+    ].join('\n');
+
+    const html = `<p>Hello,</p>
+<p>Thank you for your interest in MONO-HR Early Access for <strong>${escapeHtml(companyName)}</strong>.</p>
+<p>After reviewing your application, we are unable to approve workspace provisioning right now.</p>
+<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>
+<p>You can reach out or book a walkthrough anytime at <a href="${escapeHtml(this.getWebsiteBaseUrl())}/contact">${escapeHtml(this.getWebsiteBaseUrl())}/contact</a>.</p>`;
+
+    await this.trySendPlatformEmail(to, subject, text, html);
+  }
+
+  // ==========================================================================
+  // Platform Admin: Early Access Approval Queue
+  // ==========================================================================
+
+  private toEarlyAccessView(row: any): PlatformEarlyAccessRequestView {
+    return {
+      id: row.id,
+      companyName: row.companyName,
+      countryCode: row.countryCode,
+      employeeCountBand: row.employeeCountBand ?? null,
+      workEmail: row.workEmail,
+      ownerName: row.ownerName,
+      desiredSubdomain: row.desiredSubdomain,
+      status: row.status as EarlyAccessStatus,
+      marketingConsent: Boolean(row.marketingConsent),
+      utmSource: row.utmSource ?? null,
+      utmMedium: row.utmMedium ?? null,
+      utmCampaign: row.utmCampaign ?? null,
+      verifiedAt: row.verifiedAt ? new Date(row.verifiedAt).toISOString() : null,
+      reviewedAt: row.reviewedAt ? new Date(row.reviewedAt).toISOString() : null,
+      reviewedBy: row.reviewedBy ?? null,
+      rejectionReason: row.rejectionReason ?? null,
+      adminNotes: row.adminNotes ?? null,
+      provisionedTenantId: row.provisionedTenantId ?? null,
+      loginUrl: row.loginUrl ?? null,
+      failureReason: row.failureReason ?? null,
+      createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+      updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async listEarlyAccessRequests(query: {
+    status?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PlatformEarlyAccessListResponse> {
+    const page = Math.max(1, query.page || 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize || 20));
+    const where: any = {};
+
+    const rawStatus = query.status?.trim();
+    if (rawStatus && rawStatus !== 'all') {
+      where.status = rawStatus as PendingSignupStatus;
+    }
+
+    const search = query.search?.trim();
+    if (search) {
+      where.OR = [
+        { companyName: { contains: search, mode: 'insensitive' } },
+        { workEmail: { contains: search, mode: 'insensitive' } },
+        { desiredSubdomain: { contains: search, mode: 'insensitive' } },
+        { ownerName: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [items, total, grouped] = await Promise.all([
+      this.prisma.unscoped.pendingSignup.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          companyName: true,
+          countryCode: true,
+          employeeCountBand: true,
+          workEmail: true,
+          ownerName: true,
+          desiredSubdomain: true,
+          status: true,
+          marketingConsent: true,
+          utmSource: true,
+          utmMedium: true,
+          utmCampaign: true,
+          verifiedAt: true,
+          reviewedAt: true,
+          reviewedBy: true,
+          rejectionReason: true,
+          adminNotes: true,
+          provisionedTenantId: true,
+          loginUrl: true,
+          failureReason: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+      this.prisma.unscoped.pendingSignup.count({ where }),
+      this.prisma.unscoped.pendingSignup.groupBy({
+        by: ['status'],
+        _count: { _all: true },
+      }),
+    ]);
+
+    const counts: PlatformEarlyAccessCounts = {
+      pendingApproval: 0,
+      provisioned: 0,
+      rejected: 0,
+      unverified: 0,
+      failed: 0,
+    };
+
+    for (const row of grouped) {
+      const n = row._count?._all ?? 0;
+      if (row.status === PendingSignupStatus.pending_approval) counts.pendingApproval += n;
+      else if (row.status === PendingSignupStatus.provisioned) counts.provisioned += n;
+      else if (row.status === PendingSignupStatus.rejected) counts.rejected += n;
+      else if (row.status === PendingSignupStatus.pending) counts.unverified += n;
+      else if (row.status === PendingSignupStatus.failed) counts.failed += n;
+    }
+
+    return {
+      items: items.map((item) => this.toEarlyAccessView(item)),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      counts,
+    };
+  }
+
+  async approveEarlyAccessRequest(
+    id: string,
+    dto: ApproveEarlyAccessInput,
+    actorUserId: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<ApproveEarlyAccessResult> {
+    const pending = await this.prisma.unscoped.pendingSignup.findUnique({
+      where: { id },
+    });
+
+    if (!pending) {
+      throw new NotFoundException({
+        code: 'EARLY_ACCESS_NOT_FOUND',
+        message: 'Early Access request not found.',
+      });
+    }
+
+    if (pending.status === PendingSignupStatus.provisioned) {
+      throw new ConflictException({
+        code: 'ALREADY_APPROVED',
+        message: 'This Early Access application has already been approved and provisioned.',
+      });
+    }
+
+    if (pending.status === PendingSignupStatus.pending) {
+      throw new BadRequestException({
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Applicant must verify their email address before admin approval.',
+      });
+    }
+
+    if (
+      pending.status !== PendingSignupStatus.pending_approval &&
+      pending.status !== PendingSignupStatus.failed
+    ) {
+      throw new BadRequestException({
+        code: 'INVALID_STATUS_TRANSITION',
+        message: `Cannot approve application in "${pending.status}" state.`,
+      });
+    }
+
+    const existingTenant = await this.prisma.unscoped.tenant.findUnique({
+      where: { subdomain: pending.desiredSubdomain },
+      select: { id: true },
+    });
+    if (existingTenant) {
+      throw new ConflictException({
+        code: 'SUBDOMAIN_TAKEN',
+        message: `Subdomain "${pending.desiredSubdomain}" is already used by an existing tenant.`,
+      });
+    }
+
+    const policy = await this.resolveSignupPolicy();
+    const trialDays =
+      typeof dto.trialDays === 'number' && dto.trialDays >= 1
+        ? Math.floor(dto.trialDays)
+        : policy.earlyAccessPilotDays || DEFAULT_EARLY_ACCESS_PILOT_DAYS;
+    const now = new Date();
+
+    await this.prisma.unscoped.pendingSignup.update({
+      where: { id: pending.id },
+      data: {
+        status: PendingSignupStatus.provisioning,
+        failureReason: null,
+      },
+    });
+
+    const provisioned = await this.executeProvisioningJob(
+      pending,
+      trialDays,
+      now,
+      meta?.ipAddress,
+      meta?.userAgent,
+    );
+
+    const updated = await this.prisma.unscoped.pendingSignup.update({
+      where: { id: pending.id },
+      data: {
+        reviewedAt: now,
+        reviewedBy: actorUserId,
+        adminNotes: dto.adminNotes?.trim() || null,
+      },
+    });
+
+    const loginUrl = provisioned.loginUrl ?? this.buildLoginUrl(pending.desiredSubdomain);
+    const welcomeEmailSent = await this.dispatchEarlyAccessApprovedEmail(
+      pending.workEmail,
+      pending.companyName,
+      pending.desiredSubdomain,
+      loginUrl,
+      trialDays,
+    );
+
+    await this.platformAudit.log({
+      userId: actorUserId,
+      action: 'early_access.approved',
+      module: 'signup',
+      recordId: pending.id,
+      tenantId: provisioned.tenantId ?? null,
+      reason: `Approved Early Access application for ${pending.companyName} (${trialDays}-day pilot)`,
+      newValue: {
+        pendingSignupId: pending.id,
+        tenantId: provisioned.tenantId,
+        subdomain: pending.desiredSubdomain,
+        trialDays,
+        welcomeEmailSent,
+      },
+      ipAddress: meta?.ipAddress ?? null,
+      userAgent: meta?.userAgent ?? null,
+    });
+
+    return {
+      request: this.toEarlyAccessView(updated),
+      tenantId: provisioned.tenantId!,
+      subdomain: provisioned.subdomain ?? pending.desiredSubdomain,
+      loginUrl,
+      trialDays,
+      welcomeEmailSent,
+    };
+  }
+
+  async rejectEarlyAccessRequest(
+    id: string,
+    dto: RejectEarlyAccessInput,
+    actorUserId: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<PlatformEarlyAccessRequestView> {
+    const pending = await this.prisma.unscoped.pendingSignup.findUnique({
+      where: { id },
+    });
+
+    if (!pending) {
+      throw new NotFoundException({
+        code: 'EARLY_ACCESS_NOT_FOUND',
+        message: 'Early Access request not found.',
+      });
+    }
+
+    if (pending.status === PendingSignupStatus.provisioned) {
+      throw new ConflictException({
+        code: 'ALREADY_PROVISIONED',
+        message: 'Cannot reject an application that has already been provisioned.',
+      });
+    }
+
+    if (pending.status === PendingSignupStatus.rejected) {
+      throw new ConflictException({
+        code: 'ALREADY_REJECTED',
+        message: 'This application has already been rejected.',
+      });
+    }
+
+    const reason = dto.reason?.trim();
+    if (!reason) {
+      throw new BadRequestException({
+        code: 'REJECTION_REASON_REQUIRED',
+        message: 'A rejection reason is required.',
+      });
+    }
+
+    const now = new Date();
+    const updated = await this.prisma.unscoped.pendingSignup.update({
+      where: { id: pending.id },
+      data: {
+        status: PendingSignupStatus.rejected,
+        rejectionReason: reason,
+        adminNotes: dto.adminNotes?.trim() || null,
+        reviewedAt: now,
+        reviewedBy: actorUserId,
+        passwordHash: null,
+      },
+    });
+
+    await this.dispatchEarlyAccessRejectedEmail(
+      pending.workEmail,
+      pending.companyName,
+      reason,
+    );
+
+    await this.platformAudit.log({
+      userId: actorUserId,
+      action: 'early_access.rejected',
+      module: 'signup',
+      recordId: pending.id,
+      reason,
+      newValue: {
+        pendingSignupId: pending.id,
+        companyName: pending.companyName,
+        desiredSubdomain: pending.desiredSubdomain,
+        rejectionReason: reason,
+      },
+      ipAddress: meta?.ipAddress ?? null,
+      userAgent: meta?.userAgent ?? null,
+    });
+
+    return this.toEarlyAccessView(updated);
   }
 }

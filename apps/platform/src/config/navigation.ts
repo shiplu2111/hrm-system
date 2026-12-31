@@ -51,6 +51,7 @@ export type PlatformViewKey =
   | 'queue-inspector'
   | 'usage-storage'
   | 'tenants'
+  | 'early-access'
   | 'sandbox-tenants'
   | 'tenant-detail'
   | 'tenant-provisioning'
@@ -156,6 +157,15 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         label: 'Tenants Directory',
         description: 'Manage tenant workspaces, company lifecycles, and tenant status',
         icon: Building2,
+        permission: { module: 'tenant', action: 'view' },
+      },
+      {
+        key: 'early-access',
+        label: 'Early Access Approvals',
+        description: 'Review verified Early Access registrations and approve 90-day pilot workspaces',
+        icon: UserCheck,
+        badge: 'Queue',
+        badgeTone: 'amber',
         permission: { module: 'tenant', action: 'view' },
       },
       {

@@ -127,6 +127,7 @@ export class PlatformDashboardService {
           planId: true,
           status: true,
           isSandbox: true,
+          trialEndsAt: true,
           createdAt: true,
           _count: {
             select: {
@@ -267,13 +268,13 @@ export class PlatformDashboardService {
         (t.planId || '').toLowerCase() === 'trial' ||
         t.status.toLowerCase() === 'trial';
       if (isTrial) {
-        const trialEnd = new Date(
-          new Date(t.createdAt).getTime() + 14 * 24 * 60 * 60 * 1000,
-        );
+        const trialEnd = t.trialEndsAt
+          ? new Date(t.trialEndsAt)
+          : new Date(new Date(t.createdAt).getTime() + 90 * 24 * 60 * 60 * 1000);
         const diffMs = trialEnd.getTime() - now.getTime();
         const daysRemaining = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
 
-        if (daysRemaining <= 5) {
+        if (daysRemaining <= 15) {
           const expired = daysRemaining <= 0;
           needsAttention.push({
             id: `attn-trial-${t.id}`,
@@ -286,8 +287,8 @@ export class PlatformDashboardService {
               ? `${t.name} trial expired`
               : `${t.name} trial expires in ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}`,
             detail: expired
-              ? `14-day trial expired on ${trialEnd.toISOString().slice(0, 10)}. Conversion required.`
-              : `14-day trial ending on ${trialEnd.toISOString().slice(0, 10)}. Follow up for plan upgrade.`,
+              ? `Pilot trial expired on ${trialEnd.toISOString().slice(0, 10)}. Conversion required.`
+              : `Pilot trial ending on ${trialEnd.toISOString().slice(0, 10)}. Follow up for plan upgrade.`,
             metric: expired ? 'Expired' : `${daysRemaining}d left`,
             dueDate: trialEnd.toISOString(),
             actionLabel: 'Extend or Upgrade',

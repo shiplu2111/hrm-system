@@ -43,9 +43,14 @@ export default async function StartFreeTrialPage({
     apiClient.countries.list({ revalidate: 60 }),
   ]);
 
+  const isEarlyAccess = trialConfig?.requireApproval !== false;
   const heading = trialConfig
-    ? interpolate(copy.title, { trialDays: formatNumber(trialConfig.trialDays, locale) })
+    ? interpolate(isEarlyAccess ? copy.earlyAccessTitle : copy.title, {
+        trialDays: formatNumber(trialConfig.trialDays, locale),
+      })
     : copy.titleFallback;
+  const eyebrowText = isEarlyAccess ? copy.earlyAccessEyebrow : copy.eyebrow;
+  const subtitleText = isEarlyAccess ? copy.earlyAccessSubtitle : copy.subtitle;
 
   return (
     <Section surface="tinted" rhythm="default" className="relative overflow-hidden">
@@ -54,7 +59,7 @@ export default async function StartFreeTrialPage({
         <div className="max-w-xl mx-auto text-center space-y-4 mb-8">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full surface text-xs font-semibold text-[rgb(var(--text-secondary))]">
             <Sparkles className="w-3.5 h-3.5 text-primary-600" aria-hidden="true" />
-            <span>{copy.eyebrow}</span>
+            <span>{eyebrowText}</span>
           </span>
 
           <h1 className="text-display-md sm:text-display-xl font-bold tracking-tight text-[rgb(var(--text-primary))]">
@@ -62,7 +67,7 @@ export default async function StartFreeTrialPage({
           </h1>
 
           <p className="text-base sm:text-lead-lg text-[rgb(var(--text-secondary))] leading-relaxed">
-            {copy.subtitle}
+            {subtitleText}
           </p>
         </div>
 

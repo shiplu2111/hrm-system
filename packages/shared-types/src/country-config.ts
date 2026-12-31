@@ -970,11 +970,29 @@ export function validateLeaveRulePayload(payload: unknown): {
   };
 }
 
+const ISO2_TO_ISO3: Record<string, string> = {
+  AU: 'AUS',
+  BD: 'BGD',
+  US: 'USA',
+  GB: 'GBR',
+  SG: 'SGP',
+  CA: 'CAN',
+  IN: 'IND',
+  DE: 'DEU',
+  AE: 'ARE',
+};
+
+export function normalizeCountryIsoCode(countryIso?: string): string {
+  const upper = (countryIso || '').trim().toUpperCase();
+  return ISO2_TO_ISO3[upper] ?? upper;
+}
+
 /**
- * Default statutory leaves for recognized countries (e.g. Australia Fair Work NES).
+ * Default statutory leaves for recognized countries (e.g. Australia Fair Work NES, Bangladesh Labour Act 2006).
  */
 export function getDefaultStatutoryLeavesForCountry(countryIso: string): StatutoryLeaveRuleItem[] {
-  if (countryIso === 'AUS') {
+  const iso = normalizeCountryIsoCode(countryIso);
+  if (iso === 'AUS') {
     return [
       {
         id: 'stat-aus-annual',
@@ -1055,6 +1073,91 @@ export function getDefaultStatutoryLeavesForCountry(countryIso: string): Statuto
         maxEncashmentDays: null,
         proRataApplicable: false,
         notes: 'Fair Work Act 2009 (NES) §104: 2 days paid compassionate leave per permissible occasion.',
+      },
+    ];
+  }
+
+  if (iso === 'BGD') {
+    return [
+      {
+        id: 'stat-bgd-annual',
+        category: 'annual',
+        leaveType: 'annual',
+        name: 'Earned (Annual) Leave',
+        isPaid: true,
+        minimumEntitlementDays: 18,
+        accrualMethod: 'yearly',
+        carryForwardAllowed: true,
+        maxCarryForwardDays: 40,
+        carryForwardExpiryMonths: null,
+        encashmentAllowed: true,
+        maxEncashmentDays: 40,
+        proRataApplicable: true,
+        notes: 'Bangladesh Labour Act 2006 (§117): 1 day per 18 days worked (~18 days/year); unutilized balance encashable on separation (up to 40 days accumulation ceiling).',
+      },
+      {
+        id: 'stat-bgd-casual',
+        category: 'other',
+        leaveType: 'casual',
+        name: 'Casual Leave',
+        isPaid: true,
+        minimumEntitlementDays: 10,
+        accrualMethod: 'yearly',
+        carryForwardAllowed: false,
+        maxCarryForwardDays: null,
+        carryForwardExpiryMonths: null,
+        encashmentAllowed: false,
+        maxEncashmentDays: null,
+        proRataApplicable: false,
+        notes: 'Bangladesh Labour Act 2006 (§115): 10 days full-pay casual leave per calendar year; non-carryforward.',
+      },
+      {
+        id: 'stat-bgd-sick',
+        category: 'sick',
+        leaveType: 'sick',
+        name: 'Sick Leave',
+        isPaid: true,
+        minimumEntitlementDays: 14,
+        accrualMethod: 'yearly',
+        carryForwardAllowed: false,
+        maxCarryForwardDays: null,
+        carryForwardExpiryMonths: null,
+        encashmentAllowed: false,
+        maxEncashmentDays: null,
+        proRataApplicable: false,
+        notes: 'Bangladesh Labour Act 2006 (§116): 14 days paid sick leave per calendar year on medical certificate; non-carryforward.',
+      },
+      {
+        id: 'stat-bgd-maternity',
+        category: 'maternity',
+        leaveType: 'maternity',
+        name: 'Maternity Leave',
+        isPaid: true,
+        minimumEntitlementDays: 112,
+        accrualMethod: 'on_hire',
+        carryForwardAllowed: false,
+        maxCarryForwardDays: null,
+        carryForwardExpiryMonths: null,
+        encashmentAllowed: false,
+        maxEncashmentDays: null,
+        proRataApplicable: false,
+        notes: 'Bangladesh Labour Act 2006 (§46): 16 weeks (112 days — 8 weeks pre-natal + 8 weeks post-natal) maternity benefit.',
+      },
+      {
+        id: 'stat-bgd-festival',
+        category: 'other',
+        leaveType: 'other',
+        name: 'Festival Holiday Allowance',
+        isPaid: true,
+        minimumEntitlementDays: 11,
+        accrualMethod: 'yearly',
+        carryForwardAllowed: false,
+        maxCarryForwardDays: null,
+        carryForwardExpiryMonths: null,
+        encashmentAllowed: false,
+        maxEncashmentDays: null,
+        proRataApplicable: false,
+        notes: 'Bangladesh Labour Act 2006 (§118): 11 days paid festival holidays per calendar year.',
       },
     ];
   }
@@ -1372,6 +1475,8 @@ export interface WorkingHoursOtRulePayload {
   actionOnCapBreach: OvertimeCapBreachAction; // 'flag' | 'auto_cap'
 
   // 5. Governance & General Options
+  weekendDays?: number[];              // 0=Sun..6=Sat (e.g. [5] Friday for BD, [0, 6] Sat/Sun)
+  overtimeMonthlyHoursDivisor?: number | null; // e.g. 208 (26d × 8h) for BD BLA §108 basic hourly rate
   requireManagerApproval?: boolean;
   timeOffInLieuAllowed?: boolean;
   notes?: string;
@@ -1536,7 +1641,7 @@ export function validateWorkingHoursOtPayload(
  * Returns default statutory working hours & overtime rules for a specific jurisdiction.
  */
 export function getDefaultWorkingHoursOtForCountry(countryIso?: string): WorkingHoursOtRulePayload {
-  const iso = (countryIso || '').trim().toUpperCase();
+  const iso = normalizeCountryIsoCode(countryIso);
 
   if (iso === 'AUS') {
     return {
@@ -1598,9 +1703,11 @@ export function getDefaultWorkingHoursOtForCountry(countryIso?: string): Working
       maxWeeklyOvertimeHours: 12,
       maxMonthlyOvertimeHours: 48,
       actionOnCapBreach: 'flag',
+      weekendDays: [5],
+      overtimeMonthlyHoursDivisor: 208,
       requireManagerApproval: true,
       timeOffInLieuAllowed: false,
-      notes: 'Bangladesh Labor Act 2006 (§100, §102, §108): 48 hours standard weekly work. Overtime payable at double the ordinary basic wage rate (2.0×). Maximum 60 total weekly hours.',
+      notes: 'Bangladesh Labor Act 2006 (§100, §102, §103, §108): 48h standard weekly work (Friday weekend), ordinary basic hourly rate = Monthly Basic ÷ 208h, OT at 2.0× basic hourly rate, 60h weekly ceiling.',
     };
   }
 
@@ -1880,6 +1987,15 @@ export function normalizeWorkingHoursOtPayload(
         : defaults.maxMonthlyOvertimeHours,
     actionOnCapBreach: actionOnBreach,
 
+    weekendDays:
+      Array.isArray(raw.weekendDays) && raw.weekendDays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        ? (raw.weekendDays as number[])
+        : defaults.weekendDays,
+    overtimeMonthlyHoursDivisor:
+      typeof raw.overtimeMonthlyHoursDivisor === 'number' && raw.overtimeMonthlyHoursDivisor > 0
+        ? raw.overtimeMonthlyHoursDivisor
+        : defaults.overtimeMonthlyHoursDivisor ?? null,
+
     requireManagerApproval:
       typeof raw.requireManagerApproval === 'boolean'
         ? raw.requireManagerApproval
@@ -2063,11 +2179,20 @@ export type SeveranceAstNode =
     else: SeveranceAstNode;
   };
 
+export interface SeveranceTenureMultiplierTier {
+  minYears: number;
+  maxYears: number | null; // inclusive ceiling when upper bound exists (e.g. 10 = <= 10 years)
+  payUnitsPerYear: number;
+}
+
 export interface StructuredSeveranceFormula {
   type: SeveranceFormulaType;
   tenureTable?: SeveranceTenureTableTier[];
+  tenureMultipliers?: SeveranceTenureMultiplierTier[];
   payUnitPerYear?: 'weeks' | 'days' | 'months';
   payUnitsPerYearNumber?: number; // e.g. 2 weeks per year or 30 days per year
+  daysInMonthBasis?: number | null; // e.g. 30 for BD Labour Act (30 days = 1 month basic)
+  roundUpAfterMonths?: number | null; // e.g. 6 for BD BLA §2(10) >6 months = 1 completed year
   proratePartialYears?: boolean;
   minimumServiceYearsRequired?: number; // e.g. 1 year to qualify for severance
   maxSeveranceWeeks?: number | null;    // e.g. 16 weeks statutory cap
@@ -2215,6 +2340,7 @@ export function evaluateStructuredSeveranceFormula(
   }
 
   let severanceWeeks = 0;
+  let directPayAmount: number | null = null;
   let formulaDescription = '';
 
   if (formula.type === 'statutory_table' && Array.isArray(formula.tenureTable) && formula.tenureTable.length > 0) {
@@ -2240,18 +2366,49 @@ export function evaluateStructuredSeveranceFormula(
       }
     }
   } else if (formula.type === 'multiplier_per_year' || formula.type === 'gratuity_statutory') {
-    const rateNumber = formula.payUnitsPerYearNumber ?? 2;
     const unit = formula.payUnitPerYear ?? 'weeks';
-    const effectiveYears = formula.proratePartialYears ? input.serviceYears : Math.floor(input.serviceYears);
-
-    if (unit === 'weeks') {
-      severanceWeeks = effectiveYears * rateNumber;
-    } else if (unit === 'days') {
-      severanceWeeks = (effectiveYears * rateNumber) / 5; // 5 working days per standard week
-    } else if (unit === 'months') {
-      severanceWeeks = (effectiveYears * rateNumber * 52) / 12;
+    let effectiveYears: number;
+    if (formula.roundUpAfterMonths != null && formula.roundUpAfterMonths > 0 && !formula.proratePartialYears) {
+      const wholeYears = Math.floor(input.serviceYears);
+      const remainingMonths = (input.serviceYears - wholeYears) * 12;
+      // Bangladesh Labour Act §2(10): completed service > 6 months in final year counts as 1 full year
+      effectiveYears = remainingMonths > formula.roundUpAfterMonths ? wholeYears + 1 : wholeYears;
+    } else {
+      effectiveYears = formula.proratePartialYears ? input.serviceYears : Math.floor(input.serviceYears);
     }
-    formulaDescription = `${rateNumber} ${unit} pay per completed year of service × ${effectiveYears.toFixed(1)} years = ${severanceWeeks.toFixed(1)} weeks.`;
+
+    let rateNumber = formula.payUnitsPerYearNumber ?? 2;
+    if (Array.isArray(formula.tenureMultipliers) && formula.tenureMultipliers.length > 0) {
+      const sortedMult = [...formula.tenureMultipliers].sort((a, b) => a.minYears - b.minYears);
+      const matched = sortedMult.find(
+        (t) => effectiveYears >= t.minYears && (t.maxYears == null || effectiveYears <= t.maxYears),
+      ) ?? sortedMult[sortedMult.length - 1];
+      if (matched) {
+        rateNumber = matched.payUnitsPerYear;
+      }
+    }
+
+    if (unit === 'days' && formula.daysInMonthBasis != null && formula.daysInMonthBasis > 0) {
+      // Wage-month basis (e.g. BD Labour Act 2006: 30 days = 1.0 month last drawn Basic wage)
+      const basisMonthly =
+        input.basicSalaryMonthly ??
+        (input.dailyOrdinaryRate != null
+          ? input.dailyOrdinaryRate * formula.daysInMonthBasis
+          : (input.weeklyOrdinaryRate * 52) / 12);
+      const dailyRate = basisMonthly / formula.daysInMonthBasis;
+      directPayAmount = dailyRate * rateNumber * effectiveYears;
+      severanceWeeks = input.weeklyOrdinaryRate > 0 ? directPayAmount / input.weeklyOrdinaryRate : 0;
+      formulaDescription = `${rateNumber} days/year (${(rateNumber / formula.daysInMonthBasis).toFixed(2)} mo basic) × ${effectiveYears} completed years = ${directPayAmount.toFixed(2)}.`;
+    } else {
+      if (unit === 'weeks') {
+        severanceWeeks = effectiveYears * rateNumber;
+      } else if (unit === 'days') {
+        severanceWeeks = (effectiveYears * rateNumber) / 5; // 5 working days per standard week
+      } else if (unit === 'months') {
+        severanceWeeks = (effectiveYears * rateNumber * 52) / 12;
+      }
+      formulaDescription = `${rateNumber} ${unit} pay per completed year of service × ${effectiveYears.toFixed(1)} years = ${severanceWeeks.toFixed(1)} weeks.`;
+    }
   } else if (formula.type === 'structured_ast' && formula.astRoot) {
     const variables: Record<string, number> = {
       service_years: input.serviceYears,
@@ -2274,10 +2431,11 @@ export function evaluateStructuredSeveranceFormula(
       isCapped = true;
       capReason = `Severance weeks capped from ${severanceWeeks.toFixed(1)} to statutory ceiling of ${formula.maxSeveranceWeeks} weeks.`;
       severanceWeeks = formula.maxSeveranceWeeks;
+      directPayAmount = null;
     }
   }
 
-  let severancePayAmount = severanceWeeks * input.weeklyOrdinaryRate;
+  let severancePayAmount = directPayAmount ?? severanceWeeks * input.weeklyOrdinaryRate;
 
   // Apply maximum monetary cap
   if (formula.maxSeveranceMonetaryCap !== null && formula.maxSeveranceMonetaryCap !== undefined && formula.maxSeveranceMonetaryCap > 0) {
@@ -2355,7 +2513,7 @@ export function calculateNoticePeriod(
 export function getDefaultEmploymentTerminationForCountry(
   countryIso?: string,
 ): EmploymentTerminationRulePayload {
-  const iso = (countryIso || '').trim().toUpperCase();
+  const iso = normalizeCountryIsoCode(countryIso);
 
   if (iso === 'AUS') {
     return {
@@ -2498,13 +2656,19 @@ export function getDefaultEmploymentTerminationForCountry(
 
       severancePayEligible: true,
       severanceFormula: {
-        type: 'multiplier_per_year',
+        type: 'gratuity_statutory',
         payUnitPerYear: 'days',
         payUnitsPerYearNumber: 30,
-        proratePartialYears: true,
+        tenureMultipliers: [
+          { minYears: 0, maxYears: 10, payUnitsPerYear: 30 },
+          { minYears: 10, maxYears: null, payUnitsPerYear: 45 },
+        ],
+        daysInMonthBasis: 30,
+        roundUpAfterMonths: 6,
+        proratePartialYears: false,
         minimumServiceYearsRequired: 1,
-        maxSeveranceWeeks: 52,
-        notes: 'Bangladesh Labor Act 2006 (§26/§27): 30 days basic wage compensation for each completed year of service, or 45 days if tenure exceeds 10 years.',
+        maxSeveranceWeeks: null,
+        notes: 'Bangladesh Labor Act 2006 (§2(10), §20, §26, §27): 30 days last-drawn Basic wage per completed year up to 10 years, 45 days Basic wage per year above 10 years (>6 months counts as 1 completed year).',
       },
 
       finalSettlementPaymentTimelineDays: 30,
@@ -3505,7 +3669,7 @@ export function getDefaultPublicHolidaysForCountry(
   isoCode: string,
   year: number = 2025,
 ): PublicHolidayRulePayload {
-  const normIso = (isoCode || '').toUpperCase();
+  const normIso = normalizeCountryIsoCode(isoCode);
 
   switch (normIso) {
     case 'AUS': {

@@ -29,6 +29,7 @@ import { ProgressBar } from '@/components/ui/Progress';
 import { OrgErrorBanner } from '@/components/org/OrgScreenParts';
 import { PlanLimitPrompt } from '@/components/billing/PlanLimitPrompt';
 import { PlanChangeModal } from '@/components/billing/PlanChangeModal';
+import { UpgradeRequestModal } from '@/components/billing/UpgradeRequestModal';
 import { useSubscription } from '@/hooks/useSubscription';
 import {
   getAvailableGateways,
@@ -57,7 +58,16 @@ function seatsLabel(metric: PlanUsageMetric): string {
 }
 
 function PlanSummaryCard({ view }: { view: TenantSubscriptionView }) {
-  const limit = planById(view, view.planId)?.limits.employees ?? null;
+  const currentPlan = planById(view, view.planId);
+  const limit = currentPlan?.limits.employees ?? null;
+  const trialDateStr =
+    view.status === 'trial' && view.trialEndsAt
+      ? new Date(view.trialEndsAt).toLocaleDateString()
+      : null;
+  const tagline =
+    (copy.plans as Record<string, { tagline: string }>)[view.planId]?.tagline ??
+    currentPlan?.description ??
+    copy.plans.custom.tagline;
   return (
     <Card className="p-5 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -69,11 +79,22 @@ function PlanSummaryCard({ view }: { view: TenantSubscriptionView }) {
           <CreditCard className="h-5 w-5" aria-hidden />
         </div>
         <div>
-          <div className="text-2xl font-bold text-primary leading-tight">{planName(view.planId)}</div>
-          <div className="text-sm text-secondary">{copy.plans[view.planId].tagline}</div>
+          <div className="text-2xl font-bold text-primary leading-tight">
+            {currentPlan?.name ?? planName(view.planId)}
+          </div>
+          <div className="text-sm text-secondary">{tagline}</div>
         </div>
       </div>
-      <div className="text-sm text-secondary border-t border-base pt-3">{copy.employeesLimit(limit)}</div>
+      <div className="text-sm text-secondary border-t border-base pt-3 flex items-center justify-between gap-2">
+        <span>{copy.employeesLimit(limit)}</span>
+        {trialDateStr ? (
+          <span className="text-xs font-semibold text-warning-700 dark:text-warning-300">
+            {typeof view.trialDaysRemaining === 'number'
+              ? `${view.trialDaysRemaining}d left (ends ${trialDateStr})`
+              : `Ends ${trialDateStr}`}
+          </span>
+        ) : null}
+      </div>
     </Card>
   );
 }
@@ -187,6 +208,13 @@ function PlanComparison({
         {view.plans.map((plan, rank) => {
           const isCurrent = rank === currentRank;
           const below = view.plans[rank - 1];
+          const isCustomPlan = plan.pricingModel === 'custom' || plan.planId === 'custom' || plan.monthlyPrice == null;
+          const displayTitle = plan.name ?? planName(plan.planId);
+          const displayTagline =
+            (copy.plans as Record<string, { tagline: string }>)[plan.planId]?.tagline ??
+            plan.description ??
+            '';
+          const addedFeatures = featuresAddedBy(view, plan.planId);
           return (
             <Card
               key={plan.planId}
@@ -194,36 +222,62 @@ function PlanComparison({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-primary">{planName(plan.planId)}</h3>
+                  <h3 className="text-base font-bold text-primary">{displayTitle}</h3>
                   {isCurrent ? <StatusPill tone="accent">{copy.yourPlan}</StatusPill> : null}
                 </div>
-                <p className="text-xs text-secondary mt-1">{copy.plans[plan.planId]?.tagline ?? ''}</p>
-                {plan.monthlyPrice != null ? (
+                <p className="text-xs text-secondary mt-1">{displayTagline}</p>
+                {isCustomPlan ? (
+                  <p className="text-lg font-extrabold text-primary mt-2">
+                    Custom Pricing
+                    <span className="text-xs font-normal text-muted"> · bespoke quote</span>
+                  </p>
+                ) : (
                   <p className="text-lg font-extrabold text-primary mt-2">
                     {new Intl.NumberFormat(undefined, {
                       style: 'currency',
                       currency: plan.currency ?? view.billingCurrency ?? 'USD',
                       maximumFractionDigits: 2,
-                    }).format(plan.monthlyPrice)}
+                    }).format(plan.monthlyPrice!)}
                     <span className="text-xs font-normal text-muted"> / mo</span>
                   </p>
-                ) : null}
+                )}
                 <p className="text-sm font-medium text-primary mt-2">{copy.employeesLimit(plan.limits.employees)}</p>
               </div>
               <div className="flex-1 border-t border-base pt-3">
-                {below ? <p className="text-xs text-muted mb-2">{copy.everythingIn(planName(below.planId))}</p> : null}
-                <ul className="space-y-1.5">
-                  {featuresAddedBy(view, plan.planId).map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-sm text-primary">
+                {below ? <p className="text-xs text-muted mb-2">{copy.everythingIn(below.name ?? planName(below.planId))}</p> : null}
+                {addedFeatures.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {addedFeatures.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2 text-sm text-primary">
+                        <Check className="h-4 w-4 shrink-0 mt-0.5 text-success-600 dark:text-success-400" aria-hidden />
+                        {copy.features[feature]?.label ?? feature}
+                      </li>
+                    ))}
+                  </ul>
+                ) : isCustomPlan ? (
+                  <ul className="space-y-1.5">
+                    <li className="flex items-start gap-2 text-sm text-primary">
                       <Check className="h-4 w-4 shrink-0 mt-0.5 text-success-600 dark:text-success-400" aria-hidden />
-                      {copy.features[feature]?.label ?? feature}
+                      Dedicated 24/7 SLA &amp; account engineer
                     </li>
-                  ))}
-                </ul>
+                    <li className="flex items-start gap-2 text-sm text-primary">
+                      <Check className="h-4 w-4 shrink-0 mt-0.5 text-success-600 dark:text-success-400" aria-hidden />
+                      Bespoke biometric / ERP integrations
+                    </li>
+                  </ul>
+                ) : null}
               </div>
               {isCurrent ? (
                 <Button variant="secondary" className="w-full" disabled>
                   {copy.yourPlan}
+                </Button>
+              ) : isCustomPlan ? (
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => onRequest(plan.planId)}
+                >
+                  Request Custom Plan
                 </Button>
               ) : rank > currentRank ? (
                 <Button
@@ -594,7 +648,16 @@ export function BillingPage() {
           {view.status !== 'active' ? (
             <div className="flex items-start gap-2 rounded-xl border border-warning-300 bg-warning-50 px-4 py-3 text-sm text-warning-800 dark:border-warning-800 dark:bg-warning-900/20 dark:text-warning-300">
               <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden />
-              {copy.statusNotice[view.status]}
+              <span>
+                {copy.statusNotice[view.status]}
+                {view.status === 'trial' && view.trialEndsAt ? (
+                  <strong className="ml-1">
+                    {typeof view.trialDaysRemaining === 'number'
+                      ? `(${view.trialDaysRemaining} day${view.trialDaysRemaining === 1 ? '' : 's'} remaining — ends ${new Date(view.trialEndsAt).toLocaleDateString()})`
+                      : `(Ends ${new Date(view.trialEndsAt).toLocaleDateString()})`}
+                  </strong>
+                ) : null}
+              </span>
             </div>
           ) : null}
 
@@ -747,13 +810,30 @@ export function BillingPage() {
           <PlanComparison view={view} onRequest={setRequestPlanId} />
 
           {requestPlanId ? (
-            <PlanChangeModal
-              open
-              onClose={() => setRequestPlanId(null)}
-              view={view}
-              targetPlanCode={requestPlanId}
-              onSuccess={() => void reload()}
-            />
+            (() => {
+              const target = planById(view, requestPlanId);
+              const isCustomRequest =
+                requestPlanId === 'custom' ||
+                target?.pricingModel === 'custom' ||
+                target?.isCustom ||
+                target?.monthlyPrice == null;
+              return isCustomRequest ? (
+                <UpgradeRequestModal
+                  open
+                  onClose={() => setRequestPlanId(null)}
+                  view={view}
+                  targetPlanId={requestPlanId}
+                />
+              ) : (
+                <PlanChangeModal
+                  open
+                  onClose={() => setRequestPlanId(null)}
+                  view={view}
+                  targetPlanCode={requestPlanId}
+                  onSuccess={() => void reload()}
+                />
+              );
+            })()
           ) : null}
         </>
       )}

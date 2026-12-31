@@ -12,7 +12,7 @@ import {
   SOLUTIONS_MEGA_MENU,
   type MegaMenuGroup,
 } from '../../config/navigation';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { isSafeCmsHref } from '../../lib/cms-html-sanitizer';
 import { ButtonLink, Container } from '../marketing';

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { CmsSiteSettingsBundleDto } from '@hrm/shared-types';
 import { ArrowRight, X } from 'lucide-react';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 
 export function AnnouncementBar({

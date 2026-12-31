@@ -48,11 +48,17 @@ export class SubscriptionService {
       // Resolve billing currency: Subscription.currency -> Company currency -> Platform default
       const billingCurrency = await this.resolveTenantBillingCurrency(tenantId);
 
-      // Query database for catalog or fallback to PLAN_CATALOG
+      // Query public commercial plans (+ this tenant's own assigned plan if bespoke/free)
       let dbPlans: any[] = [];
       try {
         dbPlans = await (this.prisma.unscoped as any).plan?.findMany({
-          where: { isActive: true },
+          where: {
+            isActive: true,
+            OR: [
+              { isCustom: false },
+              ...(details.planId ? [{ code: details.planId }] : []),
+            ],
+          },
           include: { features: true, limits: true, prices: true },
           orderBy: { rank: 'asc' },
         }) ?? [];
@@ -60,12 +66,16 @@ export class SubscriptionService {
         dbPlans = [];
       }
 
+      const visibleDbPlans = dbPlans.filter(
+        (p: any) => p.code !== 'free' || p.code === details.planId,
+      );
+
       const currencySet = new Set<string>([billingCurrency]);
       const now = new Date();
 
       const catalog: PlanDefinition[] =
-        dbPlans && dbPlans.length > 0
-          ? dbPlans.map((p: any) => {
+        visibleDbPlans && visibleDbPlans.length > 0
+          ? visibleDbPlans.map((p: any) => {
               const activePrices = (p.prices ?? []).filter(
                 (pr: any) => !pr.effectiveTo || new Date(pr.effectiveTo) > now,
               );
@@ -82,9 +92,20 @@ export class SubscriptionService {
                 null;
               const monthly = pickPrice('monthly');
               const annual = pickPrice('annual');
+              const hasPerSeat = activePrices.some(
+                (pr: any) => pr.perSeatAmount != null && Number(pr.perSeatAmount) > 0,
+              );
+              const pricingModel =
+                p.code === 'custom' || activePrices.length === 0
+                  ? 'custom'
+                  : hasPerSeat
+                    ? 'base_plus_employee'
+                    : 'flat';
 
               return {
                 planId: p.code as SubscriptionPlanTier,
+                name: p.name,
+                description: p.description ?? null,
                 features: p.features
                   .filter((f: any) => f.enabled)
                   .map((f: any) => f.featureKey as PlanFeatureKey),
@@ -92,11 +113,13 @@ export class SubscriptionService {
                 monthlyPrice: monthly ? Number(monthly.amount) : null,
                 annualPrice: annual ? Number(annual.amount) : null,
                 currency: monthly?.currency ?? annual?.currency ?? billingCurrency,
+                pricingModel,
+                isCustom: Boolean(p.isCustom) || p.code === 'custom',
               };
             })
           : [...PLAN_CATALOG];
 
-      // Query for any scheduled downgrade pending on renewal
+      // Query for any scheduled downgrade pending on renewal & trial window
       let pendingPlanId: string | null = null;
       let pendingPlanCode: string | null = null;
       let pendingPlanName: string | null = null;
@@ -104,13 +127,20 @@ export class SubscriptionService {
       let autoPayEnabled = false;
       let autoPayGateway: string | null = null;
       let hasSavedPaymentMethod = false;
+      let resolvedTrialEndsAt: Date | null = null;
 
       try {
-        const sub = await (this.prisma.unscoped as any).subscription?.findFirst({
-          where: { tenantId, status: { not: 'cancelled' } },
-          include: { pendingPlan: true },
-          orderBy: { createdAt: 'desc' },
-        });
+        const [sub, tenantRow] = await Promise.all([
+          (this.prisma.unscoped as any).subscription?.findFirst({
+            where: { tenantId, status: { not: 'cancelled' } },
+            include: { pendingPlan: true },
+            orderBy: { createdAt: 'desc' },
+          }),
+          (this.prisma.unscoped as any).tenant?.findUnique({
+            where: { id: tenantId },
+            select: { trialEndsAt: true },
+          }),
+        ]);
         if (sub) {
           autoPayEnabled = Boolean(sub.autoPayEnabled);
           autoPayGateway = sub.autoPayGateway ?? null;
@@ -123,10 +153,30 @@ export class SubscriptionService {
             pendingPlanName = sub.pendingPlan.name;
             pendingEffectiveDate = sub.currentPeriodEnd.toISOString();
           }
+          if ((sub.status === 'trial' || sub.status === 'trialing') && sub.trialEndsAt) {
+            resolvedTrialEndsAt = new Date(sub.trialEndsAt);
+          }
+        }
+        if (!resolvedTrialEndsAt && tenantRow?.trialEndsAt) {
+          resolvedTrialEndsAt = new Date(tenantRow.trialEndsAt);
         }
       } catch {
         // fallback
       }
+
+      const trialEndsAtIso =
+        details.status === 'trial' && resolvedTrialEndsAt
+          ? resolvedTrialEndsAt.toISOString()
+          : null;
+      const trialDaysRemaining =
+        details.status === 'trial' && resolvedTrialEndsAt
+          ? Math.max(
+              0,
+              Math.ceil(
+                (resolvedTrialEndsAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000),
+              ),
+            )
+          : null;
 
       return {
         planId: details.planId,
@@ -154,19 +204,35 @@ export class SubscriptionService {
         autoPayEnabled,
         autoPayGateway,
         hasSavedPaymentMethod,
+        trialEndsAt: trialEndsAtIso,
+        trialDaysRemaining,
       };
     }
 
     const [tenant, used] = await Promise.all([
       this.prisma.unscoped.tenant.findUniqueOrThrow({
         where: { id: tenantId },
-        select: { planId: true, status: true },
+        select: { planId: true, status: true, trialEndsAt: true },
       }),
       this.countBillableEmployees(tenantId),
     ]);
     const planId = normalizePlanId(tenant.planId);
     const plan = planDefinition(planId);
     const limit = plan.limits.employees ?? null;
+    const trialEndsAtIso =
+      tenant.status === 'trial' && tenant.trialEndsAt
+        ? new Date(tenant.trialEndsAt).toISOString()
+        : null;
+    const trialDaysRemaining =
+      tenant.status === 'trial' && tenant.trialEndsAt
+        ? Math.max(
+            0,
+            Math.ceil(
+              (new Date(tenant.trialEndsAt).getTime() - Date.now()) /
+                (24 * 60 * 60 * 1000),
+            ),
+          )
+        : null;
 
     return {
       planId,
@@ -176,6 +242,8 @@ export class SubscriptionService {
       plans: [...PLAN_CATALOG],
       nextPlanId: nextPlanId(planId),
       approachingRatio: PLAN_LIMIT_APPROACHING_RATIO,
+      trialEndsAt: trialEndsAtIso,
+      trialDaysRemaining,
     };
   }
 

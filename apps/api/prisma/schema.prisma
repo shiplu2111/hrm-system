@@ -125,6 +125,8 @@ model Tenant {
   suspensionReason            String?               @map("suspension_reason")
   suspendedAt                 DateTime?             @map("suspended_at")
   trialEndsAt                 DateTime?             @map("trial_ends_at")
+  trialReminderSentAt         DateTime?             @map("trial_reminder_sent_at") @db.Timestamptz(6)
+  trialReminderMilestone      Int?                  @map("trial_reminder_milestone")
   cancelledAt                 DateTime?             @map("cancelled_at")
   cancelReason                String?               @map("cancel_reason")
   scheduledDeletionAt         DateTime?             @map("scheduled_deletion_at")
@@ -7023,8 +7025,10 @@ model DataRequest {
 enum PendingSignupStatus {
   pending
   verified
+  pending_approval
   provisioning
   provisioned
+  rejected
   failed
   expired
 
@@ -7036,6 +7040,7 @@ model PendingSignup {
   companyName           String              @map("company_name")
   companyNameNormalized String              @map("company_name_normalized")
   countryCode           String              @map("country_code") @db.VarChar(10)
+  employeeCountBand     String?             @map("employee_count_band") @db.VarChar(64)
   workEmail             String              @map("work_email")
   ownerName             String              @map("owner_name")
   ownerFirstName        String              @map("owner_first_name")
@@ -7060,6 +7065,10 @@ model PendingSignup {
   status                PendingSignupStatus @default(pending)
   expiresAt             DateTime            @map("expires_at") @db.Timestamptz(6)
   verifiedAt            DateTime?           @map("verified_at") @db.Timestamptz(6)
+  reviewedAt            DateTime?           @map("reviewed_at") @db.Timestamptz(6)
+  reviewedBy            String?             @map("reviewed_by") @db.Uuid
+  rejectionReason       String?             @map("rejection_reason")
+  adminNotes            String?             @map("admin_notes")
   provisionedTenantId   String?             @map("provisioned_tenant_id") @db.Uuid
   loginUrl              String?             @map("login_url")
   failureReason         String?             @map("failure_reason")

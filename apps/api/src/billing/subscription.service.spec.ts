@@ -63,4 +63,25 @@ describe('SubscriptionService', () => {
     const none = setup('free', 50);
     await expect(none.service.assertEmployeeSeats('t1', 0)).resolves.toBeUndefined();
   });
+
+  it('exposes trialEndsAt and trialDaysRemaining when tenant is on trial', async () => {
+    const trialEndsAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    const prisma = {
+      unscoped: {
+        tenant: {
+          findUniqueOrThrow: jest.fn().mockResolvedValue({
+            planId: 'starter',
+            status: 'trial',
+            trialEndsAt,
+          }),
+        },
+        employee: { count: jest.fn().mockResolvedValue(2) },
+      },
+    } as unknown as PrismaService;
+    const svc = new SubscriptionService(prisma);
+    const view = await svc.getSubscription('t-trial');
+    expect(view.status).toBe('trial');
+    expect(view.trialEndsAt).toBe(trialEndsAt.toISOString());
+    expect(view.trialDaysRemaining).toBe(10);
+  });
 });

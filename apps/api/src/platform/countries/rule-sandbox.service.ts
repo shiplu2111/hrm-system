@@ -140,6 +140,7 @@ export class RuleSandboxService {
       taxableIncomeForTax,
       employeeProfile,
       resolvedCategories['tax']?.mergedPayload,
+      country.currency,
     );
 
     // 7. Summarize Net Pay & Employer Total Cost
@@ -815,8 +816,22 @@ export class RuleSandboxService {
     taxableIncome: number,
     profile: any,
     taxPayload?: Record<string, unknown>,
+    currencyCode: string = 'USD',
   ): RuleSandboxTaxBreakdown {
-    const annualTaxableIncome = Math.round(taxableIncome * 12 * 100) / 100;
+    let annualTaxableIncome = Math.round(taxableIncome * 12 * 100) / 100;
+    const salaryExemption = (taxPayload as Record<string, any> | undefined)?.ruleConfig?.salaryExemption
+      ?? (taxPayload as Record<string, any> | undefined)?.salaryExemption;
+    if (salaryExemption?.mode === 'min_fraction_or_cap' && annualTaxableIncome > 0) {
+      const divisor = Number(salaryExemption.divisor || 0);
+      const fraction = Number(salaryExemption.fraction || 0);
+      const cap = Number(salaryExemption.capAmount || 0);
+      const prop = divisor > 0 ? annualTaxableIncome / divisor : fraction > 0 ? annualTaxableIncome * fraction : 0;
+      const exempt = cap > 0 ? Math.min(prop, cap) : prop;
+      annualTaxableIncome = Math.max(0, Math.round((annualTaxableIncome - exempt) * 100) / 100);
+    }
+
+    const currencySymbol =
+      currencyCode === 'BDT' ? '৳' : currencyCode === 'GBP' ? '£' : currencyCode === 'EUR' ? '€' : '$';
 
     let brackets: TaxBracketRow[] = [];
     let rebates: TaxRebateAllowance[] = [];
@@ -878,11 +893,11 @@ export class RuleSandboxService {
       const taxForBracket = Math.round(taxableInBracket * (rate / 100) * 100) / 100;
       annualGrossTax += taxForBracket;
 
-      const toLabel = to != null ? `$${to.toLocaleString()}` : 'Unlimited';
+      const toLabel = to != null ? `${currencySymbol}${to.toLocaleString()}` : 'Unlimited';
       const explanation =
         taxableInBracket > 0
-          ? `${rate}% on $${taxableInBracket.toLocaleString()} in tier $${from.toLocaleString()} – ${toLabel}`
-          : `Income does not reach this tier (starts at $${from.toLocaleString()})`;
+          ? `${rate}% on ${currencySymbol}${taxableInBracket.toLocaleString()} in tier ${currencySymbol}${from.toLocaleString()} – ${toLabel}`
+          : `Income does not reach this tier (starts at ${currencySymbol}${from.toLocaleString()})`;
 
       bracketSteps.push({
         bracketIndex: i + 1,

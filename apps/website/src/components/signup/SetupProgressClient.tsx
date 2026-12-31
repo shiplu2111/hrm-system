@@ -7,12 +7,14 @@ import {
   ArrowRight,
   CheckCircle2,
   Circle,
+  Clock,
   Loader2,
   RefreshCw,
+  XCircle,
 } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../api/client';
 import type { PublicSignupVerificationResponse } from '../../api/types';
-import { getDictionary, localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { trackAnalyticsEvent } from '../../lib/analytics';
 import { useCookieConsent } from '../legal/CookieConsentProvider';
@@ -22,9 +24,9 @@ const POLL_INTERVAL_MS = 900;
 const REDIRECT_DELAY_SECONDS = 3;
 
 export function SetupProgressClient() {
-  const { locale, t } = useWebsiteI18n();
+  const { locale, t, dictionary } = useWebsiteI18n();
   const { consent, hydrated } = useCookieConsent();
-  const setupCopy = getDictionary(locale).signup.setup;
+  const setupCopy = dictionary.signup.setup;
   const searchParams = useSearchParams();
   const token = searchParams.get('token')?.trim() ?? '';
 
@@ -53,7 +55,12 @@ export function SetupProgressClient() {
   // Initial fetch & interval polling while status is 'provisioning'
   useEffect(() => {
     if (!token || invalidTokenError) return;
-    if (statusData?.status === 'provisioned' || statusData?.status === 'failed') {
+    if (
+      statusData?.status === 'provisioned' ||
+      statusData?.status === 'pending_approval' ||
+      statusData?.status === 'rejected' ||
+      statusData?.status === 'failed'
+    ) {
       return;
     }
 
@@ -160,6 +167,93 @@ export function SetupProgressClient() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <ButtonLink href="/signup" variant="primary" size="md">
             {t('signup.setup.failedStartOverCta')}
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  // Pending Admin Approval state (Early Access Queue)
+  if (statusData?.status === 'pending_approval') {
+    return (
+      <div
+        data-testid="setup-pending-approval-card"
+        className="max-w-lg mx-auto surface rounded-2xl border border-primary-200 p-6 sm:p-10 text-center space-y-6"
+      >
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-primary-50 border border-primary-200 flex items-center justify-center text-primary-700">
+          <Clock className="w-7 h-7" aria-hidden="true" />
+        </div>
+
+        <div className="space-y-2.5">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary-50 text-primary-700 border border-primary-200 text-xs font-semibold">
+            {t('signup.setup.pendingApprovalBadge')}
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[rgb(var(--text-primary))]">
+            {t('signup.setup.pendingApprovalTitle')}
+          </h1>
+          <p className="text-sm sm:text-base text-[rgb(var(--text-secondary))] leading-relaxed">
+            {t('signup.setup.pendingApprovalBody', {
+              company: statusData.companyName || statusData.subdomain || 'your company',
+              subdomain: statusData.subdomain ?? '',
+            })}
+          </p>
+        </div>
+
+        <p className="text-xs text-[rgb(var(--text-muted))] rounded-xl bg-[rgb(var(--bg-muted))] px-4 py-3">
+          {t('signup.setup.pendingApprovalNote')}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <ButtonLink href="/" variant="primary" size="md">
+            {t('signup.setup.pendingApprovalBackHomeCta')}
+          </ButtonLink>
+          <ButtonLink href="/features" variant="secondary" size="md">
+            {t('signup.setup.pendingApprovalFeaturesCta')}
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  // Rejected Early Access application state
+  if (statusData?.status === 'rejected') {
+    return (
+      <div
+        role="alert"
+        data-testid="setup-rejected-card"
+        className="max-w-lg mx-auto surface rounded-2xl border border-error-200 p-6 sm:p-10 text-center space-y-5"
+      >
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-error-50 border border-error-200 flex items-center justify-center text-error-600">
+          <XCircle className="w-7 h-7" aria-hidden="true" />
+        </div>
+
+        <div className="space-y-2">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-error-50 text-error-700 border border-error-200 text-xs font-semibold">
+            {t('signup.setup.rejectedBadge')}
+          </span>
+          <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
+            {t('signup.setup.rejectedTitle')}
+          </h1>
+          <p className="text-sm text-[rgb(var(--text-secondary))] leading-relaxed">
+            {t('signup.setup.rejectedBody', {
+              company: statusData.companyName || statusData.subdomain || 'your organization',
+            })}
+          </p>
+        </div>
+
+        {statusData.rejectionReason && (
+          <div className="rounded-xl border border-error-200 bg-error-50/70 px-4 py-3 text-xs text-error-800 text-left">
+            <span className="font-semibold">{t('signup.setup.rejectedReasonLabel')}</span>{' '}
+            {statusData.rejectionReason}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <ButtonLink href="/contact" variant="primary" size="md">
+            {t('signup.setup.rejectedContactCta')}
+          </ButtonLink>
+          <ButtonLink href="/" variant="secondary" size="md">
+            {t('signup.verify.backHomeCta')}
           </ButtonLink>
         </div>
       </div>

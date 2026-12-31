@@ -66,6 +66,7 @@ export function PlanEditorModal({
   const [description, setDescription] = useState('');
   const [rank, setRank] = useState(0);
   const [isActive, setIsActive] = useState(true);
+  const [isCustom, setIsCustom] = useState(false);
 
   // Limits fields
   const [limitsMap, setLimitsMap] = useState<Record<string, number | null>>({
@@ -114,6 +115,7 @@ export function PlanEditorModal({
       setDescription(plan.description ?? '');
       setRank(plan.rank ?? 0);
       setIsActive(plan.isActive);
+      setIsCustom(Boolean(plan.isCustom));
       setPricesList(plan.prices ?? []);
 
       const newLimits: Record<string, number | null> = {};
@@ -128,6 +130,7 @@ export function PlanEditorModal({
       setDescription('');
       setRank(0);
       setIsActive(true);
+      setIsCustom(false);
       setPricesList([]);
       setLimitsMap({
         employees: 10,
@@ -165,6 +168,7 @@ export function PlanEditorModal({
           description: description.trim() || undefined,
           rank: Number(rank),
           isActive,
+          isCustom,
         });
 
         // Also update limits
@@ -186,6 +190,7 @@ export function PlanEditorModal({
           description: description.trim() || undefined,
           rank: Number(rank),
           isActive,
+          isCustom,
         });
 
         // Update limits for created plan
@@ -244,7 +249,7 @@ export function PlanEditorModal({
 
       setPricesList((prev) => [newPrice, ...prev]);
       setSuccessNotice(
-        `Scheduled ${currency} ${billingCycle} price of $${parsedAmount} effective ${effectiveFrom}. Existing customers remain grandfathered.`,
+        `Scheduled ${currency} ${billingCycle} price of ${currency} ${parsedAmount} effective ${effectiveFrom}. Existing customers remain grandfathered.`,
       );
       setAmount('49.00');
       setPerSeatAmount('');
@@ -408,7 +413,7 @@ export function PlanEditorModal({
                     disabled={!canEdit}
                   />
                   <p className="mt-1 text-[11px] text-slate-400">
-                    Lower rank displays first (0 = Free, 1 = Starter, 2 = Business, 3 = Enterprise).
+                    Lower rank displays first (0 = Free, 1 = Starter, 2 = Business, 3 = Enterprise, 4 = Custom).
                   </p>
                 </div>
 
@@ -425,12 +430,12 @@ export function PlanEditorModal({
                       )}
                       <div>
                         <div className="text-xs font-bold text-slate-900 dark:text-white">
-                          {isActive ? 'Publicly Listed' : 'Hidden / Unlisted'}
+                          {isActive ? 'Active Plan' : 'Disabled / Archived'}
                         </div>
                         <div className="text-[11px] text-slate-500">
                           {isActive
-                            ? 'Available on public pricing page and self-service signup.'
-                            : 'Hidden from public pricing. Assigned via custom enterprise sales.'}
+                            ? 'Available for subscription assignment and billing.'
+                            : 'Inactive plan — hidden from public pricing and new assignments.'}
                         </div>
                       </div>
                     </div>
@@ -439,6 +444,32 @@ export function PlanEditorModal({
                         type="checkbox"
                         checked={isActive}
                         onChange={(e) => setIsActive(e.target.checked)}
+                        disabled={!canEdit}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                    <div className="flex items-center gap-2">
+                      <Shield className={`h-4 w-4 ${isCustom ? 'text-indigo-500' : 'text-slate-400'}`} />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Private / Bespoke Custom Plan
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {isCustom
+                            ? 'Private contract tier: hidden from public /pricing, assignable only by Platform Admin.'
+                            : 'Standard tier: listed on public /pricing when Active.'}
+                        </div>
+                      </div>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isCustom}
+                        onChange={(e) => setIsCustom(e.target.checked)}
                         disabled={!canEdit}
                         className="sr-only peer"
                       />

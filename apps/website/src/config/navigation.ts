@@ -70,13 +70,11 @@ export const PRODUCT_MEGA_MENU: MegaMenuGroup[] = [
         titleKey: 'nav.productMenu.platformItems.recruitment.title',
         descriptionKey: 'nav.productMenu.platformItems.recruitment.description',
         href: '/features/recruitment',
-        badgeKey: 'nav.productMenu.platformItems.recruitment.badge',
       },
       {
         titleKey: 'nav.productMenu.platformItems.workflows.title',
         descriptionKey: 'nav.productMenu.platformItems.workflows.description',
         href: '/features/workflows',
-        badgeKey: 'nav.productMenu.platformItems.workflows.badge',
       },
     ],
   },

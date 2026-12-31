@@ -1,12 +1,16 @@
 export const signupEn = {
-  metaTitle: 'Start Free Trial',
+  metaTitle: 'Join Early Access',
   metaDescription:
-    'Start a free trial workspace on MONO-HR with configurable country payroll rules, attendance, and HRIS. No payment card required.',
+    'Apply for Early Access on MONO-HR with a 90-day free pilot, configurable country payroll rules, attendance, and HRIS. No payment card required.',
   eyebrow: 'Self-Service Workspace Setup',
-  title: 'Start your {{trialDays}}-day free trial',
+  earlyAccessEyebrow: 'Early Access Program',
+  title: 'Join Early Access ({{trialDays}}-day free pilot)',
+  earlyAccessTitle: 'Join Early Access — {{trialDays}}-day free pilot',
   subtitle:
     'Set up an isolated workspace configured with your country defaults in minutes.',
-  titleFallback: 'Start your free trial',
+  earlyAccessSubtitle:
+    'Submit your company details below. Once you verify your work email, our team reviews and activates your dedicated workspace.',
+  titleFallback: 'Join Early Access',
   trialCard: {
     headingWithDays: 'What your {{trialDays}}-day {{planName}} trial includes',
     headingDefault: 'What your {{planName}} trial includes',
@@ -27,6 +31,8 @@ export const signupEn = {
     countryLabel: 'Primary operating country',
     countryPlaceholder: 'Select your country',
     countryEmptyFallback: 'No active countries available right now',
+    employeeCountBandLabel: 'Estimated team size',
+    employeeCountBandPlaceholder: 'Select team size (optional)',
     ownerNameLabel: 'Your full name',
     ownerNamePlaceholder: 'e.g. Alex Morgan',
     workEmailLabel: 'Work email address',
@@ -38,7 +44,7 @@ export const signupEn = {
     passwordHint: 'Use at least 8 characters including both letters and a number.',
     subdomainLabel: 'Workspace web address (subdomain)',
     subdomainPlaceholder: 'acme-logistics',
-    subdomainSuffix: '.MONO-hr.app',
+    subdomainSuffix: '.monohr.io',
     subdomainHint: 'Lowercase letters, numbers, and hyphens only (3–63 characters).',
     subdomainStatusChecking: 'Checking availability...',
     subdomainStatusAvailable: 'Available',
@@ -59,6 +65,7 @@ export const signupEn = {
     marketingConsentLabel:
       'Allow campaign attribution and occasional onboarding updates (optional)',
     submitLabel: 'Create trial workspace',
+    earlyAccessSubmitLabel: 'Join Early Access',
     submittingLabel: 'Sending verification email...',
     rateLimitTitle: 'Too many signup attempts',
     rateLimitBody:
@@ -92,6 +99,8 @@ export const signupEn = {
     badge: 'Verification Required',
     title: 'Check your work email',
     body: 'If {{email}} is eligible, we sent a verification link that expires in {{hours}} hours. Click the link inside that email to provision your {{company}} workspace.',
+    earlyAccessBody:
+      'If {{email}} is eligible, we sent a verification link that expires in {{hours}} hours. Click that link to verify your email and submit {{company}} for Early Access admin approval.',
     note: 'Did not receive it? Check your spam folder, or confirm you used your work email address.',
     backHomeLabel: 'Back to home',
     exploreFeaturesLabel: 'Explore features while you wait',
@@ -157,5 +166,19 @@ export const signupEn = {
     invalidTokenTitle: 'Setup session not found',
     invalidTokenBody:
       'This setup link has expired or could not be found. Start a new trial signup or check your verification email.',
+    pendingApprovalBadge: 'Verified • Pending Admin Approval',
+    pendingApprovalTitle: 'Application verified & awaiting admin approval',
+    pendingApprovalBody:
+      'Thank you for verifying your email! Your Early Access request for {{company}} ({{subdomain}}.monohr.io) is now in our review queue. Once approved, we will email your direct sign-in link with 90-day pilot access.',
+    pendingApprovalNote:
+      'Most applications are reviewed within 1 business day. No action is needed from you right now.',
+    pendingApprovalBackHomeCta: 'Back to home',
+    pendingApprovalFeaturesCta: 'Explore platform features',
+    rejectedBadge: 'Application Not Approved',
+    rejectedTitle: 'Early Access request not approved',
+    rejectedBody:
+      'We are unable to provision a workspace for {{company}} at this time.',
+    rejectedReasonLabel: 'Reason:',
+    rejectedContactCta: 'Contact our team',
   },
 } as const;

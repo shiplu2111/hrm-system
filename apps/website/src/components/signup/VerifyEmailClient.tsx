@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, MailCheck } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../api/client';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { trackAnalyticsEvent } from '../../lib/analytics';
 import { useCookieConsent } from '../legal/CookieConsentProvider';
@@ -30,7 +30,11 @@ export function VerifyEmailClient() {
         const res = await apiClient.signup.verify(token, { async: true });
         if (cancelled) return;
 
-        if (res.status === 'provisioned' || res.status === 'provisioning') {
+        if (
+          res.status === 'provisioned' ||
+          res.status === 'provisioning' ||
+          res.status === 'pending_approval'
+        ) {
           trackAnalyticsEvent('email_verified', {
             path: localizePath('/signup/verify', locale),
             locale,
@@ -42,7 +46,13 @@ export function VerifyEmailClient() {
         }
 
         const targetUrl = localizePath(`/signup/setup?token=${encodeURIComponent(token)}`, locale);
-        if (res.status === 'provisioned' || res.status === 'provisioning' || res.status === 'failed') {
+        if (
+          res.status === 'provisioned' ||
+          res.status === 'provisioning' ||
+          res.status === 'pending_approval' ||
+          res.status === 'rejected' ||
+          res.status === 'failed'
+        ) {
           router.replace(targetUrl);
         }
       } catch (err: unknown) {

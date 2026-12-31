@@ -324,26 +324,40 @@ export function PlatformBillingPage() {
                       {/* Price Card Preview */}
                       <div className="mt-4 p-3 rounded-xl border border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Active Price
+                          Active Price ({monthlyPrice?.currency ?? defaultCurrency})
                         </div>
-                        <div className="flex items-baseline gap-1 mt-0.5">
-                          <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                            {monthlyPrice ? `$${monthlyPrice.amount.toFixed(0)}` : 'Free'}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {monthlyPrice ? `/${monthlyPrice.billingCycle === 'annual' ? 'yr' : 'mo'}` : ''}
-                          </span>
-                          {monthlyPrice && monthlyPrice.currency !== 'USD' && (
-                            <span className="text-[10px] font-bold text-slate-400 uppercase">
-                              ({monthlyPrice.currency})
-                            </span>
-                          )}
-                        </div>
-                        {monthlyPrice?.perSeatAmount ? (
-                          <div className="text-[10px] text-slate-500 mt-0.5">
-                            + ${monthlyPrice.perSeatAmount.toFixed(2)} / seat / mo
-                          </div>
-                        ) : null}
+                        {(() => {
+                          const cur = monthlyPrice?.currency ?? defaultCurrency;
+                          const sym =
+                            cur === 'BDT' ? '৳' : cur === 'EUR' ? '€' : cur === 'GBP' ? '£' : cur === 'AUD' ? 'A$' : '$';
+                          if (plan.code === 'custom' || !monthlyPrice) {
+                            return (
+                              <div className="text-lg font-extrabold text-indigo-700 dark:text-indigo-300 mt-1">
+                                Custom Quote
+                              </div>
+                            );
+                          }
+                          return (
+                            <>
+                              <div className="flex items-baseline gap-1 mt-0.5">
+                                <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                                  {monthlyPrice.amount > 0
+                                    ? `${sym}${monthlyPrice.amount.toLocaleString()}`
+                                    : 'Free'}
+                                </span>
+                                <span className="text-xs text-slate-500">
+                                  /{monthlyPrice.billingCycle === 'annual' ? 'yr' : 'mo'}
+                                </span>
+                              </div>
+                              {monthlyPrice.perSeatAmount ? (
+                                <div className="text-[10px] text-slate-500 mt-0.5">
+                                  + {sym}{monthlyPrice.perSeatAmount.toLocaleString()} / additional seat /{' '}
+                                  {monthlyPrice.billingCycle === 'annual' ? 'yr' : 'mo'}
+                                </div>
+                              ) : null}
+                            </>
+                          );
+                        })()}
                       </div>
 
                       {/* Limits & Feature Counts */}

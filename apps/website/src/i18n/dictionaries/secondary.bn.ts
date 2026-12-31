@@ -68,17 +68,21 @@ export const loginBn: DeepPartial<typeof loginEn> = {
       'এই ইমেইলের সাথে কোনো সক্রিয় ওয়ার্কস্পেস যুক্ত থাকলে আমরা সাইন-ইন লিংক পাঠিয়ে দিয়েছি।',
   },
   noAccountPrefix: 'এখনো ওয়ার্কস্পেস নেই?',
-  startTrialLinkLabel: 'ফ্রি ট্রায়াল শুরু করুন',
+  startTrialLinkLabel: 'আর্লি অ্যাক্সেসে যোগ দিন',
 };
 
 export const signupBn: DeepPartial<typeof signupEn> = {
-  metaTitle: 'ফ্রি ট্রায়াল শুরু করুন',
+  metaTitle: 'আর্লি অ্যাক্সেসে যোগ দিন',
   metaDescription:
-    'দেশভিত্তিক পেরোল নিয়ম, উপস্থিতি ও এইচআরআইএস সহ MONO-HR-এ ফ্রি ট্রায়াল ওয়ার্কস্পেস চালু করুন। কোনো পেমেন্ট কার্ড প্রয়োজন নেই।',
+    '৯০ দিনের ফ্রি পাইলট, দেশভিত্তিক পেরোল, উপস্থিতি ও এইচআরআইএস সহ MONO-HR আর্লি অ্যাক্সেসে আবেদন করুন। কোনো পেমেন্ট কার্ড প্রয়োজন নেই।',
   eyebrow: 'স্ব-সেবা ওয়ার্কস্পেস সেটআপ',
-  title: 'আপনার {{trialDays}} দিনের ফ্রি ট্রায়াল শুরু করুন',
+  earlyAccessEyebrow: 'আর্লি অ্যাক্সেস প্রোগ্রাম',
+  title: 'আর্লি অ্যাক্সেসে যোগ দিন ({{trialDays}} দিনের ফ্রি পাইলট)',
+  earlyAccessTitle: 'আর্লি অ্যাক্সেসে যোগ দিন — {{trialDays}} দিনের ফ্রি পাইলট',
   subtitle: 'কয়েক মিনিটের মধ্যে আপনার দেশের নিয়ম অনুযায়ী আলাদা ওয়ার্কস্পেস চালু করুন।',
-  titleFallback: 'আপনার ফ্রি ট্রায়াল শুরু করুন',
+  earlyAccessSubtitle:
+    'নিচে আপনার কোম্পানির তথ্য জমা দিন। ইমেইল যাচাইয়ের পর আমাদের টিম রিভিউ করে আপনার ওয়ার্কস্পেস চালু করবে।',
+  titleFallback: 'আর্লি অ্যাক্সেসে যোগ দিন',
   trialCard: {
     headingWithDays: 'আপনার {{trialDays}} দিনের {{planName}} ট্রায়ালে যা থাকছে',
     headingDefault: 'আপনার {{planName}} ট্রায়ালে যা থাকছে',
@@ -93,6 +97,8 @@ export const signupBn: DeepPartial<typeof signupEn> = {
     companyNameLabel: 'কোম্পানি বা প্রতিষ্ঠানের নাম',
     countryLabel: 'প্রধান পরিচালন দেশ',
     countryPlaceholder: 'দেশ নির্বাচন করুন',
+    employeeCountBandLabel: 'আনুমানিক টিম সাইজ',
+    employeeCountBandPlaceholder: 'টিম সাইজ নির্বাচন করুন (ঐচ্ছিক)',
     ownerNameLabel: 'আপনার পূর্ণ নাম',
     workEmailLabel: 'অফিসিয়াল ইমেইল ঠিকানা',
     passwordLabel: 'পাসওয়ার্ড তৈরি করুন',
@@ -108,6 +114,7 @@ export const signupBn: DeepPartial<typeof signupEn> = {
     termsVersionNote: '(সংস্করণ {{version}})',
     marketingConsentLabel: 'অতিরিক্ত ক্যাম্পেইন তথ্য ও অনবোর্ডিং আপডেট গ্রহণে সম্মতি (ঐচ্ছিক)',
     submitLabel: 'ট্রায়াল ওয়ার্কস্পেস তৈরি করুন',
+    earlyAccessSubmitLabel: 'আর্লি অ্যাক্সেসের আবেদন করুন',
     submittingLabel: 'যাচাইকরণ ইমেইল পাঠানো হচ্ছে...',
     alreadyHaveAccountPrefix: 'ইতিমধ্যেই ওয়ার্কস্পেস আছে?',
     alreadyHaveAccountLink: 'ওয়ার্কস্পেসে লগইন করুন',
@@ -115,6 +122,8 @@ export const signupBn: DeepPartial<typeof signupEn> = {
   submitted: {
     badge: 'ইমেইল যাচাই প্রয়োজন',
     title: 'আপনার অফিসিয়াল ইমেইল দেখুন',
+    earlyAccessBody:
+      '{{email}} যোগ্য হলে আমরা একটি যাচাইকরণ লিংক পাঠিয়েছি (২৪ ঘণ্টা মেয়াদ)। লিংকে ক্লিক করে ইমেইল যাচাই সম্পন্ন করলে {{company}}-এর আর্লি অ্যাক্সেস আবেদনটি অ্যাডমিন অনুমোদনের জন্য জমা হবে।',
     backHomeLabel: 'হোম পেজে ফিরে যান',
     exploreFeaturesLabel: 'অপেক্ষার সময় ফিচারগুলো দেখুন',
   },
@@ -151,6 +160,18 @@ export const signupBn: DeepPartial<typeof signupEn> = {
     readyBadge: 'সেটআপ সম্পন্ন',
     readyTitle: 'আপনার ওয়ার্কস্পেস প্রস্তুত',
     readyCta: 'ওয়ার্কস্পেস লগইনে যান',
+    pendingApprovalBadge: 'ইমেইল যাচাই সম্পন্ন • অ্যাডমিন অনুমোদনের অপেক্ষায়',
+    pendingApprovalTitle: 'আবেদন যাচাই সম্পন্ন হয়েছে ও অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে',
+    pendingApprovalBody:
+      'ইমেইল যাচাইয়ের জন্য ধন্যবাদ! {{company}} ({{subdomain}}.monohr.io)-এর আর্লি অ্যাক্সেস আবেদনটি এখন রিভিউ কিউতে আছে। অ্যাডমিন অনুমোদন করলেই ৯০ দিনের পাইলট অ্যাক্সেস ও সরাসরি লগইন লিংক ইমেইলে পাঠানো হবে।',
+    pendingApprovalNote: 'সাধারণত ১ কার্যদিবসের মধ্যে রিভিউ সম্পন্ন হয়। এখন আর কোনো পদক্ষেপের প্রয়োজন নেই।',
+    pendingApprovalBackHomeCta: 'হোমে ফিরে যান',
+    pendingApprovalFeaturesCta: 'প্ল্যাটফর্ম ফিচারগুলো দেখুন',
+    rejectedBadge: 'আবেদন অনুমোদিত হয়নি',
+    rejectedTitle: 'আর্লি অ্যাক্সেস আবেদনটি অনুমোদিত হয়নি',
+    rejectedBody: 'এই মুহূর্তে {{company}}-এর জন্য ওয়ার্কস্পেস চালু করা সম্ভব হয়নি।',
+    rejectedReasonLabel: 'কারণ:',
+    rejectedContactCta: 'টিমের সাথে যোগাযোগ করুন',
   },
 };
 
@@ -202,6 +223,14 @@ export const leadsBn: DeepPartial<typeof leadsEn> = {
     eyebrow: 'যোগাযোগ করুন',
     title: 'আপনার দলকে কীভাবে সাহায্য করতে পারি?',
     subtitle: 'আপনার প্রশ্নের ধরন নির্বাচন করুন যাতে সঠিক দল দ্রুত সাড়া দিতে পারে।',
+    quickConnect: {
+      heading: 'সরাসরি হোয়াটসঅ্যাপ ও লাইভ ডেমো বুকিং',
+      description:
+        'দ্রুত উত্তর পেতে বা আপনার কোম্পানির উপস্থিতি ও পেরোল কর্মপ্রবাহ সরাসরি দেখতে হোয়াটসঅ্যাপে চ্যাট করুন অথবা ডেমো বুক করুন।',
+      whatsappCta: 'হোয়াটসঅ্যাপে চ্যাট করুন',
+      demoCta: 'ডেমো বুক করুন',
+      phonePrefix: 'হোয়াটসঅ্যাপ / ঢাকা ডেস্ক:',
+    },
     topicHeading: 'আলোচনার বিষয় নির্বাচন করুন',
     topics: [
       {
@@ -461,7 +490,7 @@ export const integrationsBn: DeepPartial<typeof integrationsEn> = {
   cta: {
     eyebrow: 'কাস্টম সংযোগ প্রয়োজন?',
     title: 'আমাদের স্কোপড REST API ব্যবহার করুন অথবা টিমের সাথে কথা বলুন',
-    primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
+    primaryCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
     secondaryCta: 'পার্টনারশিপ যোগাযোগ',
   },
 };
@@ -559,8 +588,8 @@ export const companyBn: DeepPartial<typeof companyEn> = {
     },
     cta: {
       heading: 'আপনার দলের জন্য MONO-HR কীভাবে কাজ করে দেখুন',
-      body: 'ফ্রি ট্রায়াল ওয়ার্কস্পেস চালু করুন অথবা আপনার দেশের পেরোল ও উপস্থিতি প্রবাহ নিয়ে আমাদের সাথে কথা বলুন।',
-      primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
+      body: '৯০ দিনের ফ্রি পাইলটের জন্য আবেদন করুন অথবা আপনার প্রতিষ্ঠানের পেরোল ও উপস্থিতি প্রবাহ নিয়ে আমাদের সাথে কথা বলুন।',
+      primaryCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
       secondaryCta: 'ডেমো বুক করুন',
     },
   },
@@ -582,7 +611,7 @@ export const companyBn: DeepPartial<typeof companyEn> = {
     },
     cta: {
       heading: 'একসাথে কাজ করতে বা MONO-HR যাচাই করতে আগ্রহী?',
-      primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
+      primaryCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
       secondaryCta: 'যোগাযোগ করুন',
     },
   },
@@ -598,7 +627,7 @@ export const securityBn: DeepPartial<typeof securityEn> = {
     'MONO-HR কীভাবে প্রতিটি টেন্যান্ট ওয়ার্কস্পেস আলাদা রাখে, সংবেদনশীল বেতন তথ্য সুরক্ষিত করে এবং সাপোর্ট প্রবেশে মালিকের সম্মতি বাধ্যতামূলক করে তার বাস্তব বিবরণ।',
   lastReviewedLabel: 'সর্বশেষ পর্যালোচনা:',
   privacyLinkLabel: 'আমাদের গোপনীয়তা নীতি পড়ুন',
-  heroPrimaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
+  heroPrimaryCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
   heroSecondaryCta: 'ডেমো বুক করুন',
   howItWorks: {
     eyebrow: 'কাঠামোর সারসংক্ষেপ',
@@ -629,7 +658,7 @@ export const customersBn: DeepPartial<typeof customersEn> = {
   },
   cta: {
     heading: 'আপনার দলের জন্য MONO-HR মূল্যায়ন করতে প্রস্তুত?',
-    primaryCta: 'ফ্রি ট্রায়াল শুরু করুন',
+    primaryCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
     secondaryCta: 'ডেমো বুক করুন',
   },
 };

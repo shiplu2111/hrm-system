@@ -138,43 +138,54 @@ const PLAN_TIERS = [
   {
     id: 'starter',
     name: 'Starter',
-    monthlyPrice: 299,
-    annualPrice: 2990,
-    seats: 'Up to 250 employees',
+    monthlyPrice: 29,
+    annualPrice: 290,
+    seats: 'Up to 50 employees',
     features: [
       'Core HR & Employee Directory',
-      'Employee Self-Service (ESS)',
-      'Standard Attendance & Leave',
-      'Single Country Baseline',
+      'Offline & Geofence Attendance',
+      'Leave Policies & Basic Payroll',
+      '1 Company · 10 GB Storage · 12h SLA',
     ],
   },
   {
     id: 'business',
     name: 'Business',
-    monthlyPrice: 899,
-    annualPrice: 8990,
-    seats: 'Up to 1,000 employees',
+    monthlyPrice: 89,
+    annualPrice: 890,
+    seats: 'Up to 250 employees',
     popular: true,
     features: [
-      'Advanced Multi-Shift Roster & Swaps',
-      'Multi-Company / Multi-Branch',
-      'Expense Management & Tracking',
-      'Automated Payroll Adjustments',
-      'Audit Logging & Webhooks',
+      'Payroll Simulator, Roster & Timesheets',
+      'Up to 3 Entities · 50 GB · 5,000 API calls',
+      'Custom Domains & Advanced Reports',
+      'Priority WhatsApp & 4h SLA',
     ],
   },
   {
     id: 'enterprise',
     name: 'Enterprise',
-    monthlyPrice: 2500,
-    annualPrice: 25000,
+    monthlyPrice: 299,
+    annualPrice: 2990,
     seats: 'Unlimited employees',
     features: [
-      'Custom Country Statutory Rules',
-      'Dedicated Database Isolation Pool',
-      'Custom Storage Driver / BYO Bucket',
-      'Single Sign-On (SAML / OAuth2)',
-      '24/7 SLA & Dedicated Support Manager',
+      'Unlimited Entities, Storage & API',
+      'Custom Payroll Rules & Workflows',
+      'Single Sign-On (SAML / OIDC) & White-Label',
+      'Dedicated Engineer & 1h SLA',
+    ],
+  },
+  {
+    id: 'custom',
+    name: 'Custom',
+    monthlyPrice: null,
+    annualPrice: null,
+    seats: 'Tailored scale & contract',
+    features: [
+      'Everything in Enterprise Included',
+      'Bespoke Factory / Group Terms',
+      'Custom ERP / Biometric Integrations',
+      '24/7 Named SLA & Custom Invoicing',
     ],
   },
 ];
@@ -205,9 +216,9 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
   const [isLoadingCountries, setIsLoadingCountries] = useState(false);
 
   // --- Step 2: Plan & Billing & Trial Length ---
-  const [selectedPlanId, setSelectedPlanId] = useState<'starter' | 'business' | 'enterprise'>('business');
+  const [selectedPlanId, setSelectedPlanId] = useState<'starter' | 'business' | 'enterprise' | 'custom'>('business');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
-  const [trialDays, setTrialDays] = useState<number>(14);
+  const [trialDays, setTrialDays] = useState<number>(90);
 
   // --- Step 3: Storage Driver Choice ---
   const [storageDriver, setStorageDriver] = useState<'local' | 's3'>('local');
@@ -464,7 +475,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     className="flex-1 h-11 px-4 bg-transparent text-sm font-mono focus:outline-none"
                   />
                   <span className="px-4 bg-slate-50 dark:bg-slate-800 text-xs text-secondary flex items-center font-mono border-l border-slate-200 dark:border-slate-700 select-none">
-                    .monobd.io
+                    .monohr.io
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-1.5 text-xs">
@@ -487,7 +498,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     <span className="text-slate-400">Must be unique across the platform</span>
                   )}
                   <span className="font-mono text-[11px] text-slate-400">
-                    https://{subdomain || 'company'}.monobd.io
+                    https://{subdomain || 'company'}.monohr.io
                   </span>
                 </div>
               </div>
@@ -616,23 +627,21 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
             </div>
 
             {/* Plan Tier Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {PLAN_TIERS.map((tier) => {
                 const isSelected = selectedPlanId === tier.id;
                 const price =
-                  billingCycle === 'annual'
-                    ? tier.id === 'enterprise'
-                      ? 'Custom'
-                      : `$${(tier.annualPrice / 12).toFixed(0)}`
-                    : tier.id === 'enterprise'
-                      ? 'Custom'
+                  tier.monthlyPrice == null || tier.annualPrice == null
+                    ? 'Custom Quote'
+                    : billingCycle === 'annual'
+                      ? `$${(tier.annualPrice / 12).toFixed(0)}`
                       : `$${tier.monthlyPrice}`;
 
                 return (
                   <button
                     key={tier.id}
                     type="button"
-                    onClick={() => setSelectedPlanId(tier.id as any)}
+                    onClick={() => setSelectedPlanId(tier.id as 'starter' | 'business' | 'enterprise' | 'custom')}
                     className={`relative p-5 rounded-2xl border text-left transition-all ${isSelected
                       ? 'border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-md ring-2 ring-amber-500/20'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 bg-white dark:bg-slate-950'
@@ -649,7 +658,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                     </div>
                     <div className="text-2xl font-black mt-2 text-slate-900 dark:text-white flex items-baseline gap-1">
                       <span>{price}</span>
-                      {tier.id !== 'enterprise' && (
+                      {tier.monthlyPrice != null && (
                         <span className="text-xs text-secondary font-normal">/mo</span>
                       )}
                     </div>
@@ -681,9 +690,9 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                 {[
-                  { days: 7, label: '7 Days Trial' },
-                  { days: 14, label: '14 Days (Default)' },
-                  { days: 30, label: '30 Days Extended' },
+                  { days: 90, label: '90 Days Pilot (Default)' },
+                  { days: 30, label: '30 Days' },
+                  { days: 14, label: '14 Days' },
                   { days: 0, label: 'No Trial (Active)' },
                 ].map((opt) => (
                   <button
@@ -934,7 +943,7 @@ export function CreateTenantWizard({ onCancel, onSuccess }: CreateTenantWizardPr
                 <div className="text-[10px] uppercase font-bold text-secondary">Organization & Domain</div>
                 <div className="text-sm font-extrabold text-slate-900 dark:text-white">{companyName}</div>
                 <div className="text-xs font-mono text-amber-600 dark:text-amber-400">
-                  https://{subdomain}.monobd.io
+                  https://{subdomain}.monohr.io
                 </div>
               </div>
 

@@ -8,7 +8,7 @@ export const leadsEn = {
     subtitle:
       'Tell us about your team size, operating country, and priorities so our team can tailor a focused walkthrough.',
     highlights: [
-      'Country-configurable tax, leave & overtime rule engine',
+      'Bangladesh-compliant NBR tax, PF, Gratuity & Labour Act rule engine',
       'Offline-first mobile attendance with server reconciliation',
       'Deterministic payroll runs with immutable audit logs',
     ],
@@ -98,10 +98,18 @@ export const leadsEn = {
     subtitle:
       'Choose the topic that matches your inquiry so we can route you to the right team or support channel right away.',
     asidePoints: [
-      'Pricing, multi-country payroll rules, and Enterprise rollouts via Sales',
+      'Pricing, Starter/Business/Enterprise plans, and custom quotes via Sales',
+      'Direct WhatsApp chat and live guided demos for Bangladesh & multi-country teams',
       'Immediate Help Center & in-app workspace ticketing for existing customers',
-      'Explicit consent controls for marketing attribution and data minimization',
     ],
+    quickConnect: {
+      heading: 'Direct WhatsApp & Live Demo Booking',
+      description:
+        'Need quick answers or want to walk through your attendance and payroll scenario? Connect on WhatsApp or schedule a guided session.',
+      whatsappCta: 'Chat on WhatsApp',
+      demoCta: 'Book a Demo',
+      phonePrefix: 'WhatsApp / Dhaka Desk:',
+    },
     topicHeading: 'Select inquiry topic',
     topics: [
       {

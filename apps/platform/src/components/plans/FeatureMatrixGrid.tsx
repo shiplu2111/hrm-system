@@ -92,6 +92,18 @@ const FEATURE_DEFINITIONS: FeatureRowDef[] = [
     category: 'Platform & Security',
     description: 'Conditional approval paths, multi-approver chains, webhooks triggers',
   },
+  {
+    key: 'custom_domains',
+    name: 'Custom Portal Domains',
+    category: 'Platform & Security',
+    description: 'Bring-your-own subdomain/domain (e.g. hr.company.com) with TLS',
+  },
+  {
+    key: 'white_label',
+    name: 'White-Label Branding',
+    category: 'Platform & Security',
+    description: 'Custom workspace brand colors, logos, and email sender customization',
+  },
 ];
 
 export function FeatureMatrixGrid({

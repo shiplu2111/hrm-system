@@ -244,4 +244,87 @@ describe('SubscriptionBillingQueueService', () => {
       );
     });
   });
+
+  describe('processTrialExpiryReminders', () => {
+    it('sends 15-day / 7-day / 1-day pre-expiry reminders with idempotent tracking', async () => {
+      const now = new Date('2026-12-31T02:00:00Z');
+      const in12Days = new Date(now.getTime() + 12 * 24 * 60 * 60 * 1000);
+      const in6Days = new Date(now.getTime() + 6 * 24 * 60 * 60 * 1000);
+      const mockPlatformSettings = {
+        sendTransactionalPlatformEmail: jest.fn().mockResolvedValue({ sent: true }),
+      };
+
+      const localPrisma: any = {
+        unscoped: {
+          tenant: {
+            findMany: jest.fn().mockResolvedValue([
+              {
+                id: 'ten-15d',
+                name: 'Pilot Alpha',
+                subdomain: 'alpha',
+                trialEndsAt: in12Days,
+                trialReminderSentAt: null,
+                trialReminderMilestone: null,
+              },
+              {
+                id: 'ten-already-7d',
+                name: 'Pilot Beta',
+                subdomain: 'beta',
+                trialEndsAt: in6Days,
+                trialReminderSentAt: new Date('2026-12-30T02:00:00Z'),
+                trialReminderMilestone: 7,
+              },
+            ]),
+            update: jest.fn().mockResolvedValue({}),
+          },
+          user: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'user-owner-1',
+              email: 'owner@alpha.io',
+            }),
+          },
+          company: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'comp-alpha' }),
+          },
+          inAppNotification: {
+            create: jest.fn().mockResolvedValue({}),
+          },
+        },
+      };
+
+      const svc = new SubscriptionBillingQueueService(
+        localPrisma,
+        mockInvoicingService as any,
+        mockDunningService as any,
+        mockPlatformSettings as any,
+      );
+
+      const res = await svc.processTrialExpiryReminders(now);
+
+      expect(res).toEqual({ scanned: 2, reminded: 1 });
+      expect(mockPlatformSettings.sendTransactionalPlatformEmail).toHaveBeenCalledTimes(1);
+      expect(mockPlatformSettings.sendTransactionalPlatformEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'owner@alpha.io',
+          subject: expect.stringContaining('12 days'),
+          text: expect.stringContaining('Starter, Business, or Enterprise'),
+        }),
+      );
+      expect(localPrisma.unscoped.tenant.update).toHaveBeenCalledWith({
+        where: { id: 'ten-15d' },
+        data: {
+          trialReminderSentAt: now,
+          trialReminderMilestone: 15,
+        },
+      });
+      expect(localPrisma.unscoped.inAppNotification.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenantId: 'ten-15d',
+            eventType: 'billing.trial_ending_soon',
+          }),
+        }),
+      );
+    });
+  });
 });

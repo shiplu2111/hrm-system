@@ -18,7 +18,6 @@ import {
 import { ApiClientError, apiClient } from '../../api/client';
 import type { PublicCaptchaChallengeResponse, PublicCountryView } from '../../api/types';
 import { env } from '../../env';
-import { getDictionary } from '../../i18n';
 import { useWebsiteI18n } from '../../i18n/client';
 import { detectBrowserCountryCode } from '../../i18n/currency';
 import { trackAnalyticsEvent } from '../../lib/analytics';
@@ -72,9 +71,9 @@ function mapEmployeeCountToBand(raw: string | null): string {
 export function ContactRouterForm({ countries }: ContactRouterFormProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { locale, t } = useWebsiteI18n();
+  const { locale, t, dictionary } = useWebsiteI18n();
   const { consent, hydrated } = useCookieConsent();
-  const leadsDict = useMemo(() => getDictionary(locale).leads, [locale]);
+  const leadsDict = dictionary.leads;
   const contactDict = leadsDict.contact;
   const employeeBands = leadsDict.demo.form.employeeBands;
 

@@ -22,6 +22,7 @@ export type SubscriptionBillingJobType =
   | 'process-cycle-billing'
   | 'process-dunning-retries'
   | 'process-advance-reminders'
+  | 'process-trial-expiry-reminders'
   | 'process-grace-period-locks'
   | 'process-daily-billing'
   | 'bill-single-subscription';
@@ -148,10 +149,14 @@ export class SubscriptionBillingQueueService
       case 'process-advance-reminders':
         await this.processAdvanceReminders();
         break;
+      case 'process-trial-expiry-reminders':
+        await this.processTrialExpiryReminders();
+        break;
       case 'process-grace-period-locks':
         await this.processGracePeriodLocks();
         break;
       case 'process-daily-billing':
+        await this.processTrialExpiryReminders();
         await this.processAdvanceReminders();
         await this.processCycleBilling();
         await this.processDunningRetries();
@@ -466,6 +471,141 @@ export class SubscriptionBillingQueueService
     }
 
     return { scanned: upcomingSubs.length, reminded };
+  }
+
+  /**
+   * Pre-Expiry Trial Reminders (15-day, 7-day, and 1-day milestones before `trialEndsAt`):
+   * Sends advance upgrade email + in-app notification with idempotent tracking (`trialReminderSentAt` + `trialReminderMilestone`)
+   * so pilot tenants never get caught off-guard before selecting a Paid Plan (`Starter`, `Business`, `Enterprise`).
+   */
+  async processTrialExpiryReminders(
+    now = new Date(),
+  ): Promise<{ scanned: number; reminded: number }> {
+    const fifteenDaysFromNow = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+    const tenantModel = (this.prisma.unscoped as any).tenant;
+    if (!tenantModel || typeof tenantModel.findMany !== 'function') {
+      return { scanned: 0, reminded: 0 };
+    }
+
+    const expiringTrials = await tenantModel.findMany({
+      where: {
+        status: 'trial',
+        deletedAt: null,
+        isSandbox: false,
+        trialEndsAt: {
+          gt: now,
+          lte: fifteenDaysFromNow,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        subdomain: true,
+        trialEndsAt: true,
+        trialReminderSentAt: true,
+        trialReminderMilestone: true,
+      },
+    });
+
+    let reminded = 0;
+
+    for (const tenant of expiringTrials) {
+      if (!tenant.trialEndsAt) continue;
+
+      const trialEnd = new Date(tenant.trialEndsAt);
+      const daysRemaining = Math.max(
+        1,
+        Math.ceil((trialEnd.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)),
+      );
+      const targetMilestone = daysRemaining <= 1 ? 1 : daysRemaining <= 7 ? 7 : 15;
+
+      // Idempotency guard: already notified for this milestone (or closer one)
+      if (
+        typeof tenant.trialReminderMilestone === 'number' &&
+        tenant.trialReminderMilestone <= targetMilestone
+      ) {
+        continue;
+      }
+
+      try {
+        const { origin: adminBase } = await resolveTenantPortalOrigin(
+          this.prisma,
+          tenant.id,
+          tenant.subdomain,
+        );
+        const billingUrl = `${adminBase.replace(/\/+$/, '')}/billing`;
+        const expiryStr = trialEnd.toISOString().slice(0, 10);
+
+        const ownerUser = await (this.prisma.unscoped as any).user?.findFirst({
+          where: { tenantId: tenant.id, isActive: true },
+          select: { id: true, email: true },
+          orderBy: { createdAt: 'asc' },
+        });
+
+        if (ownerUser?.email && this.platformSettings) {
+          const dayLabel =
+            daysRemaining === 1 ? 'tomorrow (1 day remaining)' : `in ${daysRemaining} days`;
+          await this.platformSettings.sendTransactionalPlatformEmail({
+            to: ownerUser.email,
+            subject: `Your MonoHR Free Pilot Ends ${dayLabel} (${expiryStr}) — Choose a Paid Plan`,
+            text: [
+              `Hello ${tenant.name},`,
+              ``,
+              `Your MonoHR free pilot workspace ends ${dayLabel} on ${expiryStr}.`,
+              `To continue uninterrupted HR, attendance, leave, and payroll access for your team, select a Paid Plan (Starter, Business, or Enterprise) before expiry:`,
+              ``,
+              `${billingUrl}`,
+              ``,
+              `Need a custom enterprise package or assistance? Reply to this email anytime.`,
+              ``,
+              `Thank you,`,
+              `MonoHR Team`,
+            ].join('\n'),
+          });
+        }
+
+        if (ownerUser?.id) {
+          const company = await (this.prisma.unscoped as any).company?.findFirst({
+            where: { tenantId: tenant.id },
+            select: { id: true },
+            orderBy: { createdAt: 'asc' },
+          });
+          if (company?.id) {
+            await (this.prisma.unscoped as any).inAppNotification?.create({
+              data: {
+                tenantId: tenant.id,
+                companyId: company.id,
+                userId: ownerUser.id,
+                eventType: 'billing.trial_ending_soon',
+                title: `Free pilot ends in ${daysRemaining} day${daysRemaining === 1 ? '' : 's'}`,
+                body: `Choose Starter, Business, or Enterprise on Billing before ${expiryStr} to avoid interruption.`,
+                payload: {
+                  trialEndsAt: trialEnd.toISOString(),
+                  daysRemaining,
+                  milestone: targetMilestone,
+                  actionUrl: '/billing',
+                },
+              },
+            });
+          }
+        }
+
+        await tenantModel.update({
+          where: { id: tenant.id },
+          data: {
+            trialReminderSentAt: now,
+            trialReminderMilestone: targetMilestone,
+          },
+        });
+        reminded++;
+      } catch (err: any) {
+        this.logger.error(
+          `Failed trial expiry reminder for tenant ${tenant.id}: ${err?.message}`,
+        );
+      }
+    }
+
+    return { scanned: expiringTrials.length, reminded };
   }
 
   /**

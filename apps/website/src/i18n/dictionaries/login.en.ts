@@ -55,5 +55,5 @@ export const loginEn = {
       'If an active workspace is associated with that email address, we have sent the sign-in links to it. Check your inbox or contact your administrator.',
   },
   noAccountPrefix: "Don't have a workspace yet?",
-  startTrialLinkLabel: 'Start free trial',
+  startTrialLinkLabel: 'Join Early Access',
 } as const;

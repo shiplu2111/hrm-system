@@ -22,7 +22,7 @@ export const countriesBn: DeepPartial<typeof countriesEn> = {
     cardFrequenciesLabel: 'বেতন প্রদানের চক্র',
     cardStatutoryLabel: 'সমর্থিত বিধিবদ্ধ বিষয়',
     cardViewDetailsCta: 'বিস্তারিত দেখুন',
-    cardTrialCta: 'ফ্রি ট্রায়াল শুরু করুন',
+    cardTrialCta: 'আর্লি অ্যাক্সেসে যোগ দিন',
   },
   detail: {
     breadcrumbSolutions: 'সমাধান',
@@ -67,8 +67,8 @@ export const countriesBn: DeepPartial<typeof countriesEn> = {
       eyebrowTemplate: '{{country}} পেরোল ও এইচআর চালু করুন',
       titleTemplate: '{{currency}} মুদ্রায় {{country}}-এর নিয়ম অনুযায়ী পেরোল চালাতে প্রস্তুত?',
       description:
-        'প্রস্তুতকৃত দেশীয় ডিফল্ট নিয়ম নিয়ে ১৪ দিনের ফ্রি ট্রায়াল শুরু করুন অথবা আমাদের টিমের সাথে ডেমো দেখুন।',
-      primaryLabel: 'ফ্রি ট্রায়াল শুরু করুন',
+        'প্রস্তুতকৃত দেশীয় ডিফল্ট নিয়ম নিয়ে ৯০ দিনের ফ্রি আর্লি অ্যাক্সেস পাইলটে যোগ দিন অথবা আমাদের টিমের সাথে ডেমো দেখুন।',
+      primaryLabel: 'আর্লি অ্যাক্সেসে যোগ দিন',
       secondaryLabel: 'ডেমো বুক করুন',
     },
   },

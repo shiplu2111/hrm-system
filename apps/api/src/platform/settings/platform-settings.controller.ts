@@ -24,6 +24,7 @@ import type {
   PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
+  PlatformSignupPolicySettings,
   PlatformSmsSettings,
   PlatformStorageSettings,
   TestBillingResult,
@@ -47,6 +48,7 @@ import {
   UpdatePlatformEmailSettingsDto,
   UpdatePlatformPushSettingsDto,
   UpdatePlatformRegionalDefaultsDto,
+  UpdatePlatformSignupPolicyDto,
   UpdatePlatformSmsSettingsDto,
   UpdatePlatformStorageSettingsDto,
 } from './dto/platform-settings.dto';
@@ -361,6 +363,37 @@ export class PlatformSettingsController {
   ): Promise<ApiEnvelope<TestPaymentGatewayResult>> {
     this.assertPlatformAdminOrOwner(req);
     return { data: await this.settingsService.testPaymentGateway(gateway) };
+  }
+
+  // ==========================================================================
+  // 8. Early Access & Signup Policy
+  // ==========================================================================
+
+  @Get('signup-policy')
+  @RequirePlatformPermission('setting', 'view')
+  @ApiOperation({ summary: 'Get Early Access / public signup approval policy' })
+  async getSignupPolicySettings(
+    @Req() req: Request,
+  ): Promise<ApiEnvelope<PlatformSignupPolicySettings>> {
+    this.assertPlatformAdminOrOwner(req);
+    return { data: await this.settingsService.getSignupPolicySettings() };
+  }
+
+  @Patch('signup-policy')
+  @RequirePlatformPermission('setting', 'manage')
+  @ApiOperation({ summary: 'Update Early Access / public signup approval policy' })
+  async updateSignupPolicySettings(
+    @Req() req: Request,
+    @Body() dto: UpdatePlatformSignupPolicyDto,
+  ): Promise<ApiEnvelope<PlatformSignupPolicySettings>> {
+    const user = this.assertPlatformAdminOrOwner(req);
+    return {
+      data: await this.settingsService.updateSignupPolicySettings(
+        dto,
+        user.id,
+        this.extractMeta(req),
+      ),
+    };
   }
 }
 

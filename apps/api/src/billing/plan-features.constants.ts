@@ -27,6 +27,14 @@ export const PLAN_FEATURES: Record<SubscriptionPlanTier, EnterpriseFeature[]> = 
     'custom_domains',
     'white_label',
   ],
+  custom: [
+    'api_access',
+    'sso',
+    'custom_payroll_rules',
+    'advanced_workflow',
+    'custom_domains',
+    'white_label',
+  ],
 };
 
 /** Features each tier adds on top of the tier below (BILLING_SUBSCRIPTION.md §1). */
@@ -35,6 +43,7 @@ const PLAN_FEATURE_ADDITIONS: Record<SubscriptionPlanTier, PlanFeatureKey[]> = {
   starter: ['attendance', 'leave', 'basic_payroll'],
   business: ['roster', 'timesheets', 'advanced_reports'],
   enterprise: PLAN_FEATURES.enterprise,
+  custom: [],
 };
 
 /** Billable employee caps per tier; `null` is unlimited. Business-owned values — see BILLING_SUBSCRIPTION.md §3. */
@@ -43,6 +52,7 @@ export const PLAN_EMPLOYEE_LIMITS: Record<SubscriptionPlanTier, number | null> =
   starter: 50,
   business: 250,
   enterprise: null,
+  custom: null,
 };
 
 export const PLAN_STORAGE_LIMITS: Record<SubscriptionPlanTier, number | null> = {
@@ -50,13 +60,15 @@ export const PLAN_STORAGE_LIMITS: Record<SubscriptionPlanTier, number | null> = 
   starter: 10,
   business: 50,
   enterprise: null,
+  custom: null,
 };
 
 export const PLAN_API_CALL_LIMITS: Record<SubscriptionPlanTier, number | null> = {
   free: 0,
   starter: 0,
-  business: 1000,
+  business: 5000,
   enterprise: null,
+  custom: null,
 };
 
 export const PLAN_COMPANY_LIMITS: Record<SubscriptionPlanTier, number | null> = {
@@ -64,6 +76,7 @@ export const PLAN_COMPANY_LIMITS: Record<SubscriptionPlanTier, number | null> = 
   starter: 1,
   business: 3,
   enterprise: null,
+  custom: null,
 };
 
 /** Share of a limit at which the admin starts seeing the upgrade prompt. */
@@ -91,11 +104,13 @@ export function normalizePlanId(planId: string | null | undefined): Subscription
   if (normalized === '10000000-0000-4000-8000-000000000702') return 'starter';
   if (normalized === '10000000-0000-4000-8000-000000000703') return 'business';
   if (normalized === '10000000-0000-4000-8000-000000000704') return 'enterprise';
+  if (normalized === '10000000-0000-4000-8000-000000000705') return 'custom';
   if (
     normalized === 'free' ||
     normalized === 'starter' ||
     normalized === 'business' ||
-    normalized === 'enterprise'
+    normalized === 'enterprise' ||
+    normalized === 'custom'
   ) {
     return normalized;
   }
@@ -111,11 +126,26 @@ export function tenantHasFeature(
 }
 
 export function planDefinition(planId: SubscriptionPlanTier): PlanDefinition {
+  if (planId === 'custom') {
+    return {
+      planId: 'custom',
+      features: PLAN_CATALOG.flatMap((p) => p.features),
+      limits: {
+        employees: null,
+        storage_gb: null,
+        api_calls: null,
+        companies: null,
+      },
+      pricingModel: 'custom',
+    };
+  }
   return PLAN_CATALOG[PLAN_ORDER.indexOf(planId)];
 }
 
 export function nextPlanId(planId: SubscriptionPlanTier): SubscriptionPlanTier | null {
-  return PLAN_ORDER[PLAN_ORDER.indexOf(planId) + 1] ?? null;
+  if (planId === 'custom') return null;
+  const idx = PLAN_ORDER.indexOf(planId);
+  return idx >= 0 ? (PLAN_ORDER[idx + 1] ?? null) : null;
 }
 
 export function usageLevel(used: number, limit: number | null): PlanUsageLevel {

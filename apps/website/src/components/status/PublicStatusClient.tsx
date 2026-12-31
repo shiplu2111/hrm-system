@@ -17,7 +17,7 @@ import type {
   PublicPlatformStatusResponse,
   PublicStatusIncident,
 } from '../../api/types';
-import { LOCALE_INTL_TAGS, localizePath, type WebsiteLocale } from '../../i18n';
+import { LOCALE_INTL_TAGS, localizePath, type WebsiteLocale } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { ButtonLink } from '../marketing';
 

@@ -14,7 +14,7 @@ import Link from 'next/link';
 import type { CmsSiteSettingsBundleDto } from '@hrm/shared-types';
 import { Cookie, ShieldCheck, X } from 'lucide-react';
 import { useWebsiteI18n } from '../../i18n/client';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import {
   DEFAULT_COOKIE_CONSENT,
   persistConsent,
@@ -209,7 +209,7 @@ export function CookieConsentProvider({
           data-testid="cookie-consent-banner"
           role="region"
           aria-label={resolveWording(bannerWording?.title, 'legal.consent.bannerTitle')}
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-lg z-40 rounded-2xl border border-[rgb(var(--border-strong))] bg-[rgb(var(--bg-surface))] p-5 shadow-xl space-y-4"
+          className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:max-w-lg z-50 rounded-2xl border border-[rgb(var(--border-strong))] bg-[rgb(var(--bg-surface))] p-5 shadow-xl space-y-4"
         >
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-primary-50 border border-primary-200 flex items-center justify-center text-primary-600 shrink-0">

@@ -1,11 +1,7 @@
 import Link from 'next/link';
 import { Languages } from 'lucide-react';
-import {
-  getFallbackNoticeCopy,
-  localizePath,
-  type FallbackReason,
-  type WebsiteLocale,
-} from '../../i18n';
+import { getFallbackNoticeCopy, type FallbackReason } from '../../i18n/fallback';
+import { localizePath, type WebsiteLocale } from '../../i18n/types';
 
 interface TranslationFallbackNoticeProps {
   locale: WebsiteLocale;

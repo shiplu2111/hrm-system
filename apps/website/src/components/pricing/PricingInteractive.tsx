@@ -9,7 +9,7 @@ import {
   Minus,
 } from 'lucide-react';
 import type { PublicPlanView } from '../../api/types';
-import { formatNumber } from '../../i18n';
+import { formatNumber } from '../../i18n/format';
 import { formatMoney } from '../../i18n/currency';
 import { useCurrency } from '../../i18n/currency-client';
 import { useWebsiteI18n } from '../../i18n/client';
@@ -252,7 +252,7 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
             {plans.map((plan) => {
               const price = findPublishedPlanPrice(plan, currency, activeCycle);
               const empCap = getPlanEmployeeCap(plan);
-              const isEnterprise = plan.code === 'enterprise';
+              const isCustomTier = plan.pricingModel === 'custom' || !price;
               const hasPrice = Boolean(price) && plan.pricingModel !== 'custom';
 
               let priceDisplay = t('pricing.units.contactUs');
@@ -296,8 +296,6 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
                     : t('pricing.units.upToSeats', { seats: formatNumber(empCap, locale) });
               }
 
-              const useContactCta = isEnterprise || !hasPrice;
-
               return (
                 <PricingCard
                   key={plan.id}
@@ -309,14 +307,12 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
                   badge={plan.isPopular ? t('pricing.controls.popularBadge') : undefined}
                   highlighted={plan.isPopular}
                   ctaLabel={
-                    useContactCta
-                      ? isEnterprise
-                        ? t('pricing.ctas.contactSales')
-                        : t('pricing.ctas.contactUs')
+                    isCustomTier
+                      ? t('pricing.ctas.contactForCustomPlan')
                       : t('pricing.ctas.startTrial')
                   }
                   ctaHref={
-                    useContactCta
+                    isCustomTier
                       ? `/contact?topic=sales&plan=${encodeURIComponent(plan.code)}`
                       : `/signup?plan=${encodeURIComponent(plan.code)}`
                   }
@@ -543,16 +539,16 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
               <div>
                 <ButtonLink
                   href={
-                    !estimate?.hasPublishedPrice || selectedPlan?.code === 'enterprise'
-                      ? `/contact?topic=sales&plan=${encodeURIComponent(selectedPlan?.code ?? 'enterprise')}&employees=${employeeCount}`
+                    !estimate?.hasPublishedPrice
+                      ? `/contact?topic=sales&plan=${encodeURIComponent(selectedPlan?.code ?? 'custom')}&employees=${employeeCount}`
                       : `/signup?plan=${encodeURIComponent(selectedPlan?.code ?? 'starter')}`
                   }
                   variant="primary"
                   size="md"
                   className="w-full"
                 >
-                  {!estimate?.hasPublishedPrice || selectedPlan?.code === 'enterprise'
-                    ? t('pricing.ctas.contactSales')
+                  {!estimate?.hasPublishedPrice
+                    ? t('pricing.ctas.contactForCustomPlan')
                     : t('pricing.ctas.startTrial')}
                 </ButtonLink>
               </div>
@@ -600,6 +596,18 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
                         </div>
                       );
                     })}
+                    <div className="py-2 flex items-center justify-between gap-2">
+                      <dt className="text-[rgb(var(--text-secondary))]">{t('pricing.matrix.supportRowLabel')}</dt>
+                      <dd className="font-semibold text-primary-700 text-right">
+                        {plan.code === 'custom'
+                          ? t('pricing.matrix.supportLevels.custom')
+                          : plan.code === 'enterprise'
+                            ? t('pricing.matrix.supportLevels.enterprise')
+                            : plan.code === 'business'
+                              ? t('pricing.matrix.supportLevels.business')
+                              : t('pricing.matrix.supportLevels.starter')}
+                      </dd>
+                    </div>
                   </dl>
                 </div>
 
@@ -691,6 +699,25 @@ export function PricingInteractive({ plans }: PricingInteractiveProps) {
                     })}
                   </tr>
                 ))}
+                <tr>
+                  <th scope="row" className="py-3.5 px-5 font-medium text-[rgb(var(--text-primary))]">
+                    {t('pricing.matrix.supportRowLabel')}
+                  </th>
+                  {plans.map((plan) => (
+                    <td
+                      key={`${plan.id}-support`}
+                      className="py-3.5 px-5 text-center text-xs sm:text-sm font-medium text-primary-700"
+                    >
+                      {plan.code === 'custom'
+                        ? t('pricing.matrix.supportLevels.custom')
+                        : plan.code === 'enterprise'
+                          ? t('pricing.matrix.supportLevels.enterprise')
+                          : plan.code === 'business'
+                            ? t('pricing.matrix.supportLevels.business')
+                            : t('pricing.matrix.supportLevels.starter')}
+                    </td>
+                  ))}
+                </tr>
 
                 {/* Feature Flags Group */}
                 <tr className="bg-[rgb(var(--bg-muted))]/30">

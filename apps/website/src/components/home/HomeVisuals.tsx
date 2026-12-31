@@ -1,5 +1,6 @@
-import { ArrowRight, CheckCircle2, Layers, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { CheckCircle2, Layers, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import type { WebsiteDictionary } from '../../i18n';
+import { OptimizedImage } from '../marketing/OptimizedImage';
 
 export function AdminVisualPlaceholder({ visual }: { visual: WebsiteDictionary['home']['hero']['visual'] }) {
   return (
@@ -14,91 +15,25 @@ export function AdminVisualPlaceholder({ visual }: { visual: WebsiteDictionary['
           </div>
           <span className="text-xs font-semibold text-[rgb(var(--text-primary))] ml-1">{visual.title}</span>
         </div>
-        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-2xs font-mono font-semibold bg-warning-50 text-warning-700 border border-warning-200">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-2xs font-mono font-semibold bg-success-50 text-success-700 border border-success-200">
           {visual.statusBadge}
         </span>
       </div>
 
-      {/* Structural Wireframe Body */}
-      <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-4 bg-[rgb(var(--bg-base))]/50">
-        {/* Sidebar Preview */}
-        <div className="sm:col-span-4 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3 space-y-1.5">
-          {Object.entries(visual.sidebarItems).map(([key, label], index) => (
-            <div
-              key={key}
-              className={`px-2.5 py-1.5 rounded text-xs font-medium flex items-center gap-2 ${
-                index === 4
-                  ? 'bg-primary-50 text-primary-700 border border-primary-100'
-                  : 'text-[rgb(var(--text-secondary))]'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  index === 4 ? 'bg-primary-600' : 'bg-secondary-300'
-                }`}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Main Panel Wireframe */}
-        <div className="sm:col-span-8 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3">
-              <p className="text-2xs font-medium text-[rgb(var(--text-muted))]">{visual.metricCards.headcount}</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {visual.metricPlaceholders.headcountValue}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3">
-              <p className="text-2xs font-medium text-[rgb(var(--text-muted))]">{visual.metricCards.onLeave}</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {visual.metricPlaceholders.onLeaveValue}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3">
-              <p className="text-2xs font-medium text-[rgb(var(--text-muted))]">{visual.metricCards.pendingPayroll}</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-primary-700">
-                {visual.metricPlaceholders.pendingPayrollValue}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3">
-              <p className="text-2xs font-medium text-[rgb(var(--text-muted))]">{visual.metricCards.approvals}</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-[rgb(var(--text-primary))]">
-                {visual.metricPlaceholders.approvalsValue}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))] p-3.5">
-            <p className="text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-muted))] mb-2.5">
-              {visual.pipelineLabel}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {visual.pipelineSteps.map((step, idx) => (
-                <div key={step} className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`px-2 py-0.5 rounded-sm text-2xs font-semibold border ${
-                      step === 'Finalized'
-                        ? 'bg-success-50 text-success-700 border-success-200'
-                        : 'bg-secondary-50 text-secondary-700 border-secondary-200'
-                    }`}
-                  >
-                    {step}
-                  </span>
-                  {idx < visual.pipelineSteps.length - 1 && (
-                    <ArrowRight className="w-3 h-3 text-secondary-400" aria-hidden="true" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {/* Live Admin Dashboard Screenshot */}
+      <div className="bg-[rgb(var(--bg-base))]/40">
+        <OptimizedImage
+          src="/images/screenshots/admin-dashboard.webp"
+          alt={visual.title}
+          width={1280}
+          height={800}
+          priority
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 92vw, 1024px"
+          className="w-full h-auto block"
+        />
       </div>
 
-      {/* Honest Disclaimer Footer */}
+      {/* Caption Footer */}
       <div className="px-4 py-2.5 bg-secondary-50 border-t border-[rgb(var(--border-base))] text-xs text-[rgb(var(--text-muted))] text-center">
         {visual.caption}
       </div>

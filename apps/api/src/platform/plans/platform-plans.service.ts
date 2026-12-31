@@ -34,6 +34,8 @@ const STANDARD_FEATURES = [
   'sso',
   'custom_payroll_rules',
   'advanced_workflow',
+  'custom_domains',
+  'white_label',
 ];
 
 const STANDARD_LIMITS = ['employees', 'storage_gb', 'api_calls', 'companies'];
@@ -124,6 +126,7 @@ export class PlatformPlansService {
         description: dto.description?.trim() ?? null,
         rank: dto.rank ?? 0,
         isActive: dto.isActive ?? true,
+        isCustom: dto.isCustom ?? false,
         // Seed default features (all false except core_hr)
         features: {
           create: STANDARD_FEATURES.map((featureKey) => ({
@@ -205,6 +208,7 @@ export class PlatformPlansService {
         ...(dto.description !== undefined ? { description: dto.description?.trim() ?? null } : {}),
         ...(dto.rank !== undefined ? { rank: dto.rank } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto.isCustom !== undefined ? { isCustom: dto.isCustom } : {}),
       },
       include: {
         features: true,

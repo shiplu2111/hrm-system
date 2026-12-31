@@ -11,6 +11,7 @@ export interface CreatePlatformPlanInput {
   description?: string;
   rank?: number;
   isActive?: boolean;
+  isCustom?: boolean;
 }
 
 export interface UpdatePlatformPlanInput {
@@ -19,6 +20,7 @@ export interface UpdatePlatformPlanInput {
   description?: string;
   rank?: number;
   isActive?: boolean;
+  isCustom?: boolean;
 }
 
 export interface UpdatePlanLimitItem {

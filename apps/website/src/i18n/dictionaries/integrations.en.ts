@@ -62,7 +62,7 @@ export const integrationsEn = {
     title: 'Build with our scoped REST API or partner with our team',
     description:
       'Connect internal finance or workforce tools via HMAC-signed webhooks today, or tell us which accounting, banking, or hardware connector your team relies on.',
-    primaryCta: 'Start free trial',
+    primaryCta: 'Join Early Access',
     secondaryCta: 'Contact Partnerships',
   },
 } as const;

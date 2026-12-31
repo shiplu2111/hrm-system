@@ -709,6 +709,7 @@ export interface CmsSiteSettingsBundleDto {
     companyName: CmsLocalizedString;
     address: CmsLocalizedString;
     phone: string;
+    whatsappNumber?: string;
     salesEmail: string;
     supportEmail: string;
   };

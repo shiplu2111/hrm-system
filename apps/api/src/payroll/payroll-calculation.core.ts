@@ -1,11 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
 import { PayComponentCalculationType, SalaryPayBasis } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
-import type { PayrollCalculationLine, PayrollCalculationPreview } from '@hrm/shared-types';
+import type { CompanyTaxBracketTier, PayrollCalculationLine, PayrollCalculationPreview } from '@hrm/shared-types';
 import type { PayrollFormulaContext } from './formula/formula-interpreter';
 import { evaluatePayFormulaRule } from './formula/formula-interpreter';
 import type { StructureRow } from './payroll-calculation.helpers';
 import { resolvePayrollPeriod } from './payroll-context.service';
+import {
+  calculateStatutoryAnnualIncomeTax,
+  type StatutoryTaxConfigPayload,
+} from './statutory-tax.utils';
 import {
   applySuperannuationToPreview,
   type ResolvedSuperannuationRates,
@@ -30,6 +34,17 @@ export type PayrollContextBuilder = (input: {
   overrides?: Record<string, unknown>;
 }) => Promise<PayrollFormulaContext>;
 
+export interface StatutoryPayrollTaxInput {
+  brackets: CompanyTaxBracketTier[];
+  ruleConfig: StatutoryTaxConfigPayload | null;
+  taxZone?: string | null;
+  hasDisabledDependent?: boolean;
+  declaredEligibleInvestment?: number | string;
+  declaredManualExemptions?: number | string;
+  /** Optional annual bonus allowance (e.g. 2 × monthly basic for Bangladesh festival bonuses) for TDS accuracy. */
+  projectedAnnualBonus?: number | string;
+}
+
 /** Gross → Deductions → Net chain (PAYROLL_LOGIC.md §6) — pure structure evaluation. */
 export async function computePayrollFromStructures(input: {
   employeeId: string;
@@ -38,9 +53,17 @@ export async function computePayrollFromStructures(input: {
   active: StructureRow[];
   buildContext: PayrollContextBuilder;
   superannuationRates?: ResolvedSuperannuationRates | null;
+  statutoryTax?: StatutoryPayrollTaxInput | null;
 }): Promise<PayrollCalculationPreview> {
-  const { employeeId, companyId, asOfDate, active, buildContext, superannuationRates } =
-    input;
+  const {
+    employeeId,
+    companyId,
+    asOfDate,
+    active,
+    buildContext,
+    superannuationRates,
+    statutoryTax,
+  } = input;
 
   if (active.length === 0) {
     return {
@@ -195,16 +218,77 @@ export async function computePayrollFromStructures(input: {
     deductions: deductionLines,
   };
 
-  if (!superannuationRates) {
-    return preview;
+  const previewWithSuper = superannuationRates
+    ? applySuperannuationToPreview({
+        preview,
+        rates: superannuationRates,
+        basicAmount: basic,
+        grossAmount: gross,
+      })
+    : preview;
+
+  const hasExplicitTaxDeduction = deductions.some((row) =>
+    /income\s*tax|\btds\b/i.test(row.component.name),
+  );
+
+  if (
+    statutoryTax &&
+    statutoryTax.brackets.length > 0 &&
+    statutoryTax.ruleConfig?.autoWithholdInPayroll &&
+    !hasExplicitTaxDeduction &&
+    gross.gt(0)
+  ) {
+    const annualEmployeePf = previewWithSuper.superannuation
+      ? parseMoney(previewWithSuper.superannuation.employeeContribution).mul(12)
+      : new Decimal(0);
+    const annualEmployerPf = previewWithSuper.superannuation
+      ? parseMoney(previewWithSuper.superannuation.employerContribution).mul(12)
+      : new Decimal(0);
+    const annualBonus = statutoryTax.projectedAnnualBonus
+      ? parseMoney(String(statutoryTax.projectedAnnualBonus))
+      : new Decimal(0);
+
+    const taxResult = calculateStatutoryAnnualIncomeTax({
+      annualGrossCashSalary: gross.mul(12).plus(annualBonus),
+      annualEmployeePf,
+      annualEmployerPf,
+      declaredEligibleInvestment: statutoryTax.declaredEligibleInvestment ?? 0,
+      declaredManualExemptions: statutoryTax.declaredManualExemptions ?? 0,
+      taxZone: statutoryTax.taxZone ?? null,
+      hasDisabledDependent: Boolean(statutoryTax.hasDisabledDependent),
+      brackets: statutoryTax.brackets,
+      ruleConfig: statutoryTax.ruleConfig,
+    });
+
+    if (taxResult.monthlyWithholding.gt(0)) {
+      const tdsLine: PayrollCalculationLine = {
+        salaryStructureId: 'statutory-income-tax',
+        componentId: 'statutory-income-tax',
+        componentName: 'Income Tax (Statutory TDS)',
+        componentType: 'deduction',
+        calculationType: 'formula',
+        baseAmount: formatMoney(taxResult.taxableIncome.div(12)),
+        percentage: null,
+        amount: formatMoney(taxResult.monthlyWithholding),
+        formulaApplied: true,
+        formulaDescription: `Statutory TDS on ${formatMoney(taxResult.taxableIncome)} annual taxable income`,
+      };
+      const updatedTotalDeductions = parseMoney(previewWithSuper.totalDeductions).plus(
+        taxResult.monthlyWithholding,
+      );
+      const updatedNetPay = parseMoney(previewWithSuper.netPay).minus(
+        taxResult.monthlyWithholding,
+      );
+      return {
+        ...previewWithSuper,
+        totalDeductions: formatMoney(updatedTotalDeductions),
+        netPay: formatMoney(updatedNetPay),
+        deductions: [...previewWithSuper.deductions, tdsLine],
+      };
+    }
   }
 
-  return applySuperannuationToPreview({
-    preview,
-    rates: superannuationRates,
-    basicAmount: basic,
-    grossAmount: gross,
-  });
+  return previewWithSuper;
 }
 
 interface TimeWorked {

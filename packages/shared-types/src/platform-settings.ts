@@ -317,6 +317,26 @@ export interface AvailableBillingGatewayItem {
   supportedCurrencies: string[];
 }
 
+// 8. Early Access & Public Signup Policy
+// ============================================================================
+
+export interface PlatformSignupPolicySettings {
+  requireApproval: boolean;
+  earlyAccessPilotDays: number;
+  trialDays: number;
+  requirePaymentCardOnTrial: boolean;
+  termsVersion: string;
+  updatedAt?: string | null;
+}
+
+export interface UpdatePlatformSignupPolicyInput {
+  requireApproval: boolean;
+  earlyAccessPilotDays?: number;
+  trialDays?: number;
+  requirePaymentCardOnTrial?: boolean;
+  termsVersion?: string;
+}
+
 // ============================================================================
 // Aggregate Settings View
 // ============================================================================
@@ -328,4 +348,5 @@ export interface PlatformAllSettingsView {
   storage: PlatformStorageSettings;
   billing: PlatformBillingSettings;
   regionalDefaults?: PlatformRegionalDefaultsSettings;
+  signupPolicy?: PlatformSignupPolicySettings;
 }

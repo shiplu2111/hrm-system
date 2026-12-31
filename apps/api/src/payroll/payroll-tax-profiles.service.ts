@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   EmploymentStatus,
@@ -25,61 +26,20 @@ import { PrismaService } from '../database/prisma.service';
 import { CompanyScopeService } from '../organization/company-scope.service';
 import { EmployeeTaxProfilesService } from './employee-tax-profiles.service';
 import type { UpdateCompanyEmployeeTaxDeclarationDto } from './dto/payroll-tax-profiles.dto';
+import { SuperannuationPayrollService } from './superannuation-payroll.service';
+import {
+  calculateProgressiveAnnualTax,
+  calculateStatutoryAnnualIncomeTax,
+  normalizeTaxBracketTiers,
+  type StatutoryTaxConfigPayload,
+} from './statutory-tax.utils';
 import { formatDateOnly } from './payroll.utils';
+
+export { calculateProgressiveAnnualTax, normalizeTaxBracketTiers };
 
 const ZERO = new Decimal(0);
 const TWELVE = new Decimal(12);
 const HUNDRED = new Decimal(100);
-
-/** Normalizes both `{ min, max, rate }` (decimal or pct) and `{ from, to, rate, fixedAmount }` shapes. */
-export function normalizeTaxBracketTiers(rawBrackets: unknown): CompanyTaxBracketTier[] {
-  if (!Array.isArray(rawBrackets)) return [];
-
-  const rows: CompanyTaxBracketTier[] = [];
-  for (const item of rawBrackets) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = item as Record<string, unknown>;
-    const from = Number(rec.from ?? rec.min ?? 0);
-    const toRaw = rec.to ?? rec.max ?? null;
-    const to = toRaw === null || toRaw === undefined || toRaw === '' ? null : Number(toRaw);
-    const rateRaw = Number(rec.rate ?? 0);
-    const ratePercent = rateRaw > 0 && rateRaw <= 1 ? Number((rateRaw * 100).toFixed(4)) : rateRaw;
-    const fixedAmount = Number(rec.fixedAmount ?? 0);
-
-    if (!Number.isFinite(from) || !Number.isFinite(ratePercent)) continue;
-    rows.push({
-      from,
-      to: to !== null && Number.isFinite(to) ? to : null,
-      ratePercent,
-      fixedAmount: Number.isFinite(fixedAmount) ? fixedAmount : 0,
-    });
-  }
-
-  return rows.sort((a, b) => a.from - b.from);
-}
-
-/** Deterministic progressive income tax calculator in fixed Decimal precision. */
-export function calculateProgressiveAnnualTax(
-  taxableAnnualIncome: Decimal,
-  tiers: CompanyTaxBracketTier[],
-): Decimal {
-  if (taxableAnnualIncome.lte(ZERO) || tiers.length === 0) {
-    return ZERO;
-  }
-
-  let totalTax = ZERO;
-  for (const tier of tiers) {
-    const lower = new Decimal(tier.from);
-    if (taxableAnnualIncome.lte(lower)) continue;
-    const upper = tier.to === null ? taxableAnnualIncome : Decimal.min(taxableAnnualIncome, new Decimal(tier.to));
-    const slice = upper.minus(lower);
-    if (slice.lte(ZERO)) continue;
-    const rate = new Decimal(tier.ratePercent).div(HUNDRED);
-    totalTax = totalTax.plus(slice.mul(rate));
-  }
-
-  return totalTax.toDecimalPlaces(2);
-}
 
 function escapeCsvCell(value: string): string {
   const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
@@ -93,6 +53,7 @@ export class PayrollTaxProfilesService {
     private readonly companyScope: CompanyScopeService,
     private readonly sensitiveFields: SensitiveFieldService,
     private readonly employeeTaxProfiles: EmployeeTaxProfilesService,
+    @Optional() private readonly superannuationPayroll?: SuperannuationPayrollService,
   ) {}
 
   async getOverview(companyId: string): Promise<CompanyTaxProfilesOverviewResponse> {
@@ -100,7 +61,10 @@ export class PayrollTaxProfilesService {
     const todayStr = formatDateOnly(new Date());
     const todayDate = new Date(`${todayStr}T00:00:00.000Z`);
 
-    const statutory = await this.resolveStatutoryTax(company, todayDate);
+    const { summary: statutory, ruleConfig } = await this.resolveStatutoryTaxWithRule(
+      company,
+      todayDate,
+    );
 
     const employees = await this.prisma.unscoped.employee.findMany({
       where: {
@@ -131,67 +95,99 @@ export class PayrollTaxProfilesService {
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
     });
 
-    const rows: CompanyEmployeeTaxProfileRow[] = employees.map((emp) => {
-      const profile = emp.taxProfiles[0] ?? null;
-      const settings = (profile?.taxSettings ?? {}) as Record<string, unknown>;
+    const rows: CompanyEmployeeTaxProfileRow[] = await Promise.all(
+      employees.map(async (emp) => {
+        const profile = emp.taxProfiles[0] ?? null;
+        const settings = (profile?.taxSettings ?? {}) as Record<string, unknown>;
 
-      const annualGross = this.computeProjectedAnnualGross(emp.salaryStructures);
-      const d80c = this.toNonNegativeDecimal(settings.deductions80COrRetirement);
-      const dHra = this.toNonNegativeDecimal(settings.housingExemption);
-      const dMed = this.toNonNegativeDecimal(settings.medicalExemption);
-      const dOther = this.toNonNegativeDecimal(settings.otherExemptions);
-      const totalExemptions = d80c.plus(dHra).plus(dMed).plus(dOther);
-      const taxableIncome = Decimal.max(ZERO, annualGross.minus(totalExemptions));
+        const { annualBasic, annualGross } = this.computeProjectedAnnualSalary(
+          emp.salaryStructures,
+        );
+        const d80c = this.toNonNegativeDecimal(settings.deductions80COrRetirement);
+        const dHra = this.toNonNegativeDecimal(settings.housingExemption);
+        const dMed = this.toNonNegativeDecimal(settings.medicalExemption);
+        const dOther = this.toNonNegativeDecimal(settings.otherExemptions);
+        const declaredExemptions = d80c.plus(dHra).plus(dMed).plus(dOther);
 
-      const selectedRegimeKey =
-        typeof settings.taxRegime === 'string' && settings.taxRegime.trim()
-          ? settings.taxRegime.trim()
-          : statutory.regimes[0]?.key ?? 'standard';
+        let annualEmployeePf = ZERO;
+        let annualEmployerPf = ZERO;
+        if (this.superannuationPayroll && (ruleConfig?.includeEmployerSocialSecurityInTaxableSalary || ruleConfig?.investmentRebate)) {
+          try {
+            const pfRates = await this.superannuationPayroll.resolveRatesForEmployee(
+              emp.id,
+              todayDate,
+            );
+            if (pfRates) {
+              const pfBase = pfRates.contributionBase === 'basic' ? annualBasic : annualGross;
+              annualEmployeePf = pfBase.mul(pfRates.employeeContributionRate).div(HUNDRED);
+              annualEmployerPf = pfBase.mul(pfRates.employerContributionRate).div(HUNDRED);
+            }
+          } catch {
+            // Optional PF lookup when company/rule incomplete
+          }
+        }
 
-      const matchedRegime =
-        statutory.regimes.find(
-          (r) => r.key === selectedRegimeKey || r.label === selectedRegimeKey,
-        ) ?? statutory.regimes[0];
+        const selectedRegimeKey =
+          typeof settings.taxRegime === 'string' && settings.taxRegime.trim()
+            ? settings.taxRegime.trim()
+            : statutory.regimes[0]?.key ?? 'standard';
 
-      const bracketsToUse = matchedRegime?.brackets.length
-        ? matchedRegime.brackets
-        : statutory.brackets;
+        const matchedRegime =
+          statutory.regimes.find(
+            (r) => r.key === selectedRegimeKey || r.label === selectedRegimeKey,
+          ) ?? statutory.regimes[0];
 
-      const annualTax = calculateProgressiveAnnualTax(taxableIncome, bracketsToUse);
-      const monthlyTds = annualTax.div(TWELVE).toDecimalPlaces(2);
+        const bracketsToUse = matchedRegime?.brackets.length
+          ? matchedRegime.brackets
+          : statutory.brackets;
 
-      const rawVerification = settings.verificationStatus;
-      const verificationStatus: TaxProfileVerificationStatus = !profile
-        ? 'unconfigured'
-        : rawVerification === 'verified'
-          ? 'verified'
-          : 'pending';
+        const taxCalc = calculateStatutoryAnnualIncomeTax({
+          annualGrossCashSalary: annualGross,
+          annualEmployeePf,
+          annualEmployerPf,
+          declaredEligibleInvestment: this.toNonNegativeDecimal(
+            settings.eligibleInvestments ?? settings.investmentRebateDeclared,
+          ),
+          declaredManualExemptions: declaredExemptions,
+          taxZone: typeof settings.taxZone === 'string' ? settings.taxZone : null,
+          hasDisabledDependent: Boolean(settings.hasDisabledDependent),
+          brackets: bracketsToUse,
+          ruleConfig,
+        });
 
-      return {
-        employeeId: emp.id,
-        employeeNumber: emp.employeeNumber,
-        employeeName: `${emp.firstName} ${emp.lastName}`.trim(),
-        departmentName: emp.department?.name ?? null,
-        hasProfile: Boolean(profile),
-        maskedTaxId: this.sensitiveFields.mask(profile?.taxIdNumber) ?? '',
-        maskedBankAccount: this.sensitiveFields.mask(profile?.bankAccountNumber) ?? '',
-        taxRegime: matchedRegime?.label ?? selectedRegimeKey,
-        projectedAnnualGross: annualGross.toFixed(2),
-        exemptionsBreakdown: {
-          deductions80COrRetirement: d80c.toFixed(2),
-          housingExemption: dHra.toFixed(2),
-          medicalExemption: dMed.toFixed(2),
-          otherExemptions: dOther.toFixed(2),
-        },
-        totalExemptions: totalExemptions.toFixed(2),
-        taxableIncome: taxableIncome.toFixed(2),
-        annualTaxLiability: annualTax.toFixed(2),
-        monthlyWithholding: monthlyTds.toFixed(2),
-        currency: company.currency,
-        verificationStatus,
-        updatedAt: profile ? profile.updatedAt.toISOString() : null,
-      };
-    });
+        const rawVerification = settings.verificationStatus;
+        const verificationStatus: TaxProfileVerificationStatus = !profile
+          ? 'unconfigured'
+          : rawVerification === 'verified'
+            ? 'verified'
+            : 'pending';
+
+        return {
+          employeeId: emp.id,
+          employeeNumber: emp.employeeNumber,
+          employeeName: `${emp.firstName} ${emp.lastName}`.trim(),
+          departmentName: emp.department?.name ?? null,
+          hasProfile: Boolean(profile),
+          maskedTaxId: this.sensitiveFields.mask(profile?.taxIdNumber) ?? '',
+          maskedBankAccount: this.sensitiveFields.mask(profile?.bankAccountNumber) ?? '',
+          taxRegime: matchedRegime?.label ?? selectedRegimeKey,
+          projectedAnnualGross: taxCalc.totalSalaryIncome.toFixed(2),
+          exemptionsBreakdown: {
+            deductions80COrRetirement: d80c.toFixed(2),
+            housingExemption: dHra.toFixed(2),
+            medicalExemption: dMed.toFixed(2),
+            otherExemptions: dOther.plus(taxCalc.statutorySalaryExemption).toFixed(2),
+          },
+          totalExemptions: taxCalc.totalExemptions.toFixed(2),
+          taxableIncome: taxCalc.taxableIncome.toFixed(2),
+          annualTaxLiability: taxCalc.annualNetTax.toFixed(2),
+          monthlyWithholding: taxCalc.monthlyWithholding.toFixed(2),
+          currency: company.currency,
+          verificationStatus,
+          updatedAt: profile ? profile.updatedAt.toISOString() : null,
+        };
+      }),
+    );
 
     return {
       companyId: company.id,
@@ -339,10 +335,10 @@ export class PayrollTaxProfilesService {
     };
   }
 
-  private async resolveStatutoryTax(
+  private async resolveStatutoryTaxWithRule(
     company: Awaited<ReturnType<PayrollTaxProfilesService['loadCompanyWithCountry']>>,
     asOfDate: Date,
-  ): Promise<CompanyStatutoryTaxSummary> {
+  ): Promise<{ summary: CompanyStatutoryTaxSummary; ruleConfig: StatutoryTaxConfigPayload | null }> {
     // State-specific active published TaxBracket first, then country default published TaxBracket
     const stateBracket = company.stateProvinceId
       ? await this.prisma.unscoped.taxBracket.findFirst({
@@ -397,47 +393,72 @@ export class PayrollTaxProfilesService {
         });
       }
 
+      const rawRuleCfg =
+        json.ruleConfig && typeof json.ruleConfig === 'object'
+          ? (json.ruleConfig as StatutoryTaxConfigPayload)
+          : json.salaryExemption || json.investmentRebate || json.minimumTax
+            ? ({
+                salaryExemption: json.salaryExemption ?? null,
+                includeEmployerSocialSecurityInTaxableSalary: Boolean(
+                  json.includeEmployerSocialSecurityInTaxableSalary,
+                ),
+                investmentRebate: json.investmentRebate ?? null,
+                minimumTax: json.minimumTax ?? null,
+                disabledDependentThresholdAddition:
+                  typeof json.disabledDependentThresholdAddition === 'number'
+                    ? json.disabledDependentThresholdAddition
+                    : null,
+                autoWithholdInPayroll: Boolean(json.autoWithholdInPayroll),
+              } as StatutoryTaxConfigPayload)
+            : null;
+
       return {
-        countryId: company.country.id,
-        countryName: company.country.name,
-        countryIsoCode: company.country.isoCode,
-        currency: typeof json.currency === 'string' && json.currency ? json.currency : company.currency,
-        taxYear: countryBracket.taxYear,
-        sourceLabel:
-          countryBracket.sourceReference?.trim() ||
-          `${company.country.name} Statutory Tax Slabs`,
-        effectiveFrom: formatDateOnly(countryBracket.effectiveFrom),
-        brackets,
-        regimes,
+        summary: {
+          countryId: company.country.id,
+          countryName: company.country.name,
+          countryIsoCode: company.country.isoCode,
+          currency: typeof json.currency === 'string' && json.currency ? json.currency : company.currency,
+          taxYear: countryBracket.taxYear,
+          sourceLabel:
+            countryBracket.sourceReference?.trim() ||
+            `${company.country.name} Statutory Tax Slabs`,
+          effectiveFrom: formatDateOnly(countryBracket.effectiveFrom),
+          brackets,
+          regimes,
+        },
+        ruleConfig: rawRuleCfg,
       };
     }
 
     return {
-      countryId: company.country.id,
-      countryName: company.country.name,
-      countryIsoCode: company.country.isoCode,
-      currency: company.currency,
-      taxYear: null,
-      sourceLabel: `No published tax brackets configured for ${company.country.name}`,
-      effectiveFrom: null,
-      brackets: [],
-      regimes: [
-        {
-          key: 'standard',
-          label: `${company.country.isoCode} Standard Statutory`,
-          brackets: [],
-        },
-      ],
+      summary: {
+        countryId: company.country.id,
+        countryName: company.country.name,
+        countryIsoCode: company.country.isoCode,
+        currency: company.currency,
+        taxYear: null,
+        sourceLabel: `No published tax brackets configured for ${company.country.name}`,
+        effectiveFrom: null,
+        brackets: [],
+        regimes: [
+          {
+            key: 'standard',
+            label: `${company.country.isoCode} Standard Statutory`,
+            brackets: [],
+          },
+        ],
+      },
+      ruleConfig: null,
     };
   }
 
-  private computeProjectedAnnualGross(
+  private computeProjectedAnnualSalary(
     structures: Array<{
       amountOrFormula: unknown;
       payBasis: SalaryPayBasis;
       component: { name: string; type: PayComponentType; calculationType: PayComponentCalculationType };
     }>,
-  ): Decimal {
+  ): { annualBasic: Decimal; annualGross: Decimal } {
     let basicMonthly = ZERO;
     const earnings = structures.filter((s) => s.component.type === PayComponentType.earning);
 
@@ -464,7 +485,10 @@ export class PayrollTaxProfilesService {
       }
     }
 
-    return totalMonthly.mul(TWELVE).toDecimalPlaces(2);
+    return {
+      annualBasic: basicMonthly.mul(TWELVE).toDecimalPlaces(2),
+      annualGross: totalMonthly.mul(TWELVE).toDecimalPlaces(2),
+    };
   }
 
   private fixedMonthlyAmount(cfgRaw: unknown, payBasis: SalaryPayBasis): Decimal {

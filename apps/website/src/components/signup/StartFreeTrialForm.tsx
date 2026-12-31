@@ -162,6 +162,7 @@ export function StartFreeTrialForm({
 
   const [companyName, setCompanyName] = useState('');
   const [country, setCountry] = useState(initialCountry);
+  const [employeeCountBand, setEmployeeCountBand] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [workEmail, setWorkEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -386,6 +387,7 @@ export function StartFreeTrialForm({
       const response = await apiClient.signup.submit({
         companyName: companyName.trim(),
         country: country.trim(),
+        ...(employeeCountBand ? { employeeCountBand } : {}),
         workEmail: workEmail.trim().toLowerCase(),
         ownerName: ownerName.trim(),
         authMethod: 'password',
@@ -435,6 +437,9 @@ export function StartFreeTrialForm({
     [trialConfig],
   );
 
+  const isEarlyAccessMode =
+    submittedResult?.requireApproval ?? trialConfig?.requireApproval !== false;
+
   // Confirmation card after successful verification-email dispatch
   if (submittedResult) {
     return (
@@ -454,11 +459,16 @@ export function StartFreeTrialForm({
             {t('signup.submitted.title')}
           </h2>
           <p className="text-sm sm:text-base text-[rgb(var(--text-secondary))] leading-relaxed">
-            {t('signup.submitted.body', {
-              email: workEmail.trim().toLowerCase(),
-              hours: submittedResult.expiresInHours,
-              company: companyName.trim(),
-            })}
+            {t(
+              isEarlyAccessMode
+                ? 'signup.submitted.earlyAccessBody'
+                : 'signup.submitted.body',
+              {
+                email: workEmail.trim().toLowerCase(),
+                hours: submittedResult.expiresInHours,
+                company: companyName.trim(),
+              },
+            )}
           </p>
         </div>
 
@@ -666,6 +676,30 @@ export function StartFreeTrialForm({
               {showError('country')}
             </p>
           )}
+        </div>
+
+        {/* Employee Count Band */}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="signup-employee-band"
+            className="block text-sm font-semibold text-[rgb(var(--text-primary))]"
+          >
+            {t('signup.form.employeeCountBandLabel')}
+          </label>
+          <select
+            id="signup-employee-band"
+            name="employeeCountBand"
+            value={employeeCountBand}
+            onChange={(e) => setEmployeeCountBand(e.target.value)}
+            className={`${inputBaseClass} border-[rgb(var(--border-strong))]`}
+          >
+            <option value="">{t('signup.form.employeeCountBandPlaceholder')}</option>
+            <option value="1-25">1 – 25 employees</option>
+            <option value="26-100">26 – 100 employees</option>
+            <option value="101-250">101 – 250 employees</option>
+            <option value="251-500">251 – 500 employees</option>
+            <option value="500+">500+ employees</option>
+          </select>
         </div>
 
         {/* Owner Full Name */}
@@ -993,7 +1027,13 @@ export function StartFreeTrialForm({
           disabled={submitting}
           className="w-full"
         >
-          {submitting ? t('signup.form.submittingLabel') : t('signup.form.submitLabel')}
+          {submitting
+            ? t('signup.form.submittingLabel')
+            : t(
+                isEarlyAccessMode
+                  ? 'signup.form.earlyAccessSubmitLabel'
+                  : 'signup.form.submitLabel',
+              )}
         </Button>
 
         <p className="text-center text-xs text-[rgb(var(--text-muted))] pt-1">

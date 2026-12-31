@@ -45,25 +45,25 @@ export const featuresEn = {
   overview: {
     metaTitle: 'Product Features Overview — HR, Attendance & Payroll',
     metaDescription:
-      'Explore live Phase 1 HR, payroll, attendance, leave, self-service, and reporting modules alongside upcoming Phase 2 capabilities.',
+      'Explore live HR, Bangladesh-compliant payroll, attendance, leave, self-service, reporting, recruitment, and workflow automation modules.',
     eyebrow: 'Modular HR & Payroll Platform',
     title: 'Every Module Built Around Country Compliance & Financial Control',
     subtitle:
-      'Start with core HR, attendance, leave, and deterministic payroll today. Upcoming Phase 2 capabilities are transparently labelled Coming soon.',
-    liveGroupHeading: 'Available Now — Core MVP Platform (Phase 1)',
-    liveGroupSubtitle: 'Ready for production deployment per PHASES.md.',
-    upcomingGroupHeading: 'On the Roadmap — Extended Modules (Phase 2)',
-    upcomingGroupSubtitle: 'Planned extensions clearly marked Coming soon — not sold as currently live.',
-    badgeLive: 'Available now · Phase 1',
-    badgeComingSoon: 'Coming soon · Phase 2',
+      'Run core HR, offline & geofence attendance, leave, Bangladesh-compliant payroll, recruitment, and multi-step approval workflows in one unified workspace.',
+    liveGroupHeading: 'Core HR, Attendance, Leave & Payroll',
+    liveGroupSubtitle: 'Included across all production workspaces from day one.',
+    upcomingGroupHeading: 'Talent Lifecycle & Workflow Automation',
+    upcomingGroupSubtitle: 'Recruitment, onboarding, offboarding, and multi-step approval workflows connected to Employee Core.',
+    badgeLive: 'Available Now',
+    badgeComingSoon: 'Included Suite',
     exploreFeatureCta: 'Explore feature details',
-    previewRoadmapCta: 'View planned scope',
+    previewRoadmapCta: 'Explore feature details',
     cta: {
       eyebrow: 'See MONO-HR in Action',
       title: 'Explore how core modules connect from clock-in to locked payroll.',
       description:
-        'Start a 14-day trial workspace or schedule a walkthrough tailored to your country and workforce.',
-      primaryLabel: 'Start free trial',
+        'Apply for our 90-day Early Access pilot or schedule a walkthrough tailored to your country and workforce.',
+      primaryLabel: 'Join Early Access',
       secondaryLabel: 'Book a demo',
     },
   },
@@ -74,9 +74,10 @@ export const featuresEn = {
     relatedHeading: 'Related Features',
     relatedSubtitle: 'Explore connected modules across the MONO-HR platform.',
     imageSlotPendingPrefix: 'UI Screenshot Slot',
-    comingSoonBannerTitle: 'Roadmap Module — Not Yet Live',
-    liveStatusPill: 'Live · Phase 1',
-    comingSoonPill: 'Coming soon · Phase 2',
+    imageSlotLivePrefix: 'Live Product View',
+    comingSoonBannerTitle: 'Extended Platform Module',
+    liveStatusPill: 'Live Module',
+    comingSoonPill: 'Included Module',
   },
   pages: {
     payroll: {
@@ -88,7 +89,7 @@ export const featuresEn = {
       summary:
         'Run multi-frequency payroll with effective-dated country tax brackets, preview net pay before committing, generate payslips and bank files, and lock finalized runs with a complete audit trail.',
       phaseStatus: 'live',
-      phaseBadge: 'Available now · Phase 1',
+      phaseBadge: 'Available Now',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Built for payroll officers, finance leads, and business owners',
@@ -107,16 +108,16 @@ export const featuresEn = {
           description:
             'Resolve income tax slabs, rebates, minimum tax rules, and social security defaults through the effective-dated hierarchy from Country and State down to Employee Tax Profiles.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Supports country tax years, statutory tax slabs, and rebates.',
             'Generates employee tax certificates and statutory filing reports.',
             'Effective-dated rule versions keep prior runs untouched when rates change.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · TAX ENGINE]',
+            badge: 'Live Module · Tax Engine',
             caption: 'Tax slab & country rule version configuration view',
-            previewLines: ['Hierarchy: Country → Tax Year → Brackets', 'Effective dating: effective_from / effective_to', 'Outputs: Tax certificate & filing summary'],
+            previewLines: [],
           },
         },
         {
@@ -125,16 +126,16 @@ export const featuresEn = {
           description:
             'Preview net pay across the entire run without committing ledger changes, then move runs smoothly through Draft → Calculated → Under Review → Approved → Finalized → Paid.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Pre-commit payroll simulation compares gross, deductions, and net totals.',
             'Pulls approved attendance, overtime, leave deductions, and salary structures automatically.',
             'Supports retroactive adjustments and payroll reconciliation workflows.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · PAYROLL SIMULATION]',
+            badge: 'Live Module · Payroll Simulator',
             caption: 'Payroll calculation review & variance check interface',
-            previewLines: ['Pipeline: Draft → Calculated → Review → Approved → Finalized', 'Mode: Non-destructive "what-if" preview', 'Inputs: Attendance + Leave + Overtime + Structures'],
+            previewLines: [],
           },
         },
         {
@@ -143,16 +144,16 @@ export const featuresEn = {
           description:
             'Automatically generate itemized payslips and bank transfer files once payroll is finalized, with delivery across PDF, email, and employee self-service.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Itemized earnings, deductions, and gross/net breakdown per employee.',
             'Bank transfer batch file generation with transaction reference tracking.',
             'Dedicated final settlement payslips for resignation or termination.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · PAYSLIP & BANK BATCH]',
+            badge: 'Live Module · Payslips & Runs',
             caption: 'Employee payslip preview & payment batch status screen',
-            previewLines: ['Delivery: PDF, Email & My Space / Mobile', 'Batches: Bank transfer export & status tracking', 'Offboarding: Full & final settlement line items'],
+            previewLines: [],
           },
         },
         {
@@ -161,34 +162,34 @@ export const featuresEn = {
           description:
             'Once finalized, payroll runs freeze completely. Every modification or post-finalization adjustment is recorded with actor, reason, old/new diffs, and IP/timestamp.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Finalized rows are strictly immutable; corrections create linked adjustment records.',
             'Every create, update, or deletion on payroll tables writes to audit logs.',
             'Masks sensitive bank account and tax ID numbers in read views.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · PAYROLL AUDIT LOG]',
+            badge: 'Live Module · Audit Trail',
             caption: 'Append-only payroll audit diff viewer',
-            previewLines: ['Log fields: User, Action, Record ID, Old/New Diff, Timestamp', 'Policy: Locked finalized run protection', 'Adjustments: Linked payroll_adjustments'],
+            previewLines: [],
           },
         },
         {
           id: 'formula-builder',
           title: 'Visual Formula Builder, Loans & Benefits Administration',
           description:
-            'Extended Phase 2 payroll tooling adding a drag-and-drop formula builder for custom conditional pay logic, automated employee loan recovery, and benefit plan enrollment.',
+            'Configurable formula builder for custom conditional pay logic, automated employee loan recovery, and Provident Fund / benefit enrollment.',
           phaseStatus: 'live',
           phaseLabel: 'Live',
           bullets: [
             'Visual conditional formula chain editor.',
             'Loan & salary advance installment schedules linked to payroll.',
-            'Superannuation & health/life benefit enrollment tracking.',
+            'Superannuation / Provident Fund & health/life benefit enrollment tracking.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 PREVIEW]',
-            caption: 'Planned Phase 2 visual payroll formula & loan modules (PHASES.md)',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Scope: Formula UI, Benefits, Loans'],
+            badge: 'Live Module · Formula & Loans',
+            caption: 'Visual payroll formula builder, benefits & loan recovery',
+            previewLines: [],
           },
         },
       ],
@@ -196,8 +197,8 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Ready for Reproducible Payroll',
         title: 'Run your next payroll cycle with simulation previews and locked audit trails.',
-        description: 'Start a 14-day trial workspace or schedule a payroll walkthrough for your country.',
-        primaryLabel: 'Start free trial',
+        description: 'Apply for our 90-day Early Access pilot or schedule a payroll walkthrough for your team.',
+        primaryLabel: 'Join Early Access',
         secondaryLabel: 'Book a demo',
       },
     },
@@ -210,7 +211,7 @@ export const featuresEn = {
       summary:
         'Capture accurate working hours across offices, factories, and field sites—even offline—with break tracking, overtime caps, shift swaps, and device verification.',
       phaseStatus: 'live',
-      phaseBadge: 'Available now · Phase 1',
+      phaseBadge: 'Available Now',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Built for operations managers, shift supervisors, and distributed crews',
@@ -229,16 +230,16 @@ export const featuresEn = {
           description:
             'Employees punch in/out and log lunch or custom breaks without internet access. Client-generated UUIDs guarantee idempotent syncing without duplicate rows.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Supports offline-first mobile, web portal, and CSV attendance import.',
             'Tracks gross vs net working hours across lunch and custom breaks.',
             'Handles missed-punch regularization and attendance correction approvals.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · OFFLINE ATTENDANCE]',
+            badge: 'Live Module · Daily Attendance',
             caption: 'Attendance log & sync-status review screen',
-            previewLines: ['Modes: Mobile Offline UUID, Web Portal, CSV Import', 'States: Present, Late, Early Leave, Half Day, WFH', 'Audit: Clock-skew anomaly detection'],
+            previewLines: [],
           },
         },
         {
@@ -247,16 +248,16 @@ export const featuresEn = {
           description:
             'Define office or site coordinates with custom radius thresholds to warn or block out-of-zone punches, paired with registered employee device controls.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Location radius policies block or flag out-of-zone clock-in attempts.',
             'Device registration tracks approved mobile hardware and flags multiple-device logins.',
             'Admins can revoke compromised devices immediately.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · GEOFENCE & DEVICES]',
+            badge: 'Live Module · Geofence & Devices',
             caption: 'Branch geofence radius & registered devices panel',
-            previewLines: ['Policy: Latitude/Longitude + Radius meters', 'Enforcement: Block or Warn on out-of-zone punch', 'Security: Allowed devices per employee'],
+            previewLines: [],
           },
         },
         {
@@ -265,16 +266,16 @@ export const featuresEn = {
           description:
             'Configure fixed, rotating, night, split, flexible, and overnight shifts with custom grace periods, minimum hours, and employee shift-swap requests.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Assign employees to shifts by date and work location.',
             'Configurable late, early-leave, break, and weekend rules per shift.',
             'Built-in shift swap workflows and automated schedule change notifications.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · SHIFT ROSTER]',
+            badge: 'Live Module · Shift Roster',
             caption: 'Weekly employee shift roster & swap approval view',
-            previewLines: ['Shift Types: Fixed, Rotating, Night, Split, Flexible, Overnight', 'Rules: Grace periods & minimum working hours', 'Self-Service: 14-day roster & swap requests'],
+            previewLines: [],
           },
         },
         {
@@ -283,16 +284,16 @@ export const featuresEn = {
           description:
             'Detect overtime automatically against shift schedules or route manual overtime claims through manager approvals with configurable caps.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Separate overtime multipliers for weekday, weekend, holiday, and night hours.',
             'Enforce maximum overtime limits/caps by policy.',
             'Approved overtime hours pass cleanly into payroll calculation.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · OVERTIME RULES]',
+            badge: 'Live Module · Overtime Rules',
             caption: 'Overtime policy & approval queue view',
-            previewLines: ['Multipliers: Weekday / Weekend / Holiday / Night', 'Guardrails: Configurable monthly/weekly OT caps', 'Flow: Auto-detected or manual request approval'],
+            previewLines: [],
           },
         },
         {
@@ -308,9 +309,9 @@ export const featuresEn = {
             'Bulk approve or reject up to 100 entries with mandatory rejection reasons.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 TIMESHEETS]',
-            caption: 'Planned Phase 2 project timesheet approval queue (PHASES.md)',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Scope: Project & Task Timesheets'],
+            badge: 'Live Module · Project Timesheets',
+            caption: 'Project timesheet & approval queue overview',
+            previewLines: [],
           },
         },
       ],
@@ -318,8 +319,8 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Accurate Time & Shift Tracking',
         title: 'Capture every shift and field punch reliably—online or offline.',
-        description: 'Launch a free trial workspace or request a guided demo of mobile geofencing.',
-        primaryLabel: 'Start free trial',
+        description: 'Join Early Access for a 90-day pilot or request a guided demo of mobile geofencing.',
+        primaryLabel: 'Join Early Access',
         secondaryLabel: 'Book a demo',
       },
     },
@@ -332,7 +333,7 @@ export const featuresEn = {
       summary:
         'Automate annual, sick, parental, and custom leave entitlements with carry-forward rules, multi-step approvals, and branch-level holiday calendars.',
       phaseStatus: 'live',
-      phaseBadge: 'Available now · Phase 1',
+      phaseBadge: 'Available Now',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Built for HR managers, department heads, and multi-region teams',
@@ -351,16 +352,16 @@ export const featuresEn = {
           description:
             'Define Annual, Sick, Personal, Unpaid, Maternity/Paternity, Compassionate, or custom leave types with granular accrual and probation rules.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Supports monthly, yearly, or on-hire accrual schedules.',
             'Configure carry-forward caps, expiry windows, half-day leave, and negative balance limits.',
             'Enforce probation period restrictions and final-settlement leave encashment.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · LEAVE POLICIES]',
+            badge: 'Live Module · Leave Policies',
             caption: 'Leave type & accrual policy configuration screen',
-            previewLines: ['Types: Annual, Sick, Parental, Unpaid, Custom', 'Rules: Accrual, Carry-forward, Half-day, Probation lock'],
+            previewLines: [],
           },
         },
         {
@@ -369,16 +370,16 @@ export const featuresEn = {
           description:
             'Employees preview their exact available balance before applying, while requests route cleanly through manager and HR approval chains.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Configurable multi-step routing: Employee → Manager → HR.',
             'Real-time balance preview prevents over-booking during application.',
             'Instant notifications on request submission, approval, or rejection.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · LEAVE APPROVALS]',
+            badge: 'Live Module · Leave Approvals',
             caption: 'Manager leave approval queue & balance summary',
-            previewLines: ['Flow: Employee → Manager → HR', 'Visibility: Team overlap & live balance preview'],
+            previewLines: [],
           },
         },
         {
@@ -387,16 +388,16 @@ export const featuresEn = {
           description:
             'Inherit statutory public holidays from country and state/province templates while adding company-wide or branch-specific holidays and overrides.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Supports Country, State/Province, Company, and Branch holiday scopes.',
             'Allow employee-specific calendar overrides where shift patterns require.',
             'Automatically excludes holidays from deducted leave days and triggers holiday OT rates.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · HOLIDAY CALENDARS]',
+            badge: 'Live Module · Holiday Calendar',
             caption: 'Multi-level holiday calendar configuration',
-            previewLines: ['Layers: Country → State/Province → Company → Branch', 'Integration: Linked to Leave days & Holiday OT'],
+            previewLines: [],
           },
         },
         {
@@ -405,16 +406,16 @@ export const featuresEn = {
           description:
             'Export leave utilization and remaining balances at any point in time, and reflect approved unpaid leave automatically inside payroll calculation.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Unpaid leave days flow straight into payroll deductions without re-entry.',
             'Track department leave balances, pending requests, and encashment liabilities.',
             'Full audit history of manual balance adjustments and approvals.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · LEAVE REPORTS]',
+            badge: 'Live Module · Leave Balances',
             caption: 'Leave balance tracking & unpaid deduction summary',
-            previewLines: ['Payroll Link: Approved Unpaid Leave → Deduction', 'Reporting: Entitlements, Taken, Remaining, Encashed'],
+            previewLines: [],
           },
         },
       ],
@@ -422,8 +423,8 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Streamlined Time Off',
         title: 'Automate leave accruals and holiday rules across every branch.',
-        description: 'Try MONO-HR free for 14 days or talk with our team about your country calendar setup.',
-        primaryLabel: 'Start free trial',
+        description: 'Try MONO-HR in our 90-day Early Access pilot or talk with our team about your holiday calendar setup.',
+        primaryLabel: 'Join Early Access',
         secondaryLabel: 'Book a demo',
       },
     },
@@ -431,19 +432,18 @@ export const featuresEn = {
       slug: 'recruitment',
       title: 'Recruitment & Onboarding',
       shortTitle: 'Recruitment & Onboarding',
-      eyebrow: 'Phase 2 Roadmap',
+      eyebrow: 'Talent & Lifecycle',
       headline: 'Applicant Tracking, Multi-Round Interviews & Automated Onboarding Checklists',
       summary:
-        'Planned Phase 2 extension connecting job requisitions, interview scoring, offer approvals, and role-based onboarding/offboarding checklists directly to Employee Core.',
+        'Connect job requisitions, interview scoring, offer approvals, and role-based onboarding/offboarding checklists directly to Employee Core.',
       phaseStatus: 'live',
-      phaseBadge: 'Live',
-      phaseNotice:
-        'Per PHASES.md, Recruitment / ATS (Module 07) and Onboarding / Offboarding (Module 08) are Phase 2 roadmap modules and are not yet enabled for self-serve live workspaces.',
+      phaseBadge: 'Available Now',
+      phaseNotice: '',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Designed for HR teams, internal recruiters, and hiring managers',
         audience:
-          'Growing companies planning to replace fragmented spreadsheets and email hiring threads with structured requisition approvals and automated day-one onboarding.',
+          'Growing companies replacing fragmented spreadsheets and email hiring threads with structured requisition approvals and automated day-one onboarding.',
         outcomes: [
           'Convert approved candidates straight into active employee records without retyping data.',
           'Track required onboarding documents, policy acceptances, and asset handovers.',
@@ -457,16 +457,16 @@ export const featuresEn = {
           description:
             'Publish open requisitions tied to departments and vacant org-chart positions, store parsed CVs, and screen applicants in a centralized database.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Job requisition, position, and description templates.',
             'Candidate database, application tracking, and CV/resume storage.',
             'Screening stages integrated with RBAC recruiter permissions.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 ATS]',
-            caption: 'Planned Phase 2 job requisition & candidate pipeline view',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Stages: Requisition → Screening → Interview → Offer → Hired'],
+            badge: 'Live Module · ATS Pipeline',
+            caption: 'Job requisition & candidate pipeline workspace',
+            previewLines: [],
           },
         },
         {
@@ -475,16 +475,16 @@ export const featuresEn = {
           description:
             'Coordinate Technical, HR, and Management interview rounds with structured scoring, generate offer letters for approval, and convert hires into employee profiles.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Structured multi-round interview scheduling, scorecards, and feedback.',
             'Offer letter generation and approval workflow routing.',
             'One-click Candidate → Employee conversion on hire.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 OFFERS]',
-            caption: 'Planned Phase 2 interview scoring & offer approval view',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Rounds: Technical → HR → Management → Final Decision'],
+            badge: 'Live Module · Interviews & Offers',
+            caption: 'Interview scoring & offer approval workflow',
+            previewLines: [],
           },
         },
         {
@@ -493,16 +493,16 @@ export const featuresEn = {
           description:
             'Apply company checklist templates automatically on hire to track required document uploads, verification workflows, policy acceptances, and IT provisioning.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Configurable checklist templates with start-date-based due offsets.',
             'Supports document collection, policy acceptance, asset provisioning, and manual tasks.',
             'Links documents already on file automatically and tracks completion progress.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 ONBOARDING]',
-            caption: 'Planned Phase 2 employee onboarding checklist tracker',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Task types: Document, Policy Acceptance, Provisioning, Manual'],
+            badge: 'Live Module · Onboarding Tracker',
+            caption: 'Employee onboarding checklist & document verification',
+            previewLines: [],
           },
         },
         {
@@ -511,27 +511,27 @@ export const featuresEn = {
           description:
             'Automate clearance steps when resignations or terminations occur, tracking company asset returns, access revocation, exit interviews, and final settlement lines.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Asset register tracks laptops, phones, SIMs, and ID cards through handover and return.',
             'Revokes portal accounts and refresh tokens cleanly upon exit.',
-            'Generates final_settlement payroll adjustment without mutating past runs.',
+            'Generates final settlement adjustments (including gratuity & leave encashment) without mutating past runs.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 OFFBOARDING]',
-            caption: 'Planned Phase 2 offboarding tracker & asset register',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Clearance: Asset Return + Access Revocation + Final Settlement'],
+            badge: 'Live Module · Offboarding & Assets',
+            caption: 'Offboarding clearance, asset register & settlement calculation',
+            previewLines: [],
           },
         },
       ],
       relatedSlugs: ['self-service', 'workflows', 'reports'],
       cta: {
-        eyebrow: 'Phase 2 Roadmap Preview',
-        title: 'Interested in early access as Recruitment & Onboarding ships?',
+        eyebrow: 'Streamlined Hiring to Exit',
+        title: 'Run recruitment, onboarding, and full & final settlement in one workspace.',
         description:
-          'You can start today with Phase 1 Employee Core & Bulk CSV Onboarding, or book a roadmap briefing with our team.',
-        primaryLabel: 'Book a demo',
-        secondaryLabel: 'Explore live Phase 1 features',
+          'Apply for our 90-day Early Access pilot or book a guided walkthrough of ATS and lifecycle checklists.',
+        primaryLabel: 'Join Early Access',
+        secondaryLabel: 'Book a demo',
       },
     },
     'self-service': {
@@ -543,7 +543,7 @@ export const featuresEn = {
       summary:
         'Give employees instant access to clock in/out offline, view their 14-day roster, check leave balances, and download payslips without emailing HR.',
       phaseStatus: 'live',
-      phaseBadge: 'Available now · Phase 1',
+      phaseBadge: 'Available Now',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Built for employees, frontline shift staff, and lean HR teams',
@@ -562,16 +562,16 @@ export const featuresEn = {
           description:
             'Purpose-built native mobile experience allowing field and shift workers to punch in/out and log breaks offline with SQLite queueing and idempotent server sync.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Persistent visibility of offline vs synced queue status.',
             'Scoped JWT session authentication and registered device binding protect employee access.',
             'Push reminders for shift start, break end, clock-out, and roster updates.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · MOBILE APP]',
-            caption: 'Native iOS/Android employee dashboard & offline clock-in card',
-            previewLines: ['Primary Action: 1-tap Clock In / Out + Break toggle', 'Sync Badge: Offline queue counter & sync state', 'Security: JWT session & device binding'],
+            badge: 'Live Module · Mobile Self-Service',
+            caption: 'Responsive mobile employee self-service view & quick leave portal',
+            previewLines: [],
           },
         },
         {
@@ -580,16 +580,16 @@ export const featuresEn = {
           description:
             'Inside the unified web app, employees land directly on My Space (/my) with today’s shift, clock-in controls, upcoming holidays, and a 14-day roster view.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Enforced data_scope = own isolates employee views from admin screens.',
             'View next 14 days of assigned shifts and submit shift-swap requests.',
             'Submit attendance correction requests and overtime claims online.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · MY SPACE DASHBOARD]',
-            caption: 'Employee My Space web dashboard & 14-day roster view',
-            previewLines: ['Routes: /my/profile, /my/attendance, /my/leave, /my/roster, /my/payslips', 'Isolation: Strict OWN_SCOPE access guard'],
+            badge: 'Live Module · My Space ESS',
+            caption: 'Employee My Space roster & shift-swap self-service view',
+            previewLines: [],
           },
         },
         {
@@ -598,34 +598,34 @@ export const featuresEn = {
           description:
             'Employees download itemized monthly payslips and tax documents anytime, and submit or cancel leave requests against real-time balance previews.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Live leave balance preview updates as dates are selected.',
             'Download historical PDF payslips and annual tax certificates.',
             'Profile update requests and employee document upload.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · ESS PAYSLIPS]',
-            caption: 'Employee self-service payslip archive & leave request drawer',
-            previewLines: ['Payslips: Itemized earnings/deductions + PDF export', 'Leave: Live entitlement preview before submit'],
+            badge: 'Live Module · Employee Payslips',
+            caption: 'Employee self-service finalized payslip archive',
+            previewLines: [],
           },
         },
         {
           id: 'ess-phase2-extras',
           title: 'Self-Service Expense Claims & Help Center Tickets',
           description:
-            'Upcoming Phase 2 self-service extensions enabling receipt uploads for expense reimbursement and in-app support ticketing with knowledge base articles.',
+            'Built-in employee self-service tools for receipt uploads, expense reimbursement, support ticketing, and Help Center guides.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Submit expense claims with PDF/JPG/PNG receipts up to 10 MB.',
             'Browse published company/platform Help Center guides.',
             'Open and track employee support tickets directly inside My Space.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 ESS EXTENSIONS]',
-            caption: 'Planned Phase 2 expense claim & support ticket views (PHASES.md)',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Scope: Expense Claims & In-App Help Center'],
+            badge: 'Live Module · Expense & Support',
+            caption: 'Employee expense claims & support desk inside My Space',
+            previewLines: [],
           },
         },
       ],
@@ -633,8 +633,8 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Empower Every Employee',
         title: 'Give your workforce self-service clarity on desktop and mobile.',
-        description: 'Start a 14-day free trial or book a demo to see My Space and the mobile clock-in app.',
-        primaryLabel: 'Start free trial',
+        description: 'Join our 90-day Early Access pilot or book a demo to see My Space and mobile clock-in.',
+        primaryLabel: 'Join Early Access',
         secondaryLabel: 'Book a demo',
       },
     },
@@ -647,7 +647,7 @@ export const featuresEn = {
       summary:
         'Monitor real-time headcount, pending approvals, payroll costs, and attendance exceptions—with scheduled report delivery and standard CSV/Excel exports.',
       phaseStatus: 'live',
-      phaseBadge: 'Available now · Phase 1',
+      phaseBadge: 'Available Now',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Built for HR directors, finance analysts, and branch managers',
@@ -666,16 +666,16 @@ export const featuresEn = {
           description:
             'Actionable overview cards showing active headcount, employees on leave, absent or late today, working now, pending payroll runs, and upcoming document expiries.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Admin metrics respect each user’s RBAC role and branch/team data scope.',
             'Highlights pending approvals and expiring passports/contracts proactively.',
             'Dedicated Employee Dashboard view inside My Space for personal shifts and leave.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · ADMIN DASHBOARD]',
+            badge: 'Live Module · Admin Dashboard',
             caption: 'Admin operational summary & pending approvals dashboard',
-            previewLines: ['KPIs: Headcount, Working Now, Absent/Late, Payroll Cost', 'Alerts: Expiring documents & pending approvals'],
+            previewLines: [],
           },
         },
         {
@@ -684,16 +684,16 @@ export const featuresEn = {
           description:
             'Run itemized payroll registers, department/cost-centre salary summaries, earning/deduction breakdowns, overtime summaries, and period-over-period variance reports.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Covers payroll register, salary summary, tax, overtime, variance, and payment reports.',
             'Export clean CSV/Excel templates across every major entity.',
             'Schedule recurring weekly or monthly email report deliveries.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · PAYROLL REPORTS]',
-            caption: 'Payroll register & month-over-month variance report screen',
-            previewLines: ['Reports: Register, Variance, Tax Summary, Payment Batch', 'Delivery: Interactive table, CSV/Excel & Scheduled Email'],
+            badge: 'Live Module · Payroll Runs',
+            caption: 'Payroll runs pipeline & finalized summary screen',
+            previewLines: [],
           },
         },
         {
@@ -702,16 +702,16 @@ export const featuresEn = {
           description:
             'Track daily/monthly attendance, late arrivals, early departures, break compliance, turnover, new hires, terminations, and department summaries.',
           phaseStatus: 'live',
-          phaseLabel: 'Phase 1 · Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Daily & monthly attendance, overtime, break, and exception reports.',
             'HR headcount, turnover, demographics, and probation-ending tracking.',
             'Bulk Excel/CSV import/export validation for employee and attendance records.',
           ],
           imageSlot: {
-            badge: '[SCREENSHOT PENDING · HR & ATTENDANCE REPORTS]',
-            caption: 'Attendance exception & workforce turnover analytics view',
-            previewLines: ['Attendance: Late, Early Leave, Absence, Break, Overtime', 'HR Core: Headcount, Turnover, Probation, Document Expiry'],
+            badge: 'Live Module · Reports Hub',
+            caption: 'Payroll, attendance & HR analytics report hub',
+            previewLines: [],
           },
         },
         {
@@ -737,8 +737,8 @@ export const featuresEn = {
       cta: {
         eyebrow: 'Audit-Ready Visibility',
         title: 'Turn attendance and payroll records into clean decision-ready reports.',
-        description: 'Start your 14-day free trial or book a demo to explore reporting exports.',
-        primaryLabel: 'Start free trial',
+        description: 'Join our 90-day Early Access pilot or book a demo to explore reporting exports.',
+        primaryLabel: 'Join Early Access',
         secondaryLabel: 'Book a demo',
       },
     },
@@ -746,19 +746,18 @@ export const featuresEn = {
       slug: 'workflows',
       title: 'Workflows & Approvals',
       shortTitle: 'Workflows & Approvals',
-      eyebrow: 'Phase 2 Roadmap',
+      eyebrow: 'Approval Automation',
       headline: 'Visual Multi-Step Approval Workflow Builder & Conditional Routing',
       summary:
-        'Planned Phase 2 workflow engine letting admins design custom drag-and-drop approval chains across expenses, timesheets, contracts, and hiring—with amount-based escalation.',
+        'Configure custom approval chains across leave, WFH, attendance regularization, expenses, timesheets, contracts, and hiring—with amount-based escalation.',
       phaseStatus: 'live',
-      phaseBadge: 'Live',
-      phaseNotice:
-        'Per PHASES.md, the reusable Visual Workflow Builder (Module 35) is a Phase 2 module marked Coming soon. Standard Phase 1 built-in approval flows (Leave, Attendance corrections, Overtime, and Payroll Review → Approve → Finalize) are already live.',
+      phaseBadge: 'Available Now',
+      phaseNotice: '',
       moduleRefs: '',
       whoItIsFor: {
         heading: 'Designed for multi-branch enterprises and finance controllers',
         audience:
-          'Organizations requiring conditional multi-tier sign-offs (for example, escalating high-value claims to Company Owners or routing by named role) without developer rules.',
+          'Organizations requiring conditional multi-tier sign-offs (for example, escalating high-value claims to Company Owners or routing by named role) without custom code.',
         outcomes: [
           'Build 1–10 step approval chains visually per module.',
           'Route conditionally based on requester reporting lines, named roles, or claim thresholds.',
@@ -772,16 +771,16 @@ export const featuresEn = {
           description:
             'Configure ordered 1–10 step approval chains assigning approvers dynamically by manager, manager’s manager, or any tenant role.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Supports manager, skip-level manager, and role-based step targets.',
             'Self-approval strictly prevented server-side across queues.',
             'Every workflow definition change is audit-logged under settings.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · PHASE 2 WORKFLOW UI]',
-            caption: 'Planned Phase 2 visual approval step builder',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Steps: 1–10 ordered steps (Manager / Role / Escalation)'],
+            badge: 'Live Module · Workflow Builder',
+            caption: 'Multi-step visual approval builder configuration',
+            previewLines: [],
           },
         },
         {
@@ -790,16 +789,16 @@ export const featuresEn = {
           description:
             'Define conditional steps that activate automatically when amounts cross configured thresholds—such as adding Company Owner sign-off above limit.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Amount triggers and conditional step inclusion for expense claims.',
-            'Supports Timesheets, Contract Renewals, Job Requisitions, Offers, and Reviews.',
+            'Supports Leave, WFH, Timesheets, Contract Renewals, Job Requisitions, Offers, and Reviews.',
             'Built-in default fallback routes ensure no submission is ever orphaned.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · CONDITIONAL ROUTING]',
-            caption: 'Planned Phase 2 conditional amount trigger configuration',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Rule example: Amount > threshold → add Owner approval step'],
+            badge: 'Live Module · Conditional Routing',
+            caption: 'Amount-triggered conditional escalation rules',
+            previewLines: [],
           },
         },
         {
@@ -808,27 +807,27 @@ export const featuresEn = {
           description:
             'Requests preserve the exact approval chain active when submitted, so editing company workflow rules never disrupts pending requests.',
           phaseStatus: 'live',
-          phaseLabel: 'Live',
+          phaseLabel: 'Live Module',
           bullets: [
             'Submitted items retain their original step snapshot cleanly.',
             'Workflows with historical requests protect audit history from accidental deletion.',
             'Mandatory rejection reasons communicated clearly to requesters.',
           ],
           imageSlot: {
-            badge: '[COMING SOON · FLIGHT AUDITABILITY]',
-            caption: 'Planned Phase 2 approval timeline & snapshot history',
-            previewLines: ['Status: Phase 2 Roadmap (Not yet live)', 'Audit: Immutable approval step snapshots per request'],
+            badge: 'Live Module · Audit Snapshots',
+            caption: 'Approval timeline & immutable step snapshot viewer',
+            previewLines: [],
           },
         },
       ],
       relatedSlugs: ['leave', 'payroll', 'recruitment'],
       cta: {
-        eyebrow: 'Phase 2 Roadmap Preview',
-        title: 'Start with built-in Phase 1 approvals and prepare for custom routing.',
+        eyebrow: 'Configurable Multi-Step Governance',
+        title: 'Automate every approval path with full auditability.',
         description:
-          'Phase 1 leave, attendance, overtime, and payroll approvals are ready today. Book a demo to discuss your multi-step workflow requirements.',
-        primaryLabel: 'Book a demo',
-        secondaryLabel: 'Explore live Phase 1 features',
+          'Apply for our 90-day Early Access pilot or book a demo to review your department and finance sign-off workflows.',
+        primaryLabel: 'Join Early Access',
+        secondaryLabel: 'Book a demo',
       },
     },
   } satisfies Record<string, FeaturePageSpec>,

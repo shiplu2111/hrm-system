@@ -39,6 +39,11 @@ export class CreatePlatformPlanDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ description: 'Private/bespoke custom plan hidden from public pricing', default: false })
+  @IsBoolean()
+  @IsOptional()
+  isCustom?: boolean;
 }
 
 export class UpdatePlatformPlanDto {
@@ -66,6 +71,11 @@ export class UpdatePlatformPlanDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiPropertyOptional({ description: 'Private/bespoke custom plan hidden from public pricing' })
+  @IsBoolean()
+  @IsOptional()
+  isCustom?: boolean;
 }
 
 export class PlanLimitItemDto {

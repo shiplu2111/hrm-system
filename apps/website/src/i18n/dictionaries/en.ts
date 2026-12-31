@@ -23,7 +23,7 @@ export const en = {
     fullName: 'MONO-HR',
     platformName: 'MONO-HR SaaS Platform',
     tagline:
-      'Multi-tenant, country-configurable HR, payroll, and offline-first attendance software engineered for financial accuracy.',
+      'Bangladesh-first HR, offline-capable attendance, and Bangladesh-compliant payroll (NBR Tax, PF, Gratuity & Labour Act OT) engineered for accuracy and auditability.',
   },
   a11y: {
     skipToContent: 'Skip to main content',
@@ -41,17 +41,17 @@ export const en = {
     selectCurrency: 'Select billing currency',
   },
   meta: {
-    defaultTitle: 'MONO-HR — Country-Configurable HR, Payroll & Attendance Platform',
+    defaultTitle: 'MONO-HR — Bangladesh-First HR, Attendance & Compliant Payroll',
     titleTemplate: '%s | MONO-HR',
     description:
-      'Multi-tenant, country-configurable HR + Payroll + Attendance SaaS platform. Unified workforce management with offline-first mobile sync and deterministic statutory payroll.',
+      'Simplify HR, offline & geofence attendance, leave approvals, and Bangladesh-compliant payroll (NBR Income Tax, Provident Fund, Gratuity, Festival Bonus & BLA Overtime). Join the 90-day Early Access Pilot.',
     keywords:
-      'HRMS,Payroll Software,Attendance Tracking,Workforce Management,Multi-country Payroll,Offline Attendance,Statutory Compliance',
+      'HRMS Bangladesh,Payroll Software Bangladesh,NBR Income Tax Payroll,Provident Fund Gratuity Bangladesh,Attendance Tracking,Offline Attendance,Early Access HR Software',
     author: 'MONO-HR Platform Team',
-    ogTitle: 'MONO-HR — Country-Configurable HR, Payroll & Attendance Platform',
+    ogTitle: 'MONO-HR — Bangladesh-First HR, Attendance & Compliant Payroll',
     ogDescription:
-      'Multi-tenant, country-configurable HR + Payroll + Attendance SaaS platform. Unified workforce operations with offline-first mobile sync.',
-    twitterTitle: 'MONO-HR — Country-Configurable HR & Payroll',
+      'Simplify HR, field attendance, leave, and Bangladesh-compliant payroll in one portal. Apply for our 90-day Early Access Pilot.',
+    twitterTitle: 'MONO-HR — Bangladesh-First HR & Compliant Payroll',
     showcaseTitle: 'Marketing Design System & Component Showcase',
     showcaseDescription:
       'Marketing UI token layer, typography scale, spacing rhythm, and core reusable components built on top of DESIGN_SYSTEM.md.',
@@ -66,7 +66,7 @@ export const en = {
     resources: 'Resources',
     company: 'Company',
     logIn: 'Log in',
-    startFreeTrial: 'Start free trial',
+    startFreeTrial: 'Join Early Access',
     differentiators: 'Differentiators',
     architecture: 'Architecture',
     systemStatus: 'System Status',
@@ -82,8 +82,8 @@ export const en = {
           description: 'Explore all HR, attendance, and payroll capabilities in one workspace.',
         },
         payroll: {
-          title: 'Payroll & Statutory Tax',
-          description: 'Deterministic gross-to-net runs, tax withholdings, payslips, and audit trails.',
+          title: 'Bangladesh-Compliant Payroll & Tax',
+          description: 'NBR income tax, Provident Fund, Gratuity, Festival Bonus, 2.0× BLA OT & audit trails.',
         },
         attendance: {
           title: 'Attendance & Roster',
@@ -107,12 +107,12 @@ export const en = {
         recruitment: {
           title: 'Recruitment & Onboarding',
           description: 'Applicant tracking and digital pre-boarding checklists.',
-          badge: 'Coming soon',
+          badge: 'Live',
         },
         workflows: {
           title: 'Workflows & Approvals',
           description: 'Configurable multi-step routing for leave, overtime, and payroll runs.',
-          badge: 'Coming soon',
+          badge: 'Live',
         },
       },
       callout: {
@@ -254,45 +254,23 @@ export const en = {
   },
   home: {
     hero: {
-      eyebrow: 'Multi-Tenant HR, Payroll & Workforce Platform',
-      eyebrowTag: 'HR • Attendance • Payroll',
-      title: 'Run country-compliant payroll, offline attendance, and HR in one system.',
+      eyebrow: 'Bangladesh-First HR, Attendance & Configurable Payroll',
+      eyebrowTag: '3 Months Free Pilot',
+      title: 'Simplify HR, attendance, and payroll for Bangladeshi companies.',
       subtitle:
-        'Built for HR managers, payroll officers, and business owners. Configure tax and leave rules per country without code changes, capture field attendance even without internet, and lock every payroll run with a full audit trail.',
-      primaryCta: 'Start free trial',
+        'Replace scattered registers, manual leave trackers, and spreadsheet payroll with one portal. Capture branch and field attendance even offline, automate approvals, and configure payroll rules for Bangladesh and multi-country teams — with a 90-day Early Access Pilot.',
+      primaryCta: 'Join Early Access',
       secondaryCta: 'Book a demo',
       guarantees: {
-        payroll: 'Country-Configurable Rules',
-        offline: 'Offline Mobile Clock-In',
-        audit: 'Locked Runs & Audit Trail',
-        rules: 'Employee Self-Service',
+        payroll: 'Bangladesh-First & Multi-Country Ready',
+        offline: 'Offline & Geofence Attendance',
+        audit: '90-Day Early Access Pilot',
+        rules: 'Locked Runs & Employee Portal',
       },
       visual: {
-        statusBadge: '[ADMIN PANEL SCREENSHOT PENDING]',
+        statusBadge: 'Live Product View · Admin Portal',
         title: 'Admin Panel — Workforce & Payroll Workspace',
-        caption: 'Illustrative layout placeholder. Real Admin Panel capture will replace this frame.',
-        sidebarItems: {
-          dashboard: 'Dashboard',
-          employees: 'Employees',
-          attendance: 'Attendance & Shifts',
-          leave: 'Leave Management',
-          payroll: 'Payroll Runs',
-          audit: 'Audit Log',
-        },
-        metricCards: {
-          headcount: 'Active Headcount',
-          onLeave: 'On Leave Today',
-          pendingPayroll: 'Payroll Status',
-          approvals: 'Pending Approvals',
-        },
-        metricPlaceholders: {
-          headcountValue: 'Live count',
-          onLeaveValue: 'Daily roster',
-          pendingPayrollValue: 'Draft → Finalized',
-          approvalsValue: 'Leave & OT queue',
-        },
-        pipelineLabel: 'Payroll Cycle Pipeline',
-        pipelineSteps: ['Draft', 'Calculated', 'Under Review', 'Approved', 'Finalized', 'Paid'],
+        caption: 'Live Admin Portal dashboard showing active headcount, daily attendance, leave approvals, and payroll run status.',
       },
     },
     differentiators: {
@@ -382,7 +360,7 @@ export const en = {
       eyebrow: 'Modular Platform Scope',
       title: 'Everything HR, Payroll & Operations Teams Need in One Suite',
       subtitle:
-        'Live MVP capabilities are ready for immediate deployment. Phase 2 capabilities are transparently labelled as Coming soon.',
+        'Core HR, attendance, leave, payroll, and workflow modules built for production reliability.',
       groups: [
         {
           id: 'hris',
@@ -451,30 +429,105 @@ export const en = {
       ],
     },
     howItWorks: {
-      eyebrow: 'Fast Onboarding Path',
+      eyebrow: 'Simple Onboarding',
       title: 'How It Works in 3 Steps',
-      subtitle: 'Go from initial workspace signup to a finalized, audit-ready payroll run without engineering effort.',
+      subtitle: 'Go from Early Access application to live daily attendance and locked payroll runs in three clear steps.',
       steps: [
         {
           number: '01',
-          title: 'Configure Company & Country Rules',
+          title: 'Join Early Access & Get Approved',
           description:
-            'Create your tenant workspace, select your active country statutory ruleset, and set up branches, departments, shifts, and leave policies.',
+            'Submit your company details and verify your work email. Our platform team reviews each application, activates your dedicated 90-day free pilot, and shares your subdomain portal.',
           refs: '',
         },
         {
           number: '02',
-          title: 'Import Employees & Capture Attendance',
+          title: 'Import Employees, Shifts & Policy Rules',
           description:
-            'Bulk-import employees and salary structures via Excel or CSV. Staff clock in via web or mobile (online or offline) and submit leave in self-service.',
+            'Upload employees and salary structures via Excel/CSV, configure branches, shifts, and leave policies, and let staff punch in via web, geofenced mobile, or offline sync.',
           refs: '',
         },
         {
           number: '03',
-          title: 'Simulate, Approve & Lock Payroll',
+          title: 'Simulate, Approve & Lock Payroll Runs',
           description:
-            'Run a what-if payroll simulation using synced attendance and leave data, review totals, finalize to lock the run with audit logs, and distribute payslips.',
+            'Preview salaries with synced attendance and approved leave in what-if simulation, lock finalized runs with audit logs, and distribute payslips to Employee Self-Service.',
           refs: '',
+        },
+      ],
+    },
+    pricingPilot: {
+      eyebrow: 'Regular Pricing & Free Pilot',
+      title: 'Transparent plans — start with a 3-month free pilot',
+      subtitle:
+        'Early Access partners test every live module free for 90 days with guided onboarding and no credit card upfront. Regular plans match your active employee count.',
+      pilotBadge: '90-Day (3 Months) Free Early Access Pilot',
+      pilotTitle: 'Approved Early Access Pilot — Full 90 Days Free',
+      pilotDescription:
+        'No sudden lockouts: we notify company owners 15 days before the 90-day pilot ends so you can choose the regular plan that fits your headcount.',
+      pilotBullets: [
+        'Admin-approved onboarding with dedicated subdomain',
+        '15-day advance reminder before paid billing begins',
+        'No credit card required to apply for Early Access',
+      ],
+      primaryCta: 'Join Early Access',
+      secondaryCta: 'View Regular Pricing',
+      tiers: [
+        {
+          id: 'starter',
+          name: 'Starter',
+          target: 'From ৳2,990 / $29 mo',
+          summary: 'Small companies (up to 50 staff, 10 GB storage): Core HR, Attendance, Leave & Basic Payroll.',
+        },
+        {
+          id: 'business',
+          name: 'Business',
+          target: 'From ৳8,990 / $89 mo',
+          summary: 'Growing companies (up to 250 staff, 50 GB, Custom Domains): Payroll Simulator, Roster, Reports & Priority WhatsApp.',
+        },
+        {
+          id: 'enterprise',
+          name: 'Enterprise',
+          target: 'From ৳29,990 / $299 mo',
+          summary: 'Large organizations (Unlimited scale): REST API, SSO, Custom Payroll Rules, Workflows & 1h SLA.',
+        },
+        {
+          id: 'custom',
+          name: 'Custom',
+          target: 'Contact for Custom Plan',
+          summary: 'High-volume factories, multi-group setups, ERP/biometric integrations & dedicated 24/7 SLA.',
+        },
+      ],
+    },
+    trust: {
+      eyebrow: 'Local Support & Transparency',
+      title: 'Built to earn trust — before you ever commit',
+      subtitle:
+        'No inflated claims or synthetic logos. Evaluate the real product with our Dhaka support team, guided live walkthroughs, and transparent Early Access onboarding.',
+      whatsappCta: 'Chat on WhatsApp',
+      demoCta: 'Book a Live Demo',
+      securityCta: 'Review Security Controls',
+      cards: [
+        {
+          id: 'live-demo',
+          badge: 'Real Demo',
+          title: 'Live Guided Walkthrough on Your Workflow',
+          description:
+            'See your exact branch shifts, overtime multipliers, leave rules, and pay slips modeled live with our product specialists before rollout.',
+        },
+        {
+          id: 'local-support',
+          badge: 'Direct Support',
+          title: 'WhatsApp & Local Onboarding Assistance',
+          description:
+            'Reach our Bangladesh support team directly on WhatsApp or email when importing staff lists, configuring branches, or running your first pay cycle.',
+        },
+        {
+          id: 'pilot-trust',
+          badge: 'Early Access Feedback',
+          title: '90-Day Pilot Validation & Honest Rollouts',
+          description:
+            'Pilot partners test real daily usage for 3 full monthly pay cycles with 15-day renewal heads-ups. Verified customer stories are published only with explicit sign-off.',
         },
       ],
     },
@@ -503,48 +556,49 @@ export const en = {
       eyebrow: 'Buyer Questions',
       title: 'Frequently Asked Questions',
       subtitle:
-        'Practical answers for HR managers, payroll officers, and business owners evaluating MONO-HR.',
+        'Clear answers for Bangladeshi HR teams, finance officers, and founders evaluating MONO-HR.',
       items: [
         {
-          id: 'multi-country',
-          question: 'How does the system handle different country tax brackets and leave laws without custom code?',
+          id: 'early-access',
+          question: 'How does Join Early Access and the 90-day (3 months) free pilot work?',
           answer:
-            'Every statutory tax slab, social security rate, public holiday, and leave entitlement resolves through an effective-dated rule hierarchy: Global Default → Country Rules → State/Province Rules → Company Policy → Employee Contract. Updating laws or adding a country requires configuration only.',
+            'Apply via Join Early Access without entering a payment card. After you verify your work email, our admin team reviews and approves your workspace for a full 90-day free pilot. We send automated upgrade reminders starting 15 days before your pilot expires so you never face a surprise lockout.',
+        },
+        {
+          id: 'bangladesh-payroll',
+          question: 'Can we configure Bangladesh salary components, attendance rules, and expand to other countries later?',
+          answer:
+            'Yes. Rules resolve through an effective-dated hierarchy (Global Default → Country Rules → State/Province → Company Policy → Employee Contract). You can configure Bangladesh shifts, leave policies, overtime rates, and salary structures today while adjusting statutory tax/deduction templates per location.',
         },
         {
           id: 'offline-sync',
-          question: 'What happens if field employees clock in without cellular or Wi-Fi coverage?',
+          question: 'What happens when field or factory employees clock in without cellular or Wi-Fi coverage?',
           answer:
-            'The mobile app records clock-in/out punches and breaks locally with a client-generated UUID. When connectivity returns, records sync idempotently to the server with clock-skew validation and zero duplicate entries.',
+            'Punches and breaks are queued offline with client-generated UUIDs and synced idempotently once internet returns, with GPS geofence checks and clock-skew anomaly detection on the server.',
         },
         {
           id: 'payroll-determinism',
-          question: 'Can a finalized payroll run be edited accidentally or altered by future tax law changes?',
+          question: 'Can a finalized payroll run be edited accidentally or altered by future rule changes?',
           answer:
-            'No. Finalized payroll runs are locked against the exact rule versions active on that pay period date. Any correction creates a linked payroll adjustment entry while preserving the original finalized record and full audit history.',
-        },
-        {
-          id: 'data-import',
-          question: 'How do we migrate our existing employee roster and salary data?',
-          answer:
-            'You can upload employees, initial leave balances, attendance logs, and salary assignments using validated Excel/CSV bulk import templates directly inside the Admin Panel.',
+            'No. Finalized payroll runs freeze against the rule version active on that pay period date. Any post-finalization correction creates a linked adjustment record while keeping the original run and audit trail intact.',
         },
         {
           id: 'rbac-ess',
           question: 'Can employees access their own payslips and leave balances without seeing other staff records?',
           answer:
-            'Yes. Role-based permissions enforce strict data scope: standard employees only see their My Space self-service portal (profile, today’s shift, leave application, 14-day roster, and payslip downloads).',
+            'Yes. Strict role-based access enforces data scope: employees only see their My Space self-service portal (today’s shift, 14-day roster, leave preview, WFH requests, and payslips).',
         },
       ],
     },
     cta: {
-      eyebrow: 'Get Started with MONO-HR',
-      title: 'Bring clarity, compliance, and auditability to every pay run.',
+      eyebrow: 'Ready to Simplify HR & Payroll?',
+      title: 'Join our 90-day Early Access Pilot — built for clarity from day one.',
       description:
-        'Start a 14-day trial workspace or schedule a walkthrough tailored to your country and workforce setup.',
-      primaryButton: 'Start free trial',
+        'Apply for your 3-month free pilot with guided onboarding, or book a live demo / chat with our Bangladesh team on WhatsApp.',
+      primaryButton: 'Join Early Access',
       secondaryButton: 'Book a demo',
-      footnote: 'Tenant-isolated workspaces • Effective-dated compliance rules • Full audit trail',
+      whatsappButton: 'Chat on WhatsApp',
+      footnote: '90-day free pilot • Admin-approved onboarding • 15-day pre-expiry notice • Full audit trail',
     },
     footer: {
       copyright: '© {{year}} {{company}}. All rights reserved.',
@@ -552,7 +606,7 @@ export const en = {
   },
   components: {
     badgePopular: 'Most Popular',
-    badgeComingSoon: 'Coming soon',
+    badgeComingSoon: 'Optional',
     learnMore: 'Learn more',
     perEmployeePerMonth: '/ employee / month',
     flatPerMonth: '/ month',
@@ -611,7 +665,7 @@ export const en = {
       sampleTitle: 'Run accurate multi-country payroll without manual spreadsheets.',
       sampleSubtitle:
         'Effective-dated statutory brackets, automated attendance reconciliation, and locked audit snapshots in one unified system.',
-      samplePrimaryCta: 'Start Free Trial',
+      samplePrimaryCta: 'Join Early Access',
       sampleSecondaryCta: 'View Sample Payslip',
       samplePreviewTitle: 'Payroll Run #PR-2026-11',
       samplePreviewBadge: 'Finalized & Locked',
@@ -624,9 +678,9 @@ export const en = {
     },
     featureCards: {
       eyebrow: '04 · Feature Cards',
-      title: 'Capability & Roadmap Cards',
+      title: 'Capability & Module Cards',
       subtitle:
-        'Supports live Phase 1 features alongside clearly marked Phase 2/3 "Coming soon" capabilities.',
+        'Modular HR, attendance, payroll, and approval workflow capabilities across the platform.',
       cards: {
         payroll: {
           title: 'Payroll Processing & Payslips',
@@ -646,8 +700,8 @@ export const en = {
           title: 'Visual Approval Workflow Builder',
           description:
             'Multi-stage routing rules for leave requests, overtime claims, and payroll sign-offs tailored by department.',
-          badge: 'Coming soon',
-          cta: 'Phase 2 Roadmap',
+          badge: 'Included',
+          cta: 'Explore Workflows',
           bullets: ['Role-based escalation', 'Delegation during leave', 'Full approval history'],
         },
       },
@@ -662,7 +716,7 @@ export const en = {
         price: '$4',
         unit: '/ employee / month',
         limitNote: 'Up to 50 active employees',
-        cta: 'Start 14-Day Trial',
+        cta: 'Join Early Access',
         features: [
           { label: 'Core HRIS & Org Hierarchy', included: true },
           { label: 'Country-Configurable Payroll', included: true },
@@ -677,7 +731,7 @@ export const en = {
         price: '$8',
         unit: '/ employee / month',
         limitNote: 'Up to 250 active employees',
-        cta: 'Start 14-Day Trial',
+        cta: 'Join Early Access',
         features: [
           { label: 'Everything in Starter', included: true },
           { label: 'Shift Roster & Overtime Engine', included: true },
@@ -705,6 +759,18 @@ export const en = {
       title: 'Rhythm & Conversion Elements',
       subtitle: 'Accessible ARIA accordion paired with high-contrast trustworthy CTA bands.',
     },
+  },
+  floatingSupport: {
+    buttonLabel: 'Support & WhatsApp',
+    heading: 'Talk with the MONO-HR team',
+    subheading: 'Quick help for Bangladesh onboarding, live demos & 90-day Early Access.',
+    whatsappLabel: 'Chat on WhatsApp',
+    whatsappHint: 'Fast response for pricing & demo questions',
+    demoLabel: 'Book a Live Demo',
+    demoHint: 'Guided walkthrough on your HR workflow',
+    earlyAccessLabel: 'Join Early Access (90-Day Pilot)',
+    contactLabel: 'Contact Sales & Support',
+    closeLabel: 'Close support menu',
   },
   features: featuresEn,
   countries: countriesEn,

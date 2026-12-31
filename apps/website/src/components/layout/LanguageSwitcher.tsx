@@ -12,7 +12,7 @@ import {
   stripLocalePrefix,
   SUPPORTED_LOCALES,
   type WebsiteLocale,
-} from '../../i18n';
+} from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 
 interface LanguageSwitcherProps {

@@ -7,6 +7,7 @@ import type {
   PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
+  PlatformSignupPolicySettings,
   PlatformSmsSettings,
   PlatformStorageSettings,
   SendTestEmailInput,
@@ -22,6 +23,7 @@ import type {
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
   UpdatePlatformRegionalDefaultsInput,
+  UpdatePlatformSignupPolicyInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
 } from '@hrm/shared-types';
@@ -156,6 +158,22 @@ export function updatePlatformRegionalDefaults(
   input: UpdatePlatformRegionalDefaultsInput,
 ): Promise<PlatformRegionalDefaultsSettings> {
   return apiRequest<PlatformRegionalDefaultsSettings>('/platform/settings/regional-defaults', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+/**
+ * 8. Early Access & Signup Policy
+ */
+export function getPlatformSignupPolicySettings(): Promise<PlatformSignupPolicySettings> {
+  return apiRequest<PlatformSignupPolicySettings>('/platform/settings/signup-policy');
+}
+
+export function updatePlatformSignupPolicySettings(
+  input: UpdatePlatformSignupPolicyInput,
+): Promise<PlatformSignupPolicySettings> {
+  return apiRequest<PlatformSignupPolicySettings>('/platform/settings/signup-policy', {
     method: 'PATCH',
     body: JSON.stringify(input),
   });

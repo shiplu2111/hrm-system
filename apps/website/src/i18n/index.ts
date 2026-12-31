@@ -2,7 +2,6 @@ import { bn } from './dictionaries/bn';
 import { en, type WebsiteDictionary } from './dictionaries/en';
 import {
   DEFAULT_LOCALE,
-  interpolate,
   isWebsiteLocale,
   type DeepPartial,
   type DictionaryKey,
@@ -24,6 +23,7 @@ export {
   resolveWebsiteLocale,
   stripLocalePrefix,
 } from './types';
+export { createTranslator } from './translator';
 export { formatDate, formatNumber } from './format';
 export { getFallbackNoticeCopy, type FallbackNoticeCopy, type FallbackReason } from './fallback';
 
@@ -73,23 +73,4 @@ export function getDictionary(locale: string | undefined = DEFAULT_LOCALE): Webs
     return dictionaries[locale];
   }
   return dictionaries[DEFAULT_LOCALE];
-}
-
-function getByPath(obj: unknown, path: string): unknown {
-  return path.split('.').reduce<unknown>((acc, segment) => {
-    if (acc && typeof acc === 'object' && segment in acc) {
-      return (acc as Record<string, unknown>)[segment];
-    }
-    return undefined;
-  }, obj);
-}
-
-export function createTranslator(dict: WebsiteDictionary) {
-  return function t(key: DictionaryKey<WebsiteDictionary>, params?: TranslationParams): string {
-    const raw = getByPath(dict, key);
-    if (typeof raw !== 'string') {
-      return key;
-    }
-    return interpolate(raw, params);
-  };
 }

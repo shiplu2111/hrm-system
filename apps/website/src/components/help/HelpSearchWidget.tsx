@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Loader2, Search, X } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import type { PublicKbArticleSummary } from '../../api/types';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { Button, LocaleLink } from '../marketing';
 

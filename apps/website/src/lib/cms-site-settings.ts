@@ -9,6 +9,7 @@ const DEFAULT_BUNDLE: CmsSiteSettingsBundleDto = {
       bn: 'বাড়ি ২৪, রোড ১১, বনানী, ঢাকা ১২১৩, বাংলাদেশ',
     },
     phone: '+880 1700-000000',
+    whatsappNumber: '+8801700000000',
     salesEmail: 'sales@monobd.io',
     supportEmail: 'support@monobd.io',
   },
@@ -105,6 +106,10 @@ export async function fetchPublicSiteSettingsBundle(): Promise<CmsSiteSettingsBu
       companyName: mergeLocalized(contact.companyName, DEFAULT_BUNDLE.contact.companyName),
       address: mergeLocalized(contact.address, DEFAULT_BUNDLE.contact.address),
       phone: typeof contact.phone === 'string' ? contact.phone : DEFAULT_BUNDLE.contact.phone,
+      whatsappNumber:
+        typeof contact.whatsappNumber === 'string' && contact.whatsappNumber.trim()
+          ? contact.whatsappNumber.trim()
+          : DEFAULT_BUNDLE.contact.whatsappNumber,
       salesEmail:
         typeof contact.salesEmail === 'string'
           ? contact.salesEmail
@@ -172,4 +177,19 @@ export async function fetchPublicSiteSettingsBundle(): Promise<CmsSiteSettingsBu
       fallbackLocale: 'en',
     },
   };
+}
+
+/**
+ * Formats an international or Bangladesh local phone number into a safe wa.me link.
+ */
+export function buildWhatsAppHref(rawNumber?: string | null, prefillText?: string): string | null {
+  if (!rawNumber) return null;
+  let digits = rawNumber.replace(/[^\d]/g, '');
+  if (!digits) return null;
+  if (digits.length === 11 && digits.startsWith('01')) {
+    digits = `88${digits}`;
+  }
+  if (digits.length < 7) return null;
+  const query = prefillText ? `?text=${encodeURIComponent(prefillText)}` : '';
+  return `https://wa.me/${digits}${query}`;
 }

@@ -12,9 +12,10 @@ export const billingCopy = {
 
   plans: {
     free: { name: 'Free', tagline: 'Core HR for small teams getting started.' },
-    starter: { name: 'Starter', tagline: 'Attendance, leave and basic payroll.' },
-    business: { name: 'Business', tagline: 'Rostering, timesheets and advanced reports.' },
-    enterprise: { name: 'Enterprise', tagline: 'API access, SSO, advanced workflows and custom payroll rules.' },
+    starter: { name: 'Starter', tagline: 'Attendance, leave and basic payroll (up to 50 employees).' },
+    business: { name: 'Business', tagline: 'Rostering, timesheets, advanced reports and custom domains (up to 250 employees).' },
+    enterprise: { name: 'Enterprise', tagline: 'Unlimited scale, REST API, SSO, advanced workflows and custom payroll rules.' },
+    custom: { name: 'Custom', tagline: 'Tailored contracts, unlimited scale, dedicated SLA and custom ERP integrations.' },
   } satisfies Record<SubscriptionPlanTier, { name: string; tagline: string }>,
 
   status: {
@@ -129,4 +130,6 @@ export const billingCopy = {
   } satisfies Record<PlanFeatureKey, { label: string; description: string }>,
 } as const;
 
-export const planName = (planId: SubscriptionPlanTier) => billingCopy.plans[planId].name;
+export const planName = (planId: SubscriptionPlanTier | string) =>
+  (billingCopy.plans as Record<string, { name: string; tagline: string }>)[planId]?.name ??
+  planId.charAt(0).toUpperCase() + planId.slice(1);

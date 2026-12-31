@@ -171,6 +171,32 @@ export class PlanChangeService {
     const isUpgrade = targetPlan.rank > currentPlan.rank;
     const isDowngrade = targetPlan.rank < currentPlan.rank;
 
+    if (targetPlan.code === 'custom' || targetPlan.isCustom) {
+      return {
+        changeType: isDowngrade ? 'downgrade' : 'upgrade',
+        currentPlanCode: currentPlan.code,
+        currentPlanName: currentPlan.name,
+        targetPlanCode: targetPlan.code,
+        targetPlanName: targetPlan.name,
+        isUpgrade: !isDowngrade,
+        isDowngrade,
+        immediate: false,
+        proratedAmount: 0,
+        currency: subscription.currency,
+        billingCycle: subscription.billingCycle,
+        daysRemaining: 0,
+        totalDaysInPeriod: 30,
+        currentRecurringAmount: 0,
+        newRecurringAmount: 0,
+        allowed: false,
+        blockReasons: [
+          'Custom plans require a bespoke agreement configured by the MonoHR team. Submit a custom plan request from Billing or Contact Sales.',
+        ],
+        effectiveDate: subscription.currentPeriodEnd.toISOString(),
+        message: 'Custom plans require bespoke pricing approval by the MonoHR team.',
+      };
+    }
+
     // Period timing calculations
     const now = new Date();
     const periodStart = subscription.currentPeriodStart;
@@ -444,6 +470,15 @@ export class PlanChangeService {
         effectiveDate: new Date().toISOString(),
         message: 'Tenant is already subscribed to this plan tier.',
       };
+    }
+
+    if (!preview.allowed && !preview.isDowngrade) {
+      throw new ForbiddenException({
+        code: 'PLAN_CHANGE_BLOCKED',
+        message: preview.message,
+        details: preview.blockReasons,
+        reasons: preview.blockReasons,
+      });
     }
 
     const subscription = await this.prisma.unscoped.subscription.findFirst({

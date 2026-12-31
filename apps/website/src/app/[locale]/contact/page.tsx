@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Check, MessageSquare } from 'lucide-react';
+import { Calendar, Check, MessageCircle, MessageSquare } from 'lucide-react';
 import { apiClient } from '../../../api/client';
 import { ContactRouterForm } from '../../../components/leads/ContactRouterForm';
-import { Container, Section } from '../../../components/marketing';
+import { ButtonLink, Container, Section } from '../../../components/marketing';
 import { getDictionary, resolveWebsiteLocale } from '../../../i18n';
+import { buildWhatsAppHref, fetchPublicSiteSettingsBundle } from '../../../lib/cms-site-settings';
 import { buildPageMetadata } from '../../../lib/seo';
 
 export const revalidate = 60;
@@ -35,7 +36,16 @@ export default async function ContactPage({
   const locale = resolveWebsiteLocale(rawLocale);
   const dict = getDictionary(locale);
   const copy = dict.leads.contact;
-  const countries = await apiClient.countries.list({ revalidate: 60 });
+  const [countries, siteSettings] = await Promise.all([
+    apiClient.countries.list({ revalidate: 60 }),
+    fetchPublicSiteSettingsBundle(),
+  ]);
+  const whatsappHref = buildWhatsAppHref(
+    siteSettings.contact.whatsappNumber || siteSettings.contact.phone,
+    locale === 'bn'
+      ? 'হ্যালো MONO-HR টিম, আমি ডেমো ও ৯০ দিনের আর্লি অ্যাক্সেস পাইলট সম্পর্কে কথা বলতে চাই।'
+      : 'Hello MONO-HR team, I would like to ask about a demo and the 90-day Early Access Pilot.',
+  );
 
   return (
     <Section surface="tinted" rhythm="default" className="relative overflow-hidden">
@@ -69,6 +79,44 @@ export default async function ContactPage({
                 </li>
               ))}
             </ul>
+
+            <div className="surface rounded-2xl p-5 space-y-3 border border-[rgb(var(--border-strong))]">
+              <p className="text-sm font-semibold text-[rgb(var(--text-primary))]">
+                {copy.quickConnect.heading}
+              </p>
+              <p className="text-xs text-[rgb(var(--text-secondary))] leading-relaxed">
+                {copy.quickConnect.description}
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                {whatsappHref ? (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg bg-success-600 hover:bg-success-700 text-white px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  >
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>{copy.quickConnect.whatsappCta}</span>
+                  </a>
+                ) : null}
+                <ButtonLink
+                  href="/demo"
+                  variant="outline"
+                  size="md"
+                  leadingIcon={<Calendar className="w-4 h-4" aria-hidden="true" />}
+                >
+                  {copy.quickConnect.demoCta}
+                </ButtonLink>
+              </div>
+              {siteSettings.contact.phone ? (
+                <p className="text-xs text-[rgb(var(--text-muted))] pt-1">
+                  {copy.quickConnect.phonePrefix}{' '}
+                  <span className="font-mono font-medium text-[rgb(var(--text-primary))]">
+                    {siteSettings.contact.whatsappNumber || siteSettings.contact.phone}
+                  </span>
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="lg:col-span-7 min-w-0">

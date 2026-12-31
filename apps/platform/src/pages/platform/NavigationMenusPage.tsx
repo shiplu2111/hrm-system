@@ -64,7 +64,7 @@ const STATIC_WEBSITE_ROUTES = [
   { labelEn: 'Changelog', labelBn: 'পরিবর্তন তালিকা', href: '/changelog' },
   { labelEn: 'Careers', labelBn: 'ক্যারিয়ার', href: '/careers' },
   { labelEn: 'Customer Login', labelBn: 'লগইন', href: '/login' },
-  { labelEn: 'Start Free Trial', labelBn: 'ফ্রি ট্রায়াল', href: '/signup' },
+  { labelEn: 'Join Early Access', labelBn: 'আর্লি অ্যাক্সেসে যোগ দিন', href: '/signup' },
 ];
 
 export function NavigationMenusPage() {

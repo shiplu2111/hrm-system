@@ -115,7 +115,7 @@ export const companyEn = {
     cta: {
       heading: 'See how MONO-HR fits your team',
       body: 'Start a trial workspace in the portal or talk with us about your payroll frequency, locations, and attendance workflows.',
-      primaryCta: 'Start free trial',
+      primaryCta: 'Join Early Access',
       secondaryCta: 'Book a demo',
     },
   },
@@ -124,7 +124,7 @@ export const companyEn = {
     metaDescription:
       'Explore open positions and how we build multi-tenant HR, configurable payroll rules, and offline-first workforce software at MONO-HR.',
     eyebrow: 'Careers',
-    phaseBadge: 'Phase 2 · Backed by careers data feed',
+    phaseBadge: 'Engineering & Product Team',
     title: 'Help build dependable HR and payroll software.',
     subtitle:
       'We focus on software correctness, multi-tenant data isolation, configurable statutory engines, and offline-capable mobile experiences for real operational teams.',
@@ -181,7 +181,7 @@ export const companyEn = {
     cta: {
       heading: 'Interested in working together or evaluating MONO-HR?',
       body: 'Get in touch with our team or start exploring the product directly in the client portal.',
-      primaryCta: 'Start free trial',
+      primaryCta: 'Join Early Access',
       secondaryCta: 'Contact us',
     },
   },

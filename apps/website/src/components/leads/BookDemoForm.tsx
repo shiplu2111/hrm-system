@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../api/client';
 import type { PublicCaptchaChallengeResponse, PublicCountryView } from '../../api/types';
-import { getDictionary, localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { detectBrowserCountryCode } from '../../i18n/currency';
 import { trackAnalyticsEvent } from '../../lib/analytics';
@@ -42,9 +42,9 @@ export function BookDemoForm({ countries }: BookDemoFormProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { locale, t } = useWebsiteI18n();
+  const { locale, t, dictionary } = useWebsiteI18n();
   const { consent, hydrated } = useCookieConsent();
-  const demoDict = useMemo(() => getDictionary(locale).leads.demo, [locale]);
+  const demoDict = dictionary.leads.demo;
 
   const initialCountryParam = searchParams.get('country')?.trim().toUpperCase() ?? '';
   const initialPlanParam = searchParams.get('plan')?.trim() ?? '';

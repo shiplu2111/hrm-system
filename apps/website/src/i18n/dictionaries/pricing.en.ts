@@ -1,11 +1,11 @@
 export const pricingEn = {
   metaTitle: 'Pricing & Plans',
   metaDescription:
-    'Transparent plans per employee and base-plus-seat tiers across currencies. Estimate your monthly cost, compare features, and start a free trial.',
+    'Transparent plans per employee and base-plus-seat tiers across currencies. Estimate your monthly cost, compare features, and join our 90-day Early Access Pilot.',
   eyebrow: 'Transparent Pricing',
   title: 'Predictable pricing built for growing teams.',
   subtitle:
-    'Choose your billing currency and compare plans from core HR free for up to 10 employees to configurable country payroll and enterprise controls.',
+    'Transparent BDT and USD pricing calibrated for Bangladesh & multi-country teams. Choose Starter, Business, Enterprise, or Custom — every approved Early Access workspace begins with a 90-day free pilot.',
   controls: {
     billingCycleLabel: 'Billing cycle',
     monthlyLabel: 'Monthly',
@@ -28,9 +28,10 @@ export const pricingEn = {
     upToSeats: 'Up to {{seats}} active employees',
   },
   ctas: {
-    startTrial: 'Start free trial',
+    startTrial: 'Join Early Access',
     contactSales: 'Contact sales',
-    contactUs: 'Contact us',
+    contactUs: 'Contact for Custom Plan',
+    contactForCustomPlan: 'Contact for Custom Plan',
   },
   calculator: {
     eyebrow: 'Pricing Estimator',
@@ -58,10 +59,17 @@ export const pricingEn = {
     eyebrow: 'Plan Comparison',
     title: 'Compare plans side by side',
     subtitle:
-      'Every feature flag and workspace quota enforced across Free, Starter, Business, and Enterprise tiers.',
+      'Every feature flag, storage cap, API quota, and support level enforced across Starter, Business, Enterprise, and Custom tiers.',
     featureColumnHeading: 'Capability & Limits',
-    limitsGroupHeading: 'Workspace Limits',
+    limitsGroupHeading: 'Workspace Limits & Support',
     featuresGroupHeading: 'Included Modules & Governance',
+    supportRowLabel: 'Support & SLA Level',
+    supportLevels: {
+      starter: 'Email & WhatsApp Desk (12h SLA)',
+      business: 'Priority WhatsApp & Onboarding (4h SLA)',
+      enterprise: 'Dedicated Engineer (1h SLA)',
+      custom: 'Dedicated 24/7 SLA & Custom Setup',
+    },
     unlimitedValue: 'Unlimited',
     zeroValue: 'Not included',
     includedAria: 'Included',
@@ -85,9 +93,9 @@ export const pricingEn = {
       },
       {
         id: 'trial',
-        question: 'What is included in the free trial and do I need a credit card to start?',
+        question: 'How does the 90-day Early Access Pilot work and do I need a credit card?',
         answer:
-          'New workspaces start on a free trial period configured on the platform without requiring a payment card upfront. You can configure your company structure, country rules, and test payroll and attendance workflows before converting to a paid plan.',
+          'New Early Access workspaces receive a 90-day (3 months) free pilot once approved by our admin team—no credit card required. You will receive advance reminders starting 15 days before your pilot ends so you can choose a regular plan without unexpected lockouts.',
       },
       {
         id: 'cancelling',
@@ -110,9 +118,9 @@ export const pricingEn = {
     ],
   },
   cta: {
-    heading: 'Start with a guided trial or request custom Enterprise terms',
-    body: 'Spin up your tenant workspace in minutes or talk through multi-country rules and volume pricing with our team.',
-    primaryCta: 'Start free trial',
+    heading: 'Join Early Access (90-day free pilot) or request custom Enterprise terms',
+    body: 'Apply for your admin-approved 3-month free pilot or talk through workflows and volume pricing with our team.',
+    primaryCta: 'Join Early Access',
     secondaryCta: 'Contact sales',
   },
 } as const;

@@ -9,7 +9,7 @@ export const securityEn = {
   lastReviewedLabel: 'Last reviewed:',
   lastReviewedDate: 'November 25, 2026',
   privacyLinkLabel: 'Read our Privacy Policy',
-  heroPrimaryCta: 'Start free trial',
+  heroPrimaryCta: 'Join Early Access',
   heroSecondaryCta: 'Book a demo',
   noFakeBadgesNote:
     'Transparency note: This page documents implemented technical controls only. No third-party compliance certification seals are claimed unless an active audited certificate is held.',
@@ -160,8 +160,8 @@ export const securityEn = {
     eyebrow: 'Built for Operational Trust',
     title: 'Inspect MONO-HR security and workspace governance firsthand.',
     description:
-      'Start a 14-day isolated trial workspace or book a walkthrough with our team to review RBAC, audit logs, and support-access controls.',
-    primaryLabel: 'Start free trial',
+      'Join our 90-day isolated Early Access pilot or book a walkthrough with our team to review RBAC, audit logs, and support-access controls.',
+    primaryLabel: 'Join Early Access',
     secondaryLabel: 'Book a demo',
   },
 } as const;

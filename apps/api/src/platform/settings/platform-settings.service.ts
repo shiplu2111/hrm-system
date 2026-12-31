@@ -20,6 +20,7 @@ import type {
   PlatformPaymentGatewaysOverview,
   PlatformPushSettings,
   PlatformRegionalDefaultsSettings,
+  PlatformSignupPolicySettings,
   PlatformSmsSettings,
   PlatformStorageDriverKind,
   PlatformStorageSettings,
@@ -36,6 +37,7 @@ import type {
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
   UpdatePlatformRegionalDefaultsInput,
+  UpdatePlatformSignupPolicyInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
 } from '@hrm/shared-types';
@@ -159,13 +161,14 @@ export class PlatformSettingsService {
   // ==========================================================================
 
   async getAllSettings(): Promise<PlatformAllSettingsView> {
-    const [email, sms, push, storage, billing, regionalDefaults] = await Promise.all([
+    const [email, sms, push, storage, billing, regionalDefaults, signupPolicy] = await Promise.all([
       this.getEmailSettings(),
       this.getSmsSettings(),
       this.getPushSettings(),
       this.getStorageSettings(),
       this.getBillingSettings(),
       this.getRegionalDefaults(),
+      this.getSignupPolicySettings(),
     ]);
 
     return {
@@ -175,6 +178,7 @@ export class PlatformSettingsService {
       storage,
       billing,
       regionalDefaults,
+      signupPolicy,
     };
   }
 
@@ -1603,6 +1607,117 @@ export class PlatformSettingsService {
       secretKey: config.secretKeyEnc ? '[encrypted_secret]' : null,
       webhookSecret: config.webhookSecretEnc ? '[encrypted_secret]' : null,
       currency: config.currency,
+    };
+  }
+
+  // ==========================================================================
+  // 8. Early Access & Public Signup Policy
+  // ==========================================================================
+
+  async getSignupPolicySettings(): Promise<PlatformSignupPolicySettings> {
+    const row = await this.prisma.unscoped.platformSetting.findUnique({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.billing,
+          key: 'trial',
+        },
+      },
+    });
+
+    const val = (row?.value ?? {}) as Record<string, unknown>;
+    return {
+      requireApproval:
+        typeof val.requireApproval === 'boolean' ? val.requireApproval : true,
+      earlyAccessPilotDays:
+        typeof val.earlyAccessPilotDays === 'number' &&
+        val.earlyAccessPilotDays >= 1 &&
+        val.earlyAccessPilotDays <= 365
+          ? Math.floor(val.earlyAccessPilotDays)
+          : 90,
+      trialDays:
+        typeof val.trialDays === 'number' &&
+        val.trialDays >= 0 &&
+        val.trialDays <= 365
+          ? Math.floor(val.trialDays)
+          : 90,
+      requirePaymentCardOnTrial:
+        typeof val.requirePaymentCardOnTrial === 'boolean'
+          ? val.requirePaymentCardOnTrial
+          : false,
+      termsVersion:
+        typeof val.termsVersion === 'string' && val.termsVersion.trim()
+          ? val.termsVersion.trim()
+          : '2026-11',
+      updatedAt: row?.updatedAt?.toISOString() ?? null,
+    };
+  }
+
+  async updateSignupPolicySettings(
+    input: UpdatePlatformSignupPolicyInput,
+    userId: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<PlatformSignupPolicySettings> {
+    const current = await this.getSignupPolicySettings();
+
+    const nextValue = {
+      requireApproval: Boolean(input.requireApproval),
+      earlyAccessPilotDays:
+        typeof input.earlyAccessPilotDays === 'number'
+          ? Math.max(1, Math.min(365, Math.floor(input.earlyAccessPilotDays)))
+          : current.earlyAccessPilotDays,
+      trialDays:
+        typeof input.trialDays === 'number'
+          ? Math.max(0, Math.min(365, Math.floor(input.trialDays)))
+          : current.trialDays,
+      requirePaymentCardOnTrial:
+        typeof input.requirePaymentCardOnTrial === 'boolean'
+          ? input.requirePaymentCardOnTrial
+          : current.requirePaymentCardOnTrial,
+      termsVersion:
+        typeof input.termsVersion === 'string' && input.termsVersion.trim()
+          ? input.termsVersion.trim()
+          : current.termsVersion,
+    };
+
+    const saved = await this.prisma.unscoped.platformSetting.upsert({
+      where: {
+        category_key: {
+          category: PlatformSettingCategory.billing,
+          key: 'trial',
+        },
+      },
+      create: {
+        category: PlatformSettingCategory.billing,
+        key: 'trial',
+        value: nextValue as any,
+        updatedBy: userId,
+      },
+      update: {
+        value: nextValue as any,
+        updatedBy: userId,
+      },
+    });
+
+    await this.auditService.log({
+      userId,
+      action: 'platform_setting.update',
+      module: 'platform_settings',
+      recordId: 'signup_policy',
+      reason: `Updated Early Access & Public Signup Policy (requireApproval=${nextValue.requireApproval}, earlyAccessPilotDays=${nextValue.earlyAccessPilotDays})`,
+      oldValue: {
+        requireApproval: current.requireApproval,
+        earlyAccessPilotDays: current.earlyAccessPilotDays,
+        trialDays: current.trialDays,
+        requirePaymentCardOnTrial: current.requirePaymentCardOnTrial,
+      },
+      newValue: nextValue,
+      ipAddress: meta?.ipAddress,
+      userAgent: meta?.userAgent,
+    });
+
+    return {
+      ...nextValue,
+      updatedAt: saved.updatedAt.toISOString(),
     };
   }
 }

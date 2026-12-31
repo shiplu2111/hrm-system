@@ -20,6 +20,7 @@ import type {
   UpdatePlatformEmailSettingsInput,
   UpdatePlatformPushSettingsInput,
   UpdatePlatformRegionalDefaultsInput,
+  UpdatePlatformSignupPolicyInput,
   UpdatePlatformSmsSettingsInput,
   UpdatePlatformStorageSettingsInput,
   UpdatePaymentGatewayInput,
@@ -295,4 +296,37 @@ export class UpdatePaymentGatewayDto implements UpdatePaymentGatewayInput {
   @IsOptional()
   @IsString()
   webhookSecret?: string;
+}
+
+export class UpdatePlatformSignupPolicyDto implements UpdatePlatformSignupPolicyInput {
+  @ApiProperty({
+    description: 'Require Super Admin approval after email verification before workspace provisioning',
+    example: true,
+  })
+  @IsBoolean()
+  requireApproval: boolean;
+
+  @ApiPropertyOptional({ description: 'Default pilot days granted on Early Access approval', example: 90 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  earlyAccessPilotDays?: number;
+
+  @ApiPropertyOptional({ description: 'Default self-service trial length in days', example: 14 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  trialDays?: number;
+
+  @ApiPropertyOptional({ description: 'Require payment card upfront on trial signup' })
+  @IsOptional()
+  @IsBoolean()
+  requirePaymentCardOnTrial?: boolean;
+
+  @ApiPropertyOptional({ description: 'Legal terms version identifier', example: '2026-11' })
+  @IsOptional()
+  @IsString()
+  termsVersion?: string;
 }

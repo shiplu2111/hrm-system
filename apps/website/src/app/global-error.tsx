@@ -2,7 +2,7 @@
 
 import '../styles/globals.css';
 import { ArrowLeft, RotateCcw } from 'lucide-react';
-import { createTranslator, DEFAULT_LOCALE, getDictionary } from '../i18n';
+import { DEFAULT_LOCALE } from '../i18n/types';
 import { ErrorState } from '../components/layout/ErrorState';
 import { Button, ButtonLink } from '../components/marketing';
 
@@ -12,17 +12,14 @@ export default function GlobalErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const dict = getDictionary(DEFAULT_LOCALE);
-  const t = createTranslator(dict);
-
   return (
     <html lang={DEFAULT_LOCALE}>
       <body className="min-h-screen flex flex-col justify-center font-sans antialiased bg-[rgb(var(--bg-base))] text-[rgb(var(--text-secondary))]">
         <ErrorState
-          badge={t('errors.serverError.badge')}
+          badge="HTTP 500"
           tone="error"
-          title={t('errors.serverError.title')}
-          description={t('errors.serverError.description')}
+          title="Something went wrong on our side"
+          description="An unexpected server error interrupted this page request. No workspace or payroll data was affected. Please try loading the page again or return to the home page."
           actions={
             <>
               <Button
@@ -31,7 +28,7 @@ export default function GlobalErrorPage({
                 onClick={() => reset()}
                 leadingIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
               >
-                {t('errors.serverError.retryCta')}
+                Try again
               </Button>
               <ButtonLink
                 href="/"
@@ -39,7 +36,7 @@ export default function GlobalErrorPage({
                 size="md"
                 leadingIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
               >
-                {t('errors.serverError.homeCta')}
+                Back to home
               </ButtonLink>
             </>
           }

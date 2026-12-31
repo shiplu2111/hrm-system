@@ -213,7 +213,7 @@ export class PlatformTenantLifecycleService {
     }
 
     const isExplicitTrial = !input.planId || input.planId.toLowerCase() === 'trial';
-    const trialDays = input.trialDays !== undefined ? input.trialDays : isExplicitTrial ? 14 : 0;
+    const trialDays = input.trialDays !== undefined ? input.trialDays : isExplicitTrial ? 90 : 0;
     const isTrial = isExplicitTrial || trialDays > 0;
     const status: TenantStatus = isTrial ? TenantStatus.trial : TenantStatus.active;
     const trialEndsAt = trialDays > 0

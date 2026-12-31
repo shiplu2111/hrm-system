@@ -8,7 +8,7 @@ import type { AvailableTenantLanguage } from '../../api/types';
 import { CookieSettingsButton } from '../legal/CookieSettingsButton';
 import { buildFooterColumns, LEGAL_LINKS } from '../../config/navigation';
 import { env } from '../../env';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { useWebsiteI18n } from '../../i18n/client';
 import { useCurrency } from '../../i18n/currency-client';
 import { isSafeCmsHref } from '../../lib/cms-html-sanitizer';

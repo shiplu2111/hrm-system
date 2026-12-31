@@ -19,7 +19,7 @@ export const countriesEn = {
     cardFrequenciesLabel: 'Pay Frequencies',
     cardStatutoryLabel: 'Statutory Items Supported',
     cardViewDetailsCta: 'Explore country solution',
-    cardTrialCta: 'Start free trial',
+    cardTrialCta: 'Join Early Access',
   },
   detail: {
     breadcrumbSolutions: 'Solutions',
@@ -96,8 +96,8 @@ export const countriesEn = {
       eyebrowTemplate: 'Deploy {{country}} Payroll & HR',
       titleTemplate: 'Ready to run compliant {{country}} payroll in {{currency}}?',
       description:
-        'Start a 14-day guided trial with pre-configured country defaults or schedule a walkthrough with our compliance team.',
-      primaryLabel: 'Start free trial',
+        'Apply for our 90-day guided Early Access pilot with pre-configured defaults or schedule a walkthrough with our team.',
+      primaryLabel: 'Join Early Access',
       secondaryLabel: 'Book a demo',
     },
   },

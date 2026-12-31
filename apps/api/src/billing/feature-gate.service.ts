@@ -542,7 +542,7 @@ export class FeatureGateService {
         (this.prisma.unscoped as any).plan?.findFirst({
           where: isUuid(tenant.planId)
             ? { OR: [{ id: tenant.planId }, { code: planCode }], isActive: true }
-            : { code: planCode, isActive: true },
+            : { OR: [{ code: tenant.planId }, { code: planCode }], isActive: true },
           include: { features: true, limits: true, prices: true },
         }),
         (this.prisma.unscoped as any).tenantFeatureOverride?.findMany({

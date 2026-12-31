@@ -28,6 +28,13 @@ export class PublicSignupDto {
   @MaxLength(64)
   country!: string;
 
+  @ApiPropertyOptional({ description: 'Estimated employee count band', example: '26-100' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @NoScriptInjection()
+  employeeCountBand?: string;
+
   @ApiProperty({ description: 'Owner work email address', example: 'alex@acme-logistics.com' })
   @IsEmail()
   @IsNotEmpty()

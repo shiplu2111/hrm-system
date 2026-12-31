@@ -75,4 +75,22 @@ When working on specific subsystems, consult the relevant documentation in `docs
 - Build order when verifying multiple apps: `@hrm/shared-types` -> wait for exit -> `@hrm/api` -> wait for exit -> `@hrm/admin` -> wait for exit -> `@hrm/platform` -> wait for exit -> `@hrm/website`.
 - Running multiple heavy Next.js / Vite / NestJS builds at the same time causes JavaScript heap / system Out-Of-Memory (OOM) failures.
 
+---
+
+## 4. Dual-Deployment Branch & Sync Rule (`MonoHR` Bangladesh ↔ `CMSN-HR` Australia)
+
+This codebase powers two separate regional production deployments with distinct branding, domains, and future UI designs:
+
+| Branch | Brand | Primary Domain | Target Region & Positioning |
+| --- | --- | --- | --- |
+| `main` / `production` | **MONO-HR** (`MonoHR`) | `monohr.io` | **Bangladesh-first** (BDT, NBR Tax / RPF / Gratuity / BLA + Multi-country) |
+| `cmsnhr_production` | **CMSN-HR** | `cmsnhr.io` *(configurable via env for AWS)* | **Australia-first** (AUD, Fair Work Act / Superannuation / STP + Multi-country) |
+
+### Strict Cross-Branch Rules
+1. **Sync Functionality Across Both Branches:** Any new feature, bugfix, security fix, API endpoint, Prisma migration, payroll/compliance logic, or shared package (`packages/shared-types`, `packages/portal-ui`, `apps/api`) improvement **MUST** be ported/cherry-picked to **both** `main` and `cmsnhr_production`.
+2. **Keep Design, Branding & Static Copy Branch-Isolated:**
+   - **NEVER** overwrite `cmsnhr_production` branding (`CMSN-HR`, `cmsnhr.io`, Australia-first copy, or its custom UI/design) with `MONO-HR` / `monohr.io` / Bangladesh-first static content when syncing from `main`, and vice versa.
+   - Because the two deployments will have **separate UI designs** in the future, apply logic/hook changes carefully rather than blindly overwriting TSX layouts, CSS tokens, themes, or marketing dictionaries across branches.
+3. **Environment-Driven Brand & Domain:** Prefer reading runtime URLs/hosts/emails from env config (`PORTAL_BASE_DOMAIN`, `CUSTOM_DOMAIN_CNAME_TARGET`, `NEXT_PUBLIC_SITE_URL`, etc.) so shared backend code stays portable across both hosts.
+
 

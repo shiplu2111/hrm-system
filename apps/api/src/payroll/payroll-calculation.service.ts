@@ -1,13 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { PayComponentCalculationType, Prisma } from '@prisma/client';
+import { PayComponentCalculationType, RuleVersionStatus, type Prisma } from '@prisma/client';
 import type {
+  CompanyTaxBracketTier,
   PayrollAttendanceOverride,
   PayrollCalculationPreview,
   PayrollSalaryStructureOverride,
   PayrollSimulationAttendance,
   PayrollSimulationResult,
 } from '@hrm/shared-types';
-import { computePayrollFromStructures } from './payroll-calculation.core';
+import { computePayrollFromStructures, type StatutoryPayrollTaxInput } from './payroll-calculation.core';
 import {
   applyAttendanceOverride,
   applySalaryStructureOverrides,
@@ -17,6 +18,7 @@ import {
 } from './payroll-calculation.helpers';
 import { PrismaService } from '../database/prisma.service';
 import { PayrollContextService } from './payroll-context.service';
+import { normalizeTaxBracketTiers, type StatutoryTaxConfigPayload } from './statutory-tax.utils';
 import { SuperannuationPayrollService } from './superannuation-payroll.service';
 import {
   formatDateOnly,
@@ -149,6 +151,12 @@ export class PayrollCalculationService {
         asOfDate,
       );
 
+    const statutoryTax = await this.resolveStatutoryTaxInput(
+      employeeId,
+      employee.companyId,
+      asOfDate,
+    );
+
     let attendance: PayrollSimulationAttendance | null = null;
     const preview = await computePayrollFromStructures({
       employeeId,
@@ -164,7 +172,100 @@ export class PayrollCalculationService {
         return context;
       },
       superannuationRates,
+      statutoryTax,
     });
     return { preview, attendance };
+  }
+
+  private async resolveStatutoryTaxInput(
+    employeeId: string,
+    companyId: string,
+    asOfDate: Date,
+  ): Promise<StatutoryPayrollTaxInput | null> {
+    try {
+      const company = await this.prisma.unscoped.company?.findFirst?.({
+        where: { id: companyId },
+        select: { countryId: true, stateProvinceId: true },
+      });
+      if (!company) return null;
+
+      const bracketRow =
+        (company.stateProvinceId
+          ? await this.prisma.unscoped.taxBracket?.findFirst?.({
+              where: {
+                countryId: company.countryId,
+                stateProvinceId: company.stateProvinceId,
+                status: RuleVersionStatus.published,
+                effectiveFrom: { lte: asOfDate },
+                OR: [{ effectiveTo: null }, { effectiveTo: { gte: asOfDate } }],
+              },
+              orderBy: [{ taxYear: 'desc' }, { effectiveFrom: 'desc' }],
+            })
+          : null) ??
+        (await this.prisma.unscoped.taxBracket?.findFirst?.({
+          where: {
+            countryId: company.countryId,
+            stateProvinceId: null,
+            status: RuleVersionStatus.published,
+            effectiveFrom: { lte: asOfDate },
+            OR: [{ effectiveTo: null }, { effectiveTo: { gte: asOfDate } }],
+          },
+          orderBy: [{ taxYear: 'desc' }, { effectiveFrom: 'desc' }],
+        }));
+
+      if (!bracketRow) return null;
+
+      const json = (bracketRow.bracketJson ?? {}) as Record<string, unknown>;
+      const rawRuleCfg =
+        json.ruleConfig && typeof json.ruleConfig === 'object'
+          ? (json.ruleConfig as StatutoryTaxConfigPayload)
+          : null;
+      if (!rawRuleCfg?.autoWithholdInPayroll) {
+        return null;
+      }
+
+      const taxProfile = await this.prisma.unscoped.employeeTaxProfile?.findFirst?.({
+        where: { employeeId },
+        orderBy: { updatedAt: 'desc' },
+      });
+      const settings = (taxProfile?.taxSettings ?? {}) as Record<string, unknown>;
+
+      let brackets: CompanyTaxBracketTier[] = normalizeTaxBracketTiers(json.brackets);
+      const selectedRegime =
+        typeof settings.taxRegime === 'string' && settings.taxRegime.trim()
+          ? settings.taxRegime.trim()
+          : 'standard';
+
+      if (Array.isArray(json.filingStatuses)) {
+        const matched = json.filingStatuses.find((fs: unknown) => {
+          if (!fs || typeof fs !== 'object') return false;
+          const rec = fs as Record<string, unknown>;
+          return rec.statusKey === selectedRegime || rec.label === selectedRegime;
+        }) as Record<string, unknown> | undefined;
+        if (matched) {
+          const fsBrackets = normalizeTaxBracketTiers(matched.brackets);
+          if (fsBrackets.length > 0) brackets = fsBrackets;
+        }
+      }
+
+      const manualEx =
+        Number(settings.deductions80COrRetirement ?? 0) +
+        Number(settings.housingExemption ?? 0) +
+        Number(settings.medicalExemption ?? 0) +
+        Number(settings.otherExemptions ?? 0);
+
+      return {
+        brackets,
+        ruleConfig: rawRuleCfg,
+        taxZone: typeof settings.taxZone === 'string' ? settings.taxZone : null,
+        hasDisabledDependent: Boolean(settings.hasDisabledDependent),
+        declaredEligibleInvestment: Number(
+          settings.eligibleInvestments ?? settings.investmentRebateDeclared ?? 0,
+        ) || 0,
+        declaredManualExemptions: Number.isFinite(manualEx) && manualEx > 0 ? manualEx : 0,
+      };
+    } catch {
+      return null;
+    }
   }
 }

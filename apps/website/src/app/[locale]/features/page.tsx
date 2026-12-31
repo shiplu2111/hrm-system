@@ -43,7 +43,9 @@ export default async function FeaturesOverviewPage({
   const t = createTranslator(dict);
   const allPages = Object.values(dict.features.pages);
 
-  const livePages = allPages.filter((p) => p.phaseStatus === 'live');
+  const coreSlugs = new Set(['payroll', 'attendance', 'leave', 'self-service', 'reports']);
+  const corePages = allPages.filter((p) => coreSlugs.has(p.slug) && p.phaseStatus === 'live');
+  const extendedPages = allPages.filter((p) => !coreSlugs.has(p.slug) && p.phaseStatus === 'live');
   const upcomingPages = allPages.filter((p) => (p.phaseStatus as string) === 'coming_soon');
 
   return (
@@ -70,7 +72,7 @@ export default async function FeaturesOverviewPage({
         }
       />
 
-      {/* Live MVP Features (Phase 1) */}
+      {/* Core HR, Attendance, Leave & Payroll */}
       <Section surface="surface" rhythm="default" bordered>
         <Container>
           <SectionHeader
@@ -81,7 +83,7 @@ export default async function FeaturesOverviewPage({
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-            {livePages.map((spec) => {
+            {corePages.map((spec) => {
               const Icon = FEATURE_ICON_MAP[spec.slug];
               return (
                 <FeatureCard
@@ -100,35 +102,61 @@ export default async function FeaturesOverviewPage({
         </Container>
       </Section>
 
-      {/* Upcoming Roadmap Features (Phase 2 — Coming soon) */}
-      <Section surface="muted" rhythm="default" bordered>
-        <Container>
-          <SectionHeader
-            align="left"
-            eyebrow={t('features.overview.badgeComingSoon')}
-            title={t('features.overview.upcomingGroupHeading')}
-            subtitle={t('features.overview.upcomingGroupSubtitle')}
-          />
+      {/* Talent Lifecycle & Workflow Automation */}
+      {extendedPages.length > 0 && (
+        <Section surface="muted" rhythm="default" bordered>
+          <Container>
+            <SectionHeader
+              align="left"
+              eyebrow={t('features.overview.badgeComingSoon')}
+              title={t('features.overview.upcomingGroupHeading')}
+              subtitle={t('features.overview.upcomingGroupSubtitle')}
+            />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-            {upcomingPages.map((spec) => {
-              const Icon = FEATURE_ICON_MAP[spec.slug];
-              return (
-                <FeatureCard
-                  key={spec.slug}
-                  icon={<Icon className="w-6 h-6" aria-hidden="true" />}
-                  title={spec.title}
-                  description={spec.summary}
-                  badge={{ label: t('features.overview.badgeComingSoon'), tone: 'warning' }}
-                  bullets={spec.whoItIsFor.outcomes}
-                  href={`/features/${spec.slug}`}
-                  ctaLabel={t('features.overview.previewRoadmapCta')}
-                />
-              );
-            })}
-          </div>
-        </Container>
-      </Section>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+              {extendedPages.map((spec) => {
+                const Icon = FEATURE_ICON_MAP[spec.slug];
+                return (
+                  <FeatureCard
+                    key={spec.slug}
+                    icon={<Icon className="w-6 h-6" aria-hidden="true" />}
+                    title={spec.title}
+                    description={spec.summary}
+                    badge={{ label: t('features.overview.badgeLive'), tone: 'success' }}
+                    bullets={spec.whoItIsFor.outcomes}
+                    href={`/features/${spec.slug}`}
+                    ctaLabel={t('features.overview.exploreFeatureCta')}
+                  />
+                );
+              })}
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      {upcomingPages.length > 0 && (
+        <Section surface="surface" rhythm="default" bordered>
+          <Container>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+              {upcomingPages.map((spec) => {
+                const Icon = FEATURE_ICON_MAP[spec.slug];
+                return (
+                  <FeatureCard
+                    key={spec.slug}
+                    icon={<Icon className="w-6 h-6" aria-hidden="true" />}
+                    title={spec.title}
+                    description={spec.summary}
+                    badge={{ label: t('features.overview.badgeComingSoon'), tone: 'primary' }}
+                    bullets={spec.whoItIsFor.outcomes}
+                    href={`/features/${spec.slug}`}
+                    ctaLabel={t('features.overview.previewRoadmapCta')}
+                  />
+                );
+              })}
+            </div>
+          </Container>
+        </Section>
+      )}
 
       <CtaBand
         tone="dark"

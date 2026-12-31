@@ -5025,6 +5025,7 @@ export class PlatformCmsService {
           bn: 'বাড়ি ২৪, রোড ১১, বনানী, ঢাকা ১২১৩, বাংলাদেশ',
         },
         phone: '+880 1700-000000',
+        whatsappNumber: '+8801700000000',
         salesEmail: 'sales@monobd.io',
         supportEmail: 'support@monobd.io',
       },
@@ -5126,6 +5127,10 @@ export class PlatformCmsService {
         companyName: this.mergeLocalizedString(contactRaw.companyName, defaults.contact.companyName),
         address: this.mergeLocalizedString(contactRaw.address, defaults.contact.address),
         phone: typeof contactRaw.phone === 'string' ? contactRaw.phone : defaults.contact.phone,
+        whatsappNumber:
+          typeof contactRaw.whatsappNumber === 'string'
+            ? contactRaw.whatsappNumber
+            : defaults.contact.whatsappNumber,
         salesEmail:
           typeof contactRaw.salesEmail === 'string'
             ? contactRaw.salesEmail
@@ -5232,6 +5237,10 @@ export class PlatformCmsService {
           typeof input.contact.phone === 'string'
             ? input.contact.phone.trim()
             : current.contact.phone,
+        whatsappNumber:
+          typeof input.contact.whatsappNumber === 'string'
+            ? input.contact.whatsappNumber.trim()
+            : current.contact.whatsappNumber,
         salesEmail:
           typeof input.contact.salesEmail === 'string'
             ? input.contact.salesEmail.trim()

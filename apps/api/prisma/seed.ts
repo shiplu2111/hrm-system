@@ -15,6 +15,7 @@ import bcrypt from 'bcryptjs';
 import { FieldEncryptionService } from '../src/crypto/field-encryption.service';
 import { seedPlans } from './seed-plans';
 import { seedPlatformCms } from './seed-cms';
+import { seedBangladesh } from './seed-bangladesh';
 
 const prisma = new PrismaClient();
 
@@ -4292,6 +4293,7 @@ async function main(): Promise<void> {
 
   await seedPlatformStaff(prisma);
   await seedPlatformCms(prisma);
+  await seedBangladesh(prisma);
 
   console.log('Seed complete.');
   console.log(`  Tenant:   ${tenant.name} (subdomain: demo)`);

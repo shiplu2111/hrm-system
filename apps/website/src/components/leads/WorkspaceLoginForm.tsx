@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../api/client';
 import type { PublicPortalTarget } from '../../api/types';
-import { getDictionary } from '../../i18n';
 import { useWebsiteI18n } from '../../i18n/client';
 import { Button, LocaleLink } from '../marketing';
 
@@ -23,8 +22,8 @@ const inputBaseClass =
   'w-full rounded-lg border bg-[rgb(var(--bg-surface))] px-3.5 py-2.5 text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-muted))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors';
 
 export function WorkspaceLoginForm() {
-  const { locale, t } = useWebsiteI18n();
-  const loginDict = useMemo(() => getDictionary(locale).login, [locale]);
+  const { t, dictionary } = useWebsiteI18n();
+  const loginDict = dictionary.login;
 
   const [portal, setPortal] = useState<PublicPortalTarget>('portal');
   const [identifier, setIdentifier] = useState('');

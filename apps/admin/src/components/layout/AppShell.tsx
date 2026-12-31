@@ -11,6 +11,7 @@ import { usePageAccess } from '@/hooks/usePageAccess';
 import { SupportAccessBanner } from '@/components/layout/SupportAccessBanner';
 import { MaintenanceBanner } from '@/components/layout/MaintenanceBanner';
 import { PlatformAnnouncementBanner } from '@/components/layout/PlatformAnnouncementBanner';
+import { TrialEndingBanner } from '@/components/layout/TrialEndingBanner';
 
 function AdminShell({
   children,
@@ -36,6 +37,7 @@ function AdminShell({
         />
         <div className="flex-1 flex flex-col min-w-0">
           <Topbar onOpenMobile={() => setMobileOpen(true)} onLogout={onLogout} />
+          <TrialEndingBanner />
           <ShellMainContent
             fallbackFooterLabel="Company Admin"
             homeActionLabel={

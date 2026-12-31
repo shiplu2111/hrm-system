@@ -3,6 +3,8 @@ import { Inter, JetBrains_Mono, Noto_Sans_Bengali } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import '../../styles/globals.css';
 import { AnnouncementBar, SiteFooter, SiteHeader } from '../../components/layout';
+import { FloatingSupportWidget } from '../../components/layout/FloatingSupportWidget';
+import { buildWhatsAppHref } from '../../lib/cms-site-settings';
 import { CookieConsentProvider } from '../../components/legal/CookieConsentProvider';
 import { ConsentGatedScripts } from '../../components/legal/ConsentGatedScripts';
 import { WebsiteTelemetryTracker } from '../../components/analytics/WebsiteTelemetryTracker';
@@ -231,6 +233,17 @@ export default async function LocaleLayout({
                     footer: siteSettings.footer,
                   }}
                   cmsMenus={cmsMenus}
+                />
+                <FloatingSupportWidget
+                  whatsappHref={buildWhatsAppHref(
+                    siteSettings.contact.whatsappNumber || siteSettings.contact.phone,
+                    locale === 'bn'
+                      ? 'হ্যালো MONO-HR টিম, আমি ৯০ দিনের আর্লি অ্যাক্সেস পাইলট ও ডেমো সম্পর্কে জানতে চাই।'
+                      : 'Hello MONO-HR team, I would like to learn more about the 90-day Early Access Pilot and a live demo.',
+                  )}
+                  demoHref={localizePath('/demo', locale)}
+                  signupHref={localizePath('/signup', locale)}
+                  labels={dict.floatingSupport}
                 />
               </div>
             </CookieConsentProvider>

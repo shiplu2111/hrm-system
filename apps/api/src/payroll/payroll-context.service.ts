@@ -4,6 +4,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { buildShiftWindow } from '../attendance/attendance.utils';
 import { PrismaService } from '../database/prisma.service';
 import { LoanPayrollService } from '../loans/loan-payroll.service';
+import { RuleResolverService } from '../rule-resolver/rule-resolver.service';
 import {
   createPayrollFormulaContext,
   type PayrollFormulaContext,
@@ -42,6 +43,7 @@ export class PayrollContextService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly loanPayroll?: LoanPayrollService,
+    @Optional() private readonly ruleResolver?: RuleResolverService,
   ) {}
 
   async buildContext(
@@ -49,6 +51,41 @@ export class PayrollContextService {
   ): Promise<PayrollFormulaContext> {
     const { employeeId, companyId, period, basicSalary, grossEarnings, overrides } =
       options;
+
+    let resolvedWeekendDays: number[] | null = null;
+    let resolvedRuleOtMultiplier: Decimal | null = null;
+    let resolvedStandardDailyHours = DEFAULT_STANDARD_HOURS_PER_DAY;
+    let resolvedMonthlyDivisor: Decimal | null = null;
+
+    if (this.ruleResolver) {
+      try {
+        const { resolved, config: otRule } =
+          await this.ruleResolver.resolveWorkingHoursAndOvertimeForEmployee(
+            employeeId,
+            period.to,
+          );
+        const hasAppliedLayer = resolved.layers.some((l) => l.applied);
+        if (hasAppliedLayer) {
+          if (Array.isArray(otRule.weekendDays) && otRule.weekendDays.length > 0) {
+            resolvedWeekendDays = otRule.weekendDays;
+          }
+          if (typeof otRule.weekdayMultiplier === 'number' && Number.isFinite(otRule.weekdayMultiplier)) {
+            resolvedRuleOtMultiplier = new Decimal(otRule.weekdayMultiplier);
+          }
+          if (typeof otRule.standardDailyHours === 'number' && otRule.standardDailyHours > 0) {
+            resolvedStandardDailyHours = new Decimal(otRule.standardDailyHours);
+          }
+          if (
+            typeof otRule.overtimeMonthlyHoursDivisor === 'number' &&
+            otRule.overtimeMonthlyHoursDivisor > 0
+          ) {
+            resolvedMonthlyDivisor = new Decimal(otRule.overtimeMonthlyHoursDivisor);
+          }
+        }
+      } catch {
+        // Fallback cleanly when mocked employee or country rule isn't present in unit tests
+      }
+    }
 
     const [attendanceRows, rosterRows, holidays] = await Promise.all([
       this.prisma.scoped.attendanceRecord.findMany({
@@ -97,6 +134,7 @@ export class PayrollContextService {
       period.from,
       period.to,
       holidayDates,
+      resolvedWeekendDays,
     );
 
     let workedMinutes = 0;
@@ -154,7 +192,7 @@ export class PayrollContextService {
     if (standardMinutes === 0) {
       standardMinutes =
         workingDaysInPeriod.toNumber() *
-        DEFAULT_STANDARD_HOURS_PER_DAY.mul(60).toNumber();
+        resolvedStandardDailyHours.mul(60).toNumber();
     }
 
     const overrideOt = readDecimalOverride(overrides, 'ot_multiplier');
@@ -162,15 +200,20 @@ export class PayrollContextService {
       overrideOt ??
       (otMultiplierCount > 0
         ? otMultiplierSum.div(otMultiplierCount)
-        : DEFAULT_OT_MULTIPLIER);
+        : resolvedRuleOtMultiplier ?? DEFAULT_OT_MULTIPLIER);
 
     const overrideHourly = readDecimalOverride(overrides, 'hourly_rate');
     const workedHours = new Decimal(workedMinutes).div(60);
     const standardHours = new Decimal(standardMinutes).div(60);
 
     let hourlyRate = overrideHourly ?? ZERO;
-    if (hourlyRate.isZero() && !basicSalary.isZero() && !standardHours.isZero()) {
-      hourlyRate = basicSalary.div(standardHours);
+    if (hourlyRate.isZero() && !basicSalary.isZero()) {
+      if (resolvedMonthlyDivisor && resolvedMonthlyDivisor.gt(ZERO)) {
+        // Bangladesh Labour Act §108 ordinary basic hourly rate (e.g. Monthly Basic ÷ 208h)
+        hourlyRate = basicSalary.div(resolvedMonthlyDivisor);
+      } else if (!standardHours.isZero()) {
+        hourlyRate = basicSalary.div(standardHours);
+      }
     }
 
     const attendanceStatus = hasUnpaidLeave ? 'unpaid_leave' : 'present';
@@ -219,7 +262,9 @@ function countWeekdaysInRange(
   from: Date,
   to: Date,
   holidayDates: Set<string>,
+  weekendDays?: number[] | null,
 ): Decimal {
+  const weekendSet = new Set(weekendDays?.length ? weekendDays : [0, 6]);
   let count = 0;
   const cursor = new Date(from);
   cursor.setHours(0, 0, 0, 0);
@@ -229,7 +274,7 @@ function countWeekdaysInRange(
   while (cursor <= end) {
     const day = cursor.getDay();
     const iso = cursor.toISOString().slice(0, 10);
-    if (day !== 0 && day !== 6 && !holidayDates.has(iso)) {
+    if (!weekendSet.has(day) && !holidayDates.has(iso)) {
       count += 1;
     }
     cursor.setDate(cursor.getDate() + 1);

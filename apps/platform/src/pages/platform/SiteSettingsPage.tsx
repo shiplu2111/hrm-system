@@ -240,7 +240,7 @@ export function SiteSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
                 <label className="block font-medium mb-1">Phone Number</label>
                 <input
@@ -248,6 +248,21 @@ export function SiteSettingsPage() {
                   value={bundle.contact.phone}
                   onChange={(e) =>
                     setBundle({ ...bundle, contact: { ...bundle.contact, phone: e.target.value } })
+                  }
+                  className="w-full h-9 px-3 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))]"
+                />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">WhatsApp Number (Direct Chat)</label>
+                <input
+                  type="text"
+                  value={bundle.contact.whatsappNumber ?? ''}
+                  placeholder="+8801700000000"
+                  onChange={(e) =>
+                    setBundle({
+                      ...bundle,
+                      contact: { ...bundle.contact, whatsappNumber: e.target.value },
+                    })
                   }
                   className="w-full h-9 px-3 rounded-lg border border-[rgb(var(--border-base))] bg-[rgb(var(--bg-surface))]"
                 />

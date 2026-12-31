@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Globe2 } from 'lucide-react';
 import type { PublicCountry } from '../../api/types';
 import { useWebsiteI18n } from '../../i18n/client';
-import { localizePath } from '../../i18n';
+import { localizePath } from '../../i18n/types';
 import { Button } from '../marketing';
 
 interface CountrySelectorProps {

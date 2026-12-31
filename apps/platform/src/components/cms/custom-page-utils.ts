@@ -272,9 +272,9 @@ export function createDefaultBlock(type: CmsBlockNode['type']): CmsBlockNode {
         type: 'cta_band',
         props: {
           title: 'Ready to streamline HR & Payroll?',
-          description: 'Start a 14-day workspace trial or schedule a guided walkthrough.',
+          description: 'Join our 90-day Early Access pilot or schedule a guided walkthrough.',
           tone: 'dark',
-          primaryButton: { label: 'Get Started Free', href: '/signup' },
+          primaryButton: { label: 'Join Early Access', href: '/signup' },
           secondaryButton: { label: 'Book a Demo', href: '/demo' },
         },
       };
@@ -358,7 +358,7 @@ export function buildCustomPageTemplateBlocks(
         id: makeBlockId('hero-cta'),
         type: 'button',
         props: {
-          label: 'Start Free Trial',
+          label: 'Join Early Access',
           href: '/signup',
           variant: 'primary',
           size: 'lg',

@@ -19,6 +19,7 @@ import { PlatformSidebar } from './PlatformSidebar';
 // Page components
 import { PlatformDashboardPage } from '@/pages/platform/PlatformDashboardPage';
 import { TenantsPage } from '@/pages/platform/TenantsPage';
+import { EarlyAccessApprovalsPage } from '@/pages/platform/EarlyAccessApprovalsPage';
 import { SandboxTenantsPage } from '@/pages/platform/SandboxTenantsPage';
 import { SystemHealthPage } from '@/pages/platform/SystemHealthPage';
 import { QueueInspectorPage } from '@/pages/platform/QueueInspectorPage';
@@ -185,6 +186,8 @@ export function PlatformShell({
         );
       case 'tenants':
         return <TenantsPage initialView="list" />;
+      case 'early-access':
+        return <EarlyAccessApprovalsPage />;
       case 'sandbox-tenants':
         return <SandboxTenantsPage />;
       case 'tenant-provisioning':
